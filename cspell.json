@@ -1,0 +1,27 @@
+{
+	"dictionaries": ["npm", "node", "typescript"],
+	"ignorePaths": [
+		".all-contributorsrc",
+		"/_tmp_*",
+		"CHANGELOG.md",
+		"coverage",
+		"dist",
+		"node_modules",
+		"pnpm-lock.yaml"
+	],
+	"words": [
+		"agentscan",
+		"apexskier",
+		"arkregex",
+		"arktype",
+		"eslint-doc-generatorrc",
+		"JoshuaKGoldberg",
+		"MatteoGabriele",
+		"mshick",
+		"octoguide",
+		"peakoss",
+		"stefanzweifel",
+		"zizmor",
+		"zizmorcore"
+	]
+}
