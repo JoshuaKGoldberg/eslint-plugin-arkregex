@@ -81,6 +81,32 @@ export default defineConfig([
 
 It supports `regex` from `arkregex` 0.0.18 or later, and from `arktype` 3.0.2 or later.
 
+### `eslint-plugin-regexp`
+
+[`eslint-plugin-regexp`](https://ota-meshi.github.io/eslint-plugin-regexp) finds many mistakes in regular expressions, including ones that are [vulnerable to denial of service attacks](https://ota-meshi.github.io/eslint-plugin-regexp/rules/no-super-linear-backtracking.html).
+By itself, it only checks native regular expressions, not patterns given to `regex()`.
+
+If you use it, wrap it in `withArkregex()` to have its rules check both:
+
+```ts
+import arkregex, { withArkregex } from "eslint-plugin-arkregex";
+import * as regexp from "eslint-plugin-regexp";
+import { defineConfig } from "eslint/config";
+
+export default defineConfig([
+	// (other plugins)
+	arkregex.configs.recommended,
+	withArkregex(regexp).configs["flat/recommended"], // 👈
+]);
+```
+
+Its rules keep their names and options.
+If you add the plugin to `plugins` yourself, use `withArkregex(regexp)` there too.
+
+- `regexp/no-invalid-regexp` and `regexp/no-missing-g-flag` still only check native regular expressions, as this plugin has [`no-invalid-regex`](docs/rules/no-invalid-regex.md) and [`no-missing-g-flag`](docs/rules/no-missing-g-flag.md)
+- Patterns in `regex.as()` calls with types for groups or flags are reported but not automatically fixed, as fixes don't update types
+- Some fixes can result in patterns that `regex()` has type errors for, such as changing `(?=$)` to a `$` in the middle of a pattern, or adding a `v` flag
+
 ### Rules
 
 These are all set to `"error"` in the configs they're enabled in:

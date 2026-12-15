@@ -3,6 +3,7 @@ import type { ESLint } from "eslint";
 import Module from "node:module";
 
 import { rules } from "./rules/index.ts";
+import { withArkregex } from "./withArkregex.ts";
 
 const require = Module.createRequire(import.meta.url);
 
@@ -30,7 +31,7 @@ const recommendedTypeChecked = createConfig(true);
 
 export const { configs } = plugin;
 
-export { rules };
+export { rules, withArkregex };
 
 export default plugin;
 
