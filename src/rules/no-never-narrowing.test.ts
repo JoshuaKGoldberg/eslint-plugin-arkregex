@@ -269,6 +269,23 @@ if (regex("\\\\w").exec(value) === null) {
 			"values.filter((line) => { return word.exec(line) === null; });",
 			"neverPredicate",
 		),
+		invalid(
+			`values.filter((line) => { return ! // comment
+word.test(line); });`,
+			`values.filter((line) => { return ( // comment
+word.exec(line) === null); });`,
+			"neverPredicate",
+		),
+		invalid(
+			`values.find((line) => !word.test(line));`,
+			`values.find((line) => word.exec(line) === null);`,
+			"neverPredicate",
+		),
+		invalid(
+			`class A { b(line: string) { return !word.test(line); } }`,
+			`class A { b(line: string) { return word.exec(line) === null; } }`,
+			"neverPredicate",
+		),
 	],
 	valid: [
 		`declare const value: string; if (!/a/.test(value)) { value.length; }`,
@@ -309,6 +326,15 @@ if (regex("\\\\w").exec(value) === null) {
 			'function f(x: "left" | "right") { if (!word.test(x)) { x; } }',
 			'class A { b = regex("^a$"); c(a: "a") { if (!this.b.test(a)) { a; } } }',
 			"switch (true) { case word.test(value): break; default: value.length; }",
+
+			// Functions whose type predicates aren't used
+			`values.some((line) => !word.test(line));`,
+			`values.findIndex((line) => !word.test(line));`,
+			`const isBlank: (line: string) => boolean = (line) => !word.test(line);`,
+			`const a: { b: (line: string) => boolean } = { b: (line) => !word.test(line) };`,
+
+			// Other functions named test
+			`declare const guard: { test(a: string): a is string }; if (!guard.test(value)) { value.length; }`,
 
 			// Functions that don't return never
 			`values.filter((line) => word.test(line));`,

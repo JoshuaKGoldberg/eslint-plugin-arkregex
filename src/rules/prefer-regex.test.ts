@@ -125,13 +125,18 @@ value.match(regex("a+", "g"));
 
 		// Patterns that TypeScript might not be able to infer
 		{
-			code: `${importRegex}value.match(/first|second|third|fourth|fifth|sixth|seventh/i);`,
+			code: `${importRegex}value.match(/first|second|third|fourth|fifth|sixth|seventh/);`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}value.match(regex("first|second|third|fourth|fifth|sixth|seventh", "i"));`,
+			output: `${importRegex}value.match(regex("first|second|third|fourth|fifth|sixth|seventh"));`,
+		},
+		{
+			code: `${importRegex}value.match(/first|second|third|fourth|fifth/i);`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `${importRegex}value.match(regex("first|second|third|fourth|fifth", "i"));`,
 		},
 		suggested(
-			`${importRegex}value.match(/first|second|third|fourth|fifth|sixth|seventh|eighth/i);`,
-			`${importRegex}value.match(regex("first|second|third|fourth|fifth|sixth|seventh|eighth", "i"));`,
+			`${importRegex}value.match(/first|second|third|fourth|fifth|sixth|seventh/i);`,
+			`${importRegex}value.match(regex("first|second|third|fourth|fifth|sixth|seventh", "i"));`,
 		),
 
 		// Ways to write patterns
@@ -327,14 +332,15 @@ export const matcher = /a/;`,
 import { regex } from "arkregex";
 export const matcher = regex("a");`,
 		),
-		...["// @ts-nocheck", "/// <reference types='node' />"].map((comment) =>
-			suggested(
-				`${comment}
+		...["// Copyright", "// @ts-nocheck", "/// <reference types='node' />"].map(
+			(comment) =>
+				suggested(
+					`${comment}
 export const matcher = /a/;`,
-				`${comment}
+					`${comment}
 import { regex } from "arkregex";
 export const matcher = regex("a");`,
-			),
+				),
 		),
 		suggested(
 			`export * from "./a"; use(/a/);`,

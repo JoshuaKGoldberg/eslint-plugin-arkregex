@@ -17,7 +17,8 @@ Removing `string` from `string` leaves `never`, even though there are many strin
 This rule reports calls to `.test()` that cause a string to be `never`:
 
 - Where the string is used after the test fails
-- In functions that return the failed test, as TypeScript infers a type predicate for them
+- In functions that return the failed test, as TypeScript infers a type predicate for them.
+  Functions passed to something that doesn't use type predicates, such as `.some()`, aren't reported.
 
 ## Invalid Code
 
@@ -105,4 +106,4 @@ This rule doesn't report:
 
 - Results that are stored in a variable before being checked
 - Strings that lose only part of a union type
-- Strings that are used after a `switch (true)` or `try` statement that has the test
+- Strings that are used after less common kinds of control flow, such as assertion functions, `break` in an endless loop, `switch (true)` or `try`

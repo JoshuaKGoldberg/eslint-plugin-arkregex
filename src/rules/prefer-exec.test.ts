@@ -45,6 +45,10 @@ regex("a").exec(value);
 				`const a = regex("a"); value.match(a as typeof a);`,
 				`const a = regex("a"); (a as typeof a).exec(value);`,
 			],
+			[
+				`function a() { return"a".match(regex("a")); }`,
+				`function a() { return regex("a").exec("a"); }`,
+			],
 			[`(0, value).match(regex("a"));`, `regex("a").exec((0, value));`],
 			[`value.match(regex.as<"a">("a"));`, `regex.as<"a">("a").exec(value);`],
 		].map(([code, output]) => ({

@@ -10,12 +10,12 @@ import { getUnsupportedSyntax } from "./unsupported.ts";
 
 const supported: [pattern: string, flags?: string][] = [
 	["^(\\w+)(?:\\s|$)(.*)$"],
-	["a(?:\\s+|b$)c"],
-	["a(?:(?:\\W)|$)b"],
-	["a(?:[\\s,]|$)b"],
-	["a(?:[^b]|$)b"],
-	["a(?:\\b\\s|$)b"],
-	["a(?:\\s|^)b"],
+	["\\w(?:\\s+|b$)\\w"],
+	["\\w(?:(?:\\W)|$)\\w"],
+	["\\w(?:[\\s,]|$)\\w"],
+	["\\w(?:[^b]|$)\\w"],
+	["\\w(?:\\b\\s|$)\\w"],
+	["\\w(?:\\s|^)\\w"],
 	["(?:a|^)+b"],
 	["(?:a$|b)(?=c)"],
 	["(?=a)^(?=b)a"],
@@ -47,6 +47,10 @@ const supported: [pattern: string, flags?: string][] = [
 ];
 
 const unsupported: [pattern: string, flags?: string][] = [
+	["^add(?:\\s|$)(.*)$"],
+	["^(add|remove)(?:\\s|$)(.*)$"],
+	["^ {0,3}(#{1,6})(?:\\s|$)(.*)$"],
+	["(\\w+)(?:^|\\s)a"],
 	["(a)(?:\\1|$)b"],
 	["a(?:,|$)b"],
 	["a(?:,\\s|$)b"],
@@ -55,6 +59,7 @@ const unsupported: [pattern: string, flags?: string][] = [
 	["a(?:\\s{0}|$)b"],
 	["(?-m:a^b)", "m"],
 	["(?:,|$)+"],
+	["a(?:,|$)*"],
 	["(?:^a){2}"],
 	["(?:a$)?b"],
 	["(?:a|$)(?:b|$)"],

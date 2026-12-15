@@ -3,10 +3,11 @@ import type { AST } from "@eslint-community/regexpp";
 import { visitRegExpAST } from "@eslint-community/regexpp";
 
 /**
- * Finds why arkregex's `regex()` types reject a valid pattern, if they do.
+ * Finds why arkregex's `regex()` types may reject a valid pattern, if they would.
+ * Uncommon uses of anchors can be reported even though they'd be accepted.
  *
  * This doesn't include escapes, which can be rewritten.
- * It was measured by type checking against arkregex: see convert.test.ts.
+ * It was measured by type checking against arkregex: see arkregex.test.ts.
  */
 export function getUnsupportedSyntax(pattern: AST.Pattern, flags: string) {
 	let unsupported: string | undefined;
@@ -47,6 +48,24 @@ export function getUnsupportedSyntax(pattern: AST.Pattern, flags: string) {
 	return unsupported;
 }
 
+/** Finds what's before and after a node, other than zero-width checks. */
+function getSurroundingElements(node: AST.Node): AST.Element[] {
+	const { parent } = node;
+
+	if (!parent) {
+		return [];
+	}
+
+	const siblings =
+		parent.type === "Alternative"
+			? parent.elements.filter(
+					(element) => element !== node && element.type !== "Assertion",
+				)
+			: [];
+
+	return [...siblings, ...getSurroundingElements(parent)];
+}
+
 /** Whether a node's type is string, as opposed to something more specific. */
 function infersString(node: AST.Element): boolean {
 	switch (node.type) {
@@ -73,9 +92,18 @@ function infersString(node: AST.Element): boolean {
 	}
 }
 
-/** Whether another alternative's type is string, which hides that this one has an anchor. */
-function isAbsorbed({ parent }: AST.Alternative) {
-	return parent.type !== "Pattern" && parent.alternatives.some(isString);
+/**
+ * Whether a pattern's type is string because of another alternative.
+ * That hides that this alternative has an anchor, as in /^(\w+)(?:\s|$)(.*)/.
+ */
+function isAbsorbed(node: AST.Alternative) {
+	const { parent } = node;
+
+	return (
+		parent.type !== "Pattern" &&
+		parent.alternatives.some((other) => other !== node && isString(other)) &&
+		getSurroundingElements(parent).every(infersString)
+	);
 }
 
 function isDigitsClass(node: AST.CharacterClass) {
@@ -152,7 +180,7 @@ function isMultiline(node: AST.Node, flags: string) {
 
 function isRepeated({ max, min }: AST.Quantifier, atStart: boolean) {
 	// Types only write out an unbounded repetition's required matches, then any string
-	return max === Infinity ? min > (atStart ? 1 : 0) : max > 1;
+	return max > 1 && !(atStart && max === Infinity && min < 2);
 }
 
 /** Whether a node could match characters, or is itself an anchor. */

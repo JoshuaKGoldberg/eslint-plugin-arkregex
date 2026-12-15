@@ -11,6 +11,7 @@ import {
 	isMissing,
 } from "../arkregex/calls.ts";
 import { getRegexReference } from "../arkregex/writeImport.ts";
+import { followsWord } from "../nodes.ts";
 import { convertPattern, toStringLiteral } from "../patterns/convert.ts";
 import { sortFlags } from "../patterns/flags.ts";
 import { getFlagsError, parsePattern } from "../patterns/parse.ts";
@@ -37,8 +38,8 @@ interface NativePattern {
 	writable: boolean;
 }
 
-// arkregex can infer around 50 to 60, depending on how they're grouped
-const maximumInsensitiveLetters = 40;
+// arkregex can infer around 40 to 60, depending on the rest of the pattern
+const maximumInsensitiveLetters = 30;
 
 export const rule = createRule<[Options?], MessageId>({
 	create(context) {
@@ -112,10 +113,7 @@ export const rule = createRule<[Options?], MessageId>({
 			const patternText =
 				converted === pattern && text ? text : toStringLiteral(converted);
 			const flagsText = flags && `, "${sortFlags(flags)}"`;
-			// Such as in `return/abc/`
-			const space = /[$\w]/.test(sourceCode.text.charAt(node.range[0] - 1))
-				? " "
-				: "";
+			const space = followsWord(node, sourceCode) ? " " : "";
 
 			return (fixer) => [
 				...reference.fix(fixer),
@@ -150,7 +148,7 @@ export const rule = createRule<[Options?], MessageId>({
 			preferRegex:
 				"Prefer arkregex's regex(), which infers types, over a native regular expression.",
 			unsupported:
-				"Prefer arkregex's regex.as() with type arguments over a native regular expression. regex() doesn't support {{ syntax }}.",
+				"Prefer arkregex's regex.as() with type arguments over a native regular expression. regex() may not support {{ syntax }}.",
 			useRegex:
 				"Use regex(). Its .test() may narrow values to never when they don't match.",
 		},

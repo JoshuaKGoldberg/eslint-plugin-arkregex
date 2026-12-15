@@ -13,7 +13,7 @@ import {
 	resolveRegexCall,
 } from "../arkregex/calls.ts";
 import { isRegexType } from "../arkregex/types.ts";
-import { getSurroundingFunction } from "../nodes.ts";
+import { followsWord, getSurroundingFunction } from "../nodes.ts";
 import { parsePattern } from "../patterns/parse.ts";
 import { getStaticString } from "../patterns/strings.ts";
 import { createRule } from "../utils.ts";
@@ -92,12 +92,12 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 			const parent = replaced.parent;
 			const parenthesized =
 				parent.type === AST_NODE_TYPES.BinaryExpression ||
-				parent.type === AST_NODE_TYPES.UnaryExpression;
+				parent.type === AST_NODE_TYPES.UnaryExpression ||
+				// `return !` can be followed by a new line, but `return` can't
+				replaced.loc.start.line !== node.loc.start.line;
 			const before = parenthesized
 				? "("
-				: negation &&
-					  // Such as in `return!pattern.test(value)`
-					  /[$\w]/.test(sourceCode.text.charAt(negation.range[0] - 1))
+				: negation && followsWord(negation, sourceCode)
 					? " "
 					: "";
 
@@ -172,7 +172,7 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 		) {
 			const callback = getReturningFunction(node);
 
-			if (!callback || callback.returnType) {
+			if (!callback || callback.returnType || isPredicateDiscarded(callback)) {
 				return false;
 			}
 
@@ -186,6 +186,23 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 				predicate?.type === never &&
 				predicate.parameterName === sourceCode.getText(value)
 			);
+		}
+
+		/** Whether a function is given to something that only expects a boolean, such as `.some()`. */
+		function isPredicateDiscarded(
+			node: NonNullable<ReturnType<typeof getSurroundingFunction>>,
+		) {
+			const signatures =
+				node.type === AST_NODE_TYPES.FunctionDeclaration
+					? undefined
+					: checker
+							.getContextualType(
+								// Methods aren't expressions, but this handles being given them
+								services.esTreeNodeToTSNodeMap.get(node) as ts.Expression,
+							)
+							?.getCallSignatures();
+
+			return !!signatures?.length && !signatures.some(getPredicate);
 		}
 
 		function isReadAsNever(

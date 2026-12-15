@@ -10,6 +10,7 @@ import {
 	resolveRegexCall,
 } from "../arkregex/calls.ts";
 import { isRegexType, isStringType } from "../arkregex/types.ts";
+import { followsWord } from "../nodes.ts";
 import { createRule } from "../utils.ts";
 
 export const rule = createRule<[], "preferExec" | "useExec">({
@@ -83,7 +84,7 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 									fix: (fixer) =>
 										fixer.replaceText(
 											node,
-											`${getPatternText(pattern)}.exec(${getArgumentText(callee.object)})`,
+											`${followsWord(node, sourceCode) ? " " : ""}${getPatternText(pattern)}.exec(${getArgumentText(callee.object)})`,
 										),
 									messageId: "useExec",
 								},
