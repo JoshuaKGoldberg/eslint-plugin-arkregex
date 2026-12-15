@@ -188,39 +188,42 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 			);
 		}
 
-		/** Finds the types a function is expected to be, such as each in `validate?: (value: string) => boolean`. */
+		/** Finds the types a function is expected to be, such as in `validate?: (value: string) => boolean`. */
 		function getExpectedTypes(node: TSESTree.Node) {
-			if (node.type === AST_NODE_TYPES.FunctionDeclaration) {
-				return [];
+			const { parent } = node;
+
+			if (parent?.type !== AST_NODE_TYPES.Property || !parent.method) {
+				return getContextualTypes(node);
 			}
 
-			const { parent } = node;
-			let type: ts.Type | undefined;
+			// Methods aren't expressions, so they don't have a contextual type of their own
+			const name = services.getSymbolAtLocation(parent.key)?.name;
 
-			if (parent?.type === AST_NODE_TYPES.Property && parent.method) {
-				// Methods aren't expressions, so they don't have a contextual type of their own
-				const object = checker.getContextualType(
-					services.esTreeNodeToTSNodeMap.get(parent.parent) as ts.Expression,
-				);
-				const name = services.getSymbolAtLocation(parent.key)?.name;
+			return getContextualTypes(parent.parent).flatMap((objectType) => {
 				const property =
-					object &&
-					name !== undefined &&
-					checker.getPropertyOfType(checker.getNonNullableType(object), name);
-
-				type = property
+					name === undefined
+						? undefined
+						: checker.getPropertyOfType(objectType, name);
+				const type = property
 					? checker.getTypeOfSymbolAtLocation(
 							property,
 							services.esTreeNodeToTSNodeMap.get(node),
 						)
-					: undefined;
-			} else {
-				type = checker.getContextualType(
-					services.esTreeNodeToTSNodeMap.get(node) as ts.Expression,
-				);
-			}
+					: objectType.getStringIndexType();
 
-			return type?.isUnion() ? type.types : type ? [type] : [];
+				return type ? getUnionTypes(type) : [];
+			});
+		}
+
+		function getContextualTypes(node: TSESTree.Node) {
+			const type =
+				node.type === AST_NODE_TYPES.FunctionDeclaration
+					? undefined
+					: checker.getContextualType(
+							services.esTreeNodeToTSNodeMap.get(node) as ts.Expression,
+						);
+
+			return type ? getUnionTypes(type) : [];
 		}
 
 		/** Whether a function is given to something that only expects a boolean, such as `.some()`. */
@@ -511,11 +514,15 @@ function getReturningFunction(node: TSESTree.Expression) {
 }
 
 function getStringLiterals(type: ts.Type) {
-	const types = type.isUnion() ? type.types : [type];
+	const types = getUnionTypes(type);
 
 	return types.every((constituent) => constituent.isStringLiteral())
 		? types.map((constituent) => constituent.value)
 		: undefined;
+}
+
+function getUnionTypes(type: ts.Type) {
+	return type.isUnion() ? type.types : [type];
 }
 
 /** Whether an identifier or member refers to a value, as opposed to being a name. */

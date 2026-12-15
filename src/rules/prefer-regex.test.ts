@@ -352,6 +352,61 @@ import { regex } from "arkregex";
 export const matcher = regex("a");`,
 		),
 		suggested(
+			`// Copyright 2026
+
+/** Description */
+export const matcher = /a/;`,
+			`// Copyright 2026
+
+import { regex } from "arkregex";
+/** Description */
+export const matcher = regex("a");`,
+		),
+		suggested(
+			`// Copyright 2026
+
+// @ts-expect-error
+export const matcher = /a/;`,
+			`// Copyright 2026
+
+import { regex } from "arkregex";
+// @ts-expect-error
+export const matcher = regex("a");`,
+		),
+		suggested(
+			`// Copyright 2026
+/** Description */
+export const matcher = /a/;`,
+			`// Copyright 2026
+import { regex } from "arkregex";
+/** Description */
+export const matcher = regex("a");`,
+		),
+		suggested(
+			`// Copyright 2026
+// All rights reserved.
+// @ts-expect-error
+export const matcher = /a/;`,
+			`// Copyright 2026
+// All rights reserved.
+import { regex } from "arkregex";
+// @ts-expect-error
+export const matcher = regex("a");`,
+		),
+		suggested(
+			`/**
+ * @fileoverview Description
+ * @license MIT
+ */
+export const matcher = /a/;`,
+			`/**
+ * @fileoverview Description
+ * @license MIT
+ */
+import { regex } from "arkregex";
+export const matcher = regex("a");`,
+		),
+		suggested(
 			`/** Gets the copyright. */
 export const matcher = /a/;`,
 			`import { regex } from "arkregex";

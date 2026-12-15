@@ -85,6 +85,8 @@ import { regex } from "arkregex";
 const matcher = regex.as<`${typeof prefix}${string}`>(`^${prefix}`);
 ```
 
+`regex.as()` only accepts strings, so use `.source` to copy another pattern: `regex.as(other.source, "g")`.
+
 ### `importSource`
 
 Which package to import `regex` from in files that don't already import it: `"arkregex"` or `"arktype"`.

@@ -84,20 +84,15 @@ function getVariable(
 	return ASTUtils.findVariable(sourceCode.getScope(node), name);
 }
 
-/** Finds the first comment that's directly above a statement and so likely describes it. */
+/** Finds the first of the comments above a statement that describe it, rather than its file. */
 function getAttachedComment(
 	statement: TSESTree.Node,
 	sourceCode: TSESLint.SourceCode,
 ) {
-	let first: TSESTree.Comment | undefined;
+	const adjacent: TSESTree.Comment[] = [];
 	let nextLine = statement.loc.start.line;
 
 	for (const comment of sourceCode.getCommentsBefore(statement).reverse()) {
-		// License headers describe the whole file, and can have multiple comments
-		if (/^[\s!*]*(?:@license|copyright|licensed|spdx)/i.test(comment.value)) {
-			return undefined;
-		}
-
 		if (
 			comment.loc.end.line < nextLine - 1 ||
 			(comment.loc.start.line === 1 && sourceCode.text.startsWith("#!")) ||
@@ -107,11 +102,22 @@ function getAttachedComment(
 			break;
 		}
 
-		first = comment;
+		adjacent.unshift(comment);
 		nextLine = comment.loc.start.line;
 	}
 
-	return first;
+	const license = adjacent.findLastIndex(({ value }) =>
+		/^[\s!*]*(?:@license|copyright|licensed|spdx)|^\s*\*\s*@(?:copyright|license)/im.test(
+			value,
+		),
+	);
+
+	// A license can continue for multiple comments, until one that's for the statement
+	return license === -1
+		? adjacent.at(0)
+		: adjacent
+				.slice(license + 1)
+				.find(({ value }) => /^\*|^\s*(?:@ts-|eslint-)/.test(value));
 }
 
 function insertImport(
