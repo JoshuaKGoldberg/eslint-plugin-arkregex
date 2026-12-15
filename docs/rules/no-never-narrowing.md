@@ -105,3 +105,4 @@ This rule doesn't report:
 
 - Results that are stored in a variable before being checked
 - Strings that lose only part of a union type
+- Strings that are used after a `switch (true)` or `try` statement that has the test

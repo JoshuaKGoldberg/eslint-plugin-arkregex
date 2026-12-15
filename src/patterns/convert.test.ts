@@ -35,6 +35,8 @@ describe(convertPattern, () => {
 		[String.raw`a{1\,2}`, "", undefined],
 		[String.raw`\ud83d\u{de00}`, "u", undefined],
 
+		[String.raw`\ud83d`, "u", undefined],
+
 		// Invalid patterns
 		["(", "", undefined],
 	])("converts /%s/%s to %s", (pattern, flags, expected) => {
@@ -49,6 +51,7 @@ describe(toStringLiteral, () => {
 		[String.raw`\d"`, String.raw`"\\d\""`],
 		["\0\b\f\n\r\t\v", String.raw`"\x00\x08\f\n\r\t\v"`],
 		["\u001B\u00A0\u2028\uD83D", String.raw`"\u001b\u00a0\u2028\ud83d"`],
+		["\u{FE0F}\u{3164}", String.raw`"\ufe0f\u3164"`],
 		["\u{E0001}", String.raw`"\u{e0001}"`],
 	])("writes %j as %s", (value, expected) => {
 		expect(toStringLiteral(value)).toBe(expected);

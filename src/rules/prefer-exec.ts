@@ -26,13 +26,36 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 				: text;
 		}
 
+		/** Whether a node has comments that would be lost by only keeping some of its descendants. */
+		function hasOtherComments(node: TSESTree.Node, ...kept: TSESTree.Node[]) {
+			const [count, ...keptCounts] = [node, ...kept].map(
+				(commented) => sourceCode.getCommentsInside(commented).length,
+			);
+
+			return count > keptCounts.reduce((a, b) => a + b);
+		}
+
+		function getPatternText(node: TSESTree.Node) {
+			const text = sourceCode.getText(node);
+
+			switch (node.type) {
+				case AST_NODE_TYPES.TSAsExpression:
+				case AST_NODE_TYPES.TSSatisfiesExpression:
+				case AST_NODE_TYPES.TSTypeAssertion:
+					return `(${text})`;
+
+				default:
+					return text;
+			}
+		}
+
 		return {
 			CallExpression(node) {
 				const { callee } = node;
 
 				if (
 					!isMemberNamed(callee, "match") ||
-					callee.optional ||
+					isInOptionalChain(callee) ||
 					node.arguments.length !== 1
 				) {
 					return;
@@ -53,16 +76,18 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 				context.report({
 					messageId: "preferExec",
 					node: callee.property,
-					suggest: [
-						{
-							fix: (fixer) =>
-								fixer.replaceText(
-									node,
-									`${sourceCode.getText(pattern)}.exec(${getArgumentText(callee.object)})`,
-								),
-							messageId: "useExec",
-						},
-					],
+					suggest: hasOtherComments(node, callee.object, pattern)
+						? []
+						: [
+								{
+									fix: (fixer) =>
+										fixer.replaceText(
+											node,
+											`${getPatternText(pattern)}.exec(${getArgumentText(callee.object)})`,
+										),
+									messageId: "useExec",
+								},
+							],
 				});
 			},
 		};
@@ -84,3 +109,20 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 	},
 	name: "prefer-exec",
 });
+
+/** Whether `?.` could skip evaluating a member, which can't be done for an argument. */
+function isInOptionalChain(node: TSESTree.Node): boolean {
+	switch (node.type) {
+		case AST_NODE_TYPES.CallExpression:
+			return node.optional || isInOptionalChain(node.callee);
+
+		case AST_NODE_TYPES.MemberExpression:
+			return node.optional || isInOptionalChain(node.object);
+
+		case AST_NODE_TYPES.TSNonNullExpression:
+			return isInOptionalChain(node.expression);
+
+		default:
+			return false;
+	}
+}

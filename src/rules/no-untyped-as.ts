@@ -7,7 +7,7 @@ import { parsePattern } from "../patterns/parse.ts";
 import {
 	getBackspaceEscapes,
 	getStaticString,
-	getWrittenString,
+	isWrittenString,
 } from "../patterns/strings.ts";
 import { getUnsupportedSyntax } from "../patterns/unsupported.ts";
 import { createRule } from "../utils.ts";
@@ -40,7 +40,7 @@ export const rule = createRule<[], "untyped" | "useRegex">({
 				}
 
 				const converted =
-					getWrittenString(patternNode, sourceCode) !== undefined &&
+					isWrittenString(patternNode) &&
 					!getBackspaceEscapes(patternNode, sourceCode).length
 						? convertPattern(pattern, flags)
 						: undefined;
@@ -98,7 +98,6 @@ export const rule = createRule<[], "untyped" | "useRegex">({
 	name: "no-untyped-as",
 });
 
-/** Whether an annotation gives `regex.as()` its types, as in `const a: Regex&lt;"a"> = ...`. */
 function isNativeType(node: TSESTree.TypeNode) {
 	return (
 		node.type === AST_NODE_TYPES.TSTypeReference &&
@@ -107,15 +106,43 @@ function isNativeType(node: TSESTree.TypeNode) {
 	);
 }
 
-function isTypedByContext(node: TSESTree.CallExpression) {
+/** Whether the type that an expression is expected to be may give `regex.as()` its types. */
+function isTypedByContext(node: TSESTree.Expression): boolean {
 	const { parent } = node;
 
 	switch (parent.type) {
+		case AST_NODE_TYPES.AccessorProperty:
+		case AST_NODE_TYPES.PropertyDefinition:
+			return isUseful(parent.typeAnnotation);
+
+		case AST_NODE_TYPES.ArrayExpression:
+		case AST_NODE_TYPES.ChainExpression:
+		case AST_NODE_TYPES.ConditionalExpression:
+		case AST_NODE_TYPES.LogicalExpression:
+		case AST_NODE_TYPES.ObjectExpression:
+		case AST_NODE_TYPES.TSNonNullExpression:
+			return isTypedByContext(parent);
+
 		case AST_NODE_TYPES.ArrowFunctionExpression:
 			return parent.body === node && isUseful(parent.returnType);
 
-		case AST_NODE_TYPES.PropertyDefinition:
-			return isUseful(parent.typeAnnotation);
+		// The variable's type would be needed to know
+		case AST_NODE_TYPES.AssignmentExpression:
+			return true;
+
+		case AST_NODE_TYPES.AssignmentPattern:
+			return (
+				// The destructured value's type would be needed to know
+				parent.parent.type === AST_NODE_TYPES.Property ||
+				parent.parent.type === AST_NODE_TYPES.ArrayPattern ||
+				isUseful(parent.left.typeAnnotation)
+			);
+
+		case AST_NODE_TYPES.Property:
+			return (
+				parent.parent.type === AST_NODE_TYPES.ObjectExpression &&
+				isTypedByContext(parent.parent)
+			);
 
 		case AST_NODE_TYPES.ReturnStatement:
 			return isUseful(getSurroundingFunction(parent)?.returnType);

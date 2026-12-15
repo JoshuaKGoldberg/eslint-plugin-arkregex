@@ -58,8 +58,8 @@ value.match(/a+/g);
 				},
 			],
 			output: `
-import { regex } from "arkregex";
 import { value } from "./value";
+import { regex } from "arkregex";
 
 value.match(regex("a+", "g"));
 `,
@@ -123,6 +123,17 @@ value.match(regex("a+", "g"));
 			`${importRegex}const { source } = regex("a");`,
 		),
 
+		// Patterns that TypeScript might not be able to infer
+		{
+			code: `${importRegex}value.match(/first|second|third|fourth|fifth|sixth|seventh/i);`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `${importRegex}value.match(regex("first|second|third|fourth|fifth|sixth|seventh", "i"));`,
+		},
+		suggested(
+			`${importRegex}value.match(/first|second|third|fourth|fifth|sixth|seventh|eighth/i);`,
+			`${importRegex}value.match(regex("first|second|third|fourth|fifth|sixth|seventh|eighth", "i"));`,
+		),
+
 		// Ways to write patterns
 		suggested(
 			`${importRegex}use(new RegExp("a\\\\d", "ig"));`,
@@ -168,6 +179,20 @@ value.match(regex("a+", "g"));
 		reported(`${importRegex}const source = "a"; use(RegExp(source));`),
 		reported(`${importRegex}use(RegExp(/* comment */ "a"));`),
 		reported(`${importRegex}use(RegExp("("));`),
+		reported(`${importRegex}use(RegExp("a", "gg"));`),
+		reported(`${importRegex}const b = "b"; use(RegExp(\`a\${b}\`));`),
+		reported(`${importRegex}const b = "b"; use(RegExp(String.raw\`a\${b}\`));`),
+		reported(`${importRegex}const flags = "g"; use(RegExp("a", flags));`),
+		reported(`${importRegex}const flags = "g"; use(RegExp(/a/, flags));`),
+		reported(`${importRegex}use(/<\\/script>/);`),
+		suggested(
+			`${importRegex}use(RegExp("a", undefined));`,
+			`${importRegex}use(regex("a"));`,
+		),
+		suggested(
+			`${importRegex}use(RegExp(/a/g, undefined));`,
+			`${importRegex}use(regex("a", "g"));`,
+		),
 
 		// Likely mistakes that shouldn't be hidden
 		reported(`${importRegex}use(RegExp("\\ba\\b"));`),
@@ -215,11 +240,11 @@ value.match(regex("a+", "g"));
 		),
 		suggested(
 			`import type { Regex } from "arkregex"; use(/a/);`,
-			`import { regex } from "arkregex";\nimport type { Regex } from "arkregex"; use(regex("a"));`,
+			`import type { Regex } from "arkregex";\nimport { regex } from "arkregex"; use(regex("a"));`,
 		),
 		suggested(
 			`import ark from "arkregex"; use(/a/);`,
-			`import { regex } from "arkregex";\nimport ark from "arkregex"; use(regex("a"));`,
+			`import ark from "arkregex";\nimport { regex } from "arkregex"; use(regex("a"));`,
 		),
 		{
 			...suggested(
@@ -248,8 +273,8 @@ export const matcher = /a/;`,
 // License
 "use strict";
 
-// Comment
 import { regex } from "arkregex";
+// Comment
 export const matcher = regex("a");`,
 		),
 		suggested(
@@ -267,6 +292,57 @@ export const matcher = /a/;`,
 
 import { regex } from "arkregex";
 export const matcher = regex("a");`,
+		),
+
+		suggested(
+			`// @ts-expect-error
+import a from "a"; // a
+// @ts-expect-error
+import b from "b"; /* b */ // c
+
+/** Description */
+export const matcher = /a/;`,
+			`// @ts-expect-error
+import a from "a"; // a
+// @ts-expect-error
+import b from "b"; /* b */ // c
+import { regex } from "arkregex";
+
+/** Description */
+export const matcher = regex("a");`,
+		),
+		suggested(
+			`/** Description */
+// @ts-expect-error
+export const matcher = /a/ satisfies string;`,
+			`import { regex } from "arkregex";
+/** Description */
+// @ts-expect-error
+export const matcher = regex("a") satisfies string;`,
+		),
+		suggested(
+			`#!/usr/bin/env node
+export const matcher = /a/;`,
+			`#!/usr/bin/env node
+import { regex } from "arkregex";
+export const matcher = regex("a");`,
+		),
+		...["// @ts-nocheck", "/// <reference types='node' />"].map((comment) =>
+			suggested(
+				`${comment}
+export const matcher = /a/;`,
+				`${comment}
+import { regex } from "arkregex";
+export const matcher = regex("a");`,
+			),
+		),
+		suggested(
+			`export * from "./a"; use(/a/);`,
+			`import { regex } from "arkregex";\nexport * from "./a"; use(regex("a"));`,
+		),
+		suggested(
+			`export default /a/;`,
+			`import { regex } from "arkregex";\nexport default regex("a");`,
 		),
 
 		// Names that are already used
@@ -302,6 +378,16 @@ export const matcher = regex("a");`,
 		`new RegExp(source);`,
 		`new RegExp("a", flags);`,
 		`new RegExp();`,
+		`const options = { flags: "" }; parse(options); RegExp("a", options.flags);`,
+		`const parts = ["a"]; add(parts); RegExp(parts.join(""));`,
+		`const { source } = value; RegExp(source);`,
+		`let source = "a"; RegExp(source);`,
+		`const source = source; RegExp(source);`,
+		`RegExp("a" - "b");`,
+		`RegExp(0);`,
+		`RegExp(other\`a\`);`,
+		`RegExp(String.other\`a\`);`,
+		`const String = other; RegExp(String.raw\`a\`);`,
 		`RegExp;`,
 		`other("a");`,
 		`"a";`,

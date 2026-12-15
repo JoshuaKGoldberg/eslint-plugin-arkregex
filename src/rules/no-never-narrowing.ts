@@ -14,6 +14,8 @@ import {
 } from "../arkregex/calls.ts";
 import { isRegexType } from "../arkregex/types.ts";
 import { getSurroundingFunction } from "../nodes.ts";
+import { parsePattern } from "../patterns/parse.ts";
+import { getStaticString } from "../patterns/strings.ts";
 import { createRule } from "../utils.ts";
 
 export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
@@ -36,11 +38,11 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 					return;
 				}
 
-				const predicateType = getPredicateType(
+				const predicateType = getPredicate(
 					checker.getResolvedSignature(
 						services.esTreeNodeToTSNodeMap.get(node),
 					),
-				);
+				)?.type;
 				const valueType = services.getTypeAtLocation(value);
 
 				if (
@@ -49,14 +51,14 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 					valueType === never ||
 					// The test failing leaves some types, so if it's later never, that's from some other check
 					!checker.isTypeAssignableTo(valueType, predicateType) ||
-					isExact(predicateType, callee.object)
+					isAlwaysMatched(valueType, predicateType, callee.object)
 				) {
 					return;
 				}
 
 				const messageId = isReadAsNever(node, value)
 					? "never"
-					: isNeverPredicate(node)
+					: isNeverPredicate(node, value)
 						? "neverPredicate"
 						: undefined;
 
@@ -67,7 +69,7 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 						node,
 						suggest: [
 							{
-								fix: (fixer) => getFix(fixer, node, callee, value),
+								fix: (fixer) => getFix(fixer, node, callee),
 								messageId: "useExec",
 							},
 						],
@@ -76,54 +78,113 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 			},
 		};
 
-		function getFix(
+		function* getFix(
 			fixer: TSESLint.RuleFixer,
 			node: TSESTree.CallExpression,
 			callee: TSESTree.MemberExpression,
-			value: TSESTree.Node,
 		) {
-			const negated =
+			const negation =
 				node.parent.type === AST_NODE_TYPES.UnaryExpression &&
-				node.parent.operator === "!";
-			const replaced = negated ? node.parent : node;
-			const text = `${sourceCode.getText(callee.object)}.exec(${sourceCode.getText(value)}) ${negated ? "===" : "!=="} null`;
+				node.parent.operator === "!"
+					? node.parent
+					: undefined;
+			const replaced = negation ?? node;
+			const parent = replaced.parent;
+			const parenthesized =
+				parent.type === AST_NODE_TYPES.BinaryExpression ||
+				parent.type === AST_NODE_TYPES.UnaryExpression;
+			const before = parenthesized
+				? "("
+				: negation &&
+					  // Such as in `return!pattern.test(value)`
+					  /[$\w]/.test(sourceCode.text.charAt(negation.range[0] - 1))
+					? " "
+					: "";
 
-			return fixer.replaceText(
-				replaced,
-				needsParentheses(replaced) ? `(${text})` : text,
+			yield negation
+				? fixer.replaceTextRange(
+						[negation.range[0], negation.range[0] + 1],
+						before,
+					)
+				: fixer.insertTextBefore(node, before);
+			yield fixer.replaceText(callee.property, "exec");
+			yield fixer.insertTextAfter(node, ` ${negation ? "===" : "!=="} null`);
+			yield fixer.insertTextAfter(replaced, parenthesized ? ")" : "");
+		}
+
+		function getPredicate(signature: ts.Signature | undefined) {
+			return signature && checker.getTypePredicateOfSignature(signature);
+		}
+
+		/**
+		 * Whether a pattern can be repeatedly used without changing its results.
+		 * Types only show some flags, such as not for `regex.as("a", "g")`.
+		 */
+		function hasState(pattern: TSESTree.Expression, flags = "") {
+			const type = checker.getNonNullableType(
+				services.getTypeAtLocation(pattern),
+			);
+			const symbol = checker.getPropertyOfType(type, "flags");
+			const typeFlags =
+				symbol &&
+				checker.getTypeOfSymbolAtLocation(
+					symbol,
+					services.esTreeNodeToTSNodeMap.get(pattern),
+				);
+
+			return /[gy]/.test(
+				flags + (typeFlags?.isStringLiteral() ? typeFlags.value : ""),
 			);
 		}
 
-		function getPredicateType(signature: ts.Signature | undefined) {
-			return signature && checker.getTypePredicateOfSignature(signature)?.type;
-		}
+		/** Whether a pattern matches all of a value's possible strings, so never is correct. */
+		function isAlwaysMatched(
+			valueType: ts.Type,
+			predicateType: ts.Type,
+			patternNode: TSESTree.Expression,
+		) {
+			const values = getStringLiterals(valueType);
+			const call = resolveRegexCall(patternNode, sourceCode);
+			const flags = call && getStaticFlags(call, sourceCode);
 
-		/** Whether a predicate type has only strings that the pattern matches, so never is correct. */
-		function isExact(type: ts.Type, pattern: TSESTree.Expression) {
-			const types = type.isUnion() ? type.types : [type];
-
-			if (!types.every((constituent) => constituent.isStringLiteral())) {
+			if (!values || hasState(patternNode, flags)) {
 				return false;
 			}
 
-			const call = resolveRegexCall(pattern, sourceCode);
+			const source = call?.node.arguments.at(0);
+			const pattern = source && getStaticString(source, sourceCode);
 
-			// With these flags, .test() can return false for a string that matches
-			return !(call && /[gy]/.test(getStaticFlags(call, sourceCode) ?? ""));
+			return pattern !== undefined &&
+				flags !== undefined &&
+				parsePattern(pattern, flags)
+				? values.every((value) => new RegExp(pattern, flags).test(value))
+				: !!getStringLiterals(predicateType);
+		}
+
+		function isNever(node: TSESTree.Node) {
+			return services.getTypeAtLocation(node) === never;
 		}
 
 		/** Whether TypeScript infers that a function returning the test only accepts never. */
-		function isNeverPredicate(node: TSESTree.CallExpression) {
+		function isNeverPredicate(
+			node: TSESTree.CallExpression,
+			value: TSESTree.Node,
+		) {
 			const callback = getReturningFunction(node);
 
+			if (!callback || callback.returnType) {
+				return false;
+			}
+
+			const predicate = getPredicate(
+				checker.getSignatureFromDeclaration(
+					services.esTreeNodeToTSNodeMap.get(callback),
+				),
+			);
+
 			return (
-				!!callback &&
-				!callback.returnType &&
-				getPredicateType(
-					checker.getSignatureFromDeclaration(
-						services.esTreeNodeToTSNodeMap.get(callback),
-					),
-				) === never
+				predicate?.type === never &&
+				predicate.parameterName === sourceCode.getText(value)
 			);
 		}
 
@@ -133,7 +194,7 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 		) {
 			const text = sourceCode.getText(value);
 
-			return getFailedBranches(node).some((branch) =>
+			return getFailedBranches(node, isNever).some((branch) =>
 				someDescendant(
 					branch,
 					sourceCode.visitorKeys,
@@ -141,7 +202,7 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 						descendant.type === value.type &&
 						sourceCode.getText(descendant) === text &&
 						isRead(descendant) &&
-						services.getTypeAtLocation(descendant) === never,
+						isNever(descendant),
 				),
 			);
 		}
@@ -166,11 +227,16 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 	name: "no-never-narrowing",
 });
 
-/** Whether a statement always leaves the block it's in. */
-function alwaysExits(node: null | TSESTree.Statement | undefined): boolean {
+type IsNever = (node: TSESTree.Node) => boolean;
+
+/** Whether code after a statement never runs. */
+function alwaysExits(
+	node: null | TSESTree.Statement | undefined,
+	isNever: IsNever,
+): boolean {
 	switch (node?.type) {
 		case AST_NODE_TYPES.BlockStatement:
-			return alwaysExits(node.body.at(-1));
+			return node.body.some((statement) => alwaysExits(statement, isNever));
 
 		case AST_NODE_TYPES.BreakStatement:
 		case AST_NODE_TYPES.ContinueStatement:
@@ -178,8 +244,17 @@ function alwaysExits(node: null | TSESTree.Statement | undefined): boolean {
 		case AST_NODE_TYPES.ThrowStatement:
 			return true;
 
+		case AST_NODE_TYPES.ExpressionStatement:
+			return (
+				node.expression.type === AST_NODE_TYPES.CallExpression &&
+				isNever(node.expression)
+			);
+
 		case AST_NODE_TYPES.IfStatement:
-			return alwaysExits(node.consequent) && alwaysExits(node.alternate);
+			return (
+				alwaysExits(node.consequent, isNever) &&
+				alwaysExits(node.alternate, isNever)
+			);
 
 		default:
 			return false;
@@ -215,7 +290,10 @@ function getBooleanComparison(
 }
 
 /** Finds the code that only runs if a condition is false. */
-function getFailedBranches(node: TSESTree.Expression): TSESTree.Node[] {
+function getFailedBranches(
+	node: TSESTree.Expression,
+	isNever: IsNever,
+): TSESTree.Node[] {
 	const branches: TSESTree.Node[] = [];
 	let current: TSESTree.Node = node;
 	// What the current expression evaluates to when the condition is false
@@ -241,6 +319,18 @@ function getFailedBranches(node: TSESTree.Expression): TSESTree.Node[] {
 					? [...branches, value ? parent.consequent : parent.alternate]
 					: branches;
 
+			case AST_NODE_TYPES.DoWhileStatement:
+			case AST_NODE_TYPES.ForStatement:
+			case AST_NODE_TYPES.WhileStatement:
+				if (parent.test !== current) {
+					return branches;
+				}
+
+				return [
+					...branches,
+					...(value ? [parent.body] : getFollowingStatements(parent, isNever)),
+				];
+
 			case AST_NODE_TYPES.IfStatement: {
 				if (parent.test !== current) {
 					return branches;
@@ -253,7 +343,9 @@ function getFailedBranches(node: TSESTree.Expression): TSESTree.Node[] {
 				return [
 					...branches,
 					...(failed ? [failed] : []),
-					...(alwaysExits(passed) ? getFollowingStatements(parent) : []),
+					...(alwaysExits(passed, isNever)
+						? getFollowingStatements(parent, isNever)
+						: []),
 				];
 			}
 
@@ -277,11 +369,6 @@ function getFailedBranches(node: TSESTree.Expression): TSESTree.Node[] {
 				value = !value;
 				break;
 
-			case AST_NODE_TYPES.WhileStatement:
-				return parent.test === current && value
-					? [...branches, parent.body]
-					: branches;
-
 			default:
 				return branches;
 		}
@@ -290,17 +377,46 @@ function getFailedBranches(node: TSESTree.Expression): TSESTree.Node[] {
 	}
 }
 
-function getFollowingStatements(node: TSESTree.IfStatement): TSESTree.Node[] {
+/** Finds the statements that only run after another one, if it didn't exit. */
+function getFollowingStatements(
+	node: TSESTree.Statement,
+	isNever: IsNever,
+): TSESTree.Node[] {
 	const { parent } = node;
-	const siblings =
-		parent.type === AST_NODE_TYPES.BlockStatement ||
-		parent.type === AST_NODE_TYPES.Program
-			? parent.body
-			: parent.type === AST_NODE_TYPES.SwitchCase
-				? parent.consequent
+
+	switch (parent.type) {
+		case AST_NODE_TYPES.BlockStatement:
+			return [
+				...getItemsAfter(parent.body, node),
+				...getFollowingStatements(parent, isNever),
+			];
+
+		case AST_NODE_TYPES.IfStatement:
+			return alwaysExits(
+				parent.consequent === node ? parent.alternate : parent.consequent,
+				isNever,
+			)
+				? getFollowingStatements(parent, isNever)
 				: [];
 
-	return siblings.slice(siblings.indexOf(node) + 1);
+		case AST_NODE_TYPES.LabeledStatement:
+			return getFollowingStatements(parent, isNever);
+
+		case AST_NODE_TYPES.Program:
+		case AST_NODE_TYPES.StaticBlock:
+		case AST_NODE_TYPES.TSModuleBlock:
+			return getItemsAfter(parent.body, node);
+
+		case AST_NODE_TYPES.SwitchCase:
+			return getItemsAfter(parent.consequent, node);
+
+		default:
+			return [];
+	}
+}
+
+function getItemsAfter<T>(items: T[], item: T) {
+	return items.slice(items.indexOf(item) + 1);
 }
 
 /** Finds the function that returns a condition, if it returns true when the condition is false. */
@@ -348,6 +464,14 @@ function getReturningFunction(node: TSESTree.Expression) {
 	}
 }
 
+function getStringLiterals(type: ts.Type) {
+	const types = type.isUnion() ? type.types : [type];
+
+	return types.every((constituent) => constituent.isStringLiteral())
+		? types.map((constituent) => constituent.value)
+		: undefined;
+}
+
 /** Whether an identifier or member refers to a value, as opposed to being a name. */
 function isRead(node: TSESTree.Node) {
 	const { parent } = node;
@@ -361,22 +485,6 @@ function isRead(node: TSESTree.Node) {
 
 		default:
 			return true;
-	}
-}
-
-function needsParentheses({ parent }: TSESTree.Node) {
-	switch (parent?.type) {
-		case AST_NODE_TYPES.AwaitExpression:
-		case AST_NODE_TYPES.BinaryExpression:
-		case AST_NODE_TYPES.MemberExpression:
-		case AST_NODE_TYPES.TSAsExpression:
-		case AST_NODE_TYPES.TSNonNullExpression:
-		case AST_NODE_TYPES.TSSatisfiesExpression:
-		case AST_NODE_TYPES.UnaryExpression:
-			return true;
-
-		default:
-			return false;
 	}
 }
 

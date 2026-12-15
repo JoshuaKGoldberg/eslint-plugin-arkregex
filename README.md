@@ -76,7 +76,10 @@ export default defineConfig([
 ]);
 ```
 
-This plugin supports `regex` from `arkregex` version 0.0.18 or later, and from `arktype`.
+> This plugin requires ESLint >=9 and Node.js `^22.13.0 || ^24.11.0 || >=26.0.0`.
+> `defineConfig` requires ESLint >=9.22.
+
+It supports `regex` from `arkregex` 0.0.18 or later, and from `arktype` 3.0.2 or later.
 
 ### Rules
 

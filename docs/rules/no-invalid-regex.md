@@ -34,5 +34,5 @@ regex("\\p{Letter}", "u");
 ```ts
 import { regex } from "arkregex";
 
-regex.as("\\(");
+regex.as<`${string}(${string}`>("\\(");
 ```

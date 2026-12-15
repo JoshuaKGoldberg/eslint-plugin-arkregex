@@ -1,11 +1,6 @@
-import {
-	AST_NODE_TYPES,
-	ASTUtils,
-	TSESLint,
-	TSESTree,
-} from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 
-import { getStaticString } from "../patterns/strings.ts";
+import { getConstInitializer, getStaticString } from "../patterns/strings.ts";
 import { getArkregexImport, getImportedName } from "./imports.ts";
 
 export interface RegexCall {
@@ -53,9 +48,14 @@ export function getStaticFlags(
 		return undefined;
 	}
 
-	const flags = node.arguments.at(1);
+	return getStaticFlagsArgument(node.arguments.at(1), sourceCode);
+}
 
-	return flags ? getStaticString(flags, sourceCode) : "";
+export function getStaticFlagsArgument(
+	node: TSESTree.Node | undefined,
+	sourceCode: TSESLint.SourceCode,
+) {
+	return isMissing(node) ? "" : getStaticString(node, sourceCode);
 }
 
 export function isMemberNamed(
@@ -70,24 +70,30 @@ export function isMemberNamed(
 	);
 }
 
+/** Whether an optional argument isn't given, including if it's explicitly undefined. */
+export function isMissing(
+	node: TSESTree.Node | undefined,
+): node is TSESTree.Identifier | undefined {
+	return (
+		!node ||
+		(node.type === AST_NODE_TYPES.Identifier && node.name === "undefined")
+	);
+}
+
 /** Finds the call that created a value: the node itself, or the initializer of a `const`. */
 export function resolveRegexCall(
 	node: TSESTree.Node,
 	sourceCode: TSESLint.SourceCode,
 ): RegexCall | undefined {
-	if (node.type !== AST_NODE_TYPES.Identifier) {
-		return getRegexCall(node, sourceCode);
+	const value = unwrapTypes(node);
+
+	if (value.type !== AST_NODE_TYPES.Identifier) {
+		return getRegexCall(value, sourceCode);
 	}
 
-	const variable = ASTUtils.findVariable(sourceCode.getScope(node), node.name);
-	const definition = variable?.defs[0]?.node;
+	const init = getConstInitializer(value, sourceCode);
 
-	return definition?.type === AST_NODE_TYPES.VariableDeclarator &&
-		definition.id.type === AST_NODE_TYPES.Identifier &&
-		definition.parent.kind === "const" &&
-		definition.init
-		? getRegexCall(unwrapTypes(definition.init), sourceCode)
-		: undefined;
+	return init ? getRegexCall(unwrapTypes(init), sourceCode) : undefined;
 }
 
 function isRegexFunction(
@@ -111,7 +117,7 @@ function isRegexFunction(
 	);
 }
 
-function unwrapTypes(node: TSESTree.Expression): TSESTree.Expression {
+function unwrapTypes(node: TSESTree.Node): TSESTree.Node {
 	switch (node.type) {
 		case AST_NODE_TYPES.TSAsExpression:
 		case AST_NODE_TYPES.TSNonNullExpression:

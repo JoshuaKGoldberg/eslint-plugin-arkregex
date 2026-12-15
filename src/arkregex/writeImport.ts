@@ -1,6 +1,5 @@
 import {
 	AST_NODE_TYPES,
-	AST_TOKEN_TYPES,
 	ASTUtils,
 	TSESLint,
 	TSESTree,
@@ -52,7 +51,7 @@ export function getRegexReference(
 			specifier
 				? fixer.insertTextBefore(specifier, "regex, ")
 				: insertImport(
-						`import { regex } from ${JSON.stringify(source)};\n`,
+						`import { regex } from ${JSON.stringify(source)};`,
 						fixer,
 						sourceCode,
 					),
@@ -85,25 +84,58 @@ function getVariable(
 	return ASTUtils.findVariable(sourceCode.getScope(node), name);
 }
 
+/** Finds the first comment that's directly above a statement and so likely describes it. */
+function getAttachedComment(
+	statement: TSESTree.Node,
+	sourceCode: TSESLint.SourceCode,
+) {
+	let first: TSESTree.Comment | undefined;
+	let nextLine = statement.loc.start.line;
+
+	for (const comment of sourceCode.getCommentsBefore(statement).reverse()) {
+		if (
+			comment.loc.end.line < nextLine - 1 ||
+			(comment.loc.start.line === 1 && sourceCode.text.startsWith("#!")) ||
+			// These only work at the start of a file
+			/^\/|@(?:jest|jsx|ts-check|ts-nocheck|vitest)/.test(comment.value)
+		) {
+			break;
+		}
+
+		first = comment;
+		nextLine = comment.loc.start.line;
+	}
+
+	return first;
+}
+
 function insertImport(
 	text: string,
 	fixer: TSESLint.RuleFixer,
 	sourceCode: TSESLint.SourceCode,
 ) {
 	const { body } = sourceCode.ast;
-	const statement =
-		body.find((node) => node.type === AST_NODE_TYPES.ImportDeclaration) ??
-		body.find((node) => !("directive" in node && node.directive)) ??
-		body[0];
-	const comment = sourceCode.getCommentsBefore(statement).at(-1);
+	const lastImport = body.findLast(
+		(node) => node.type === AST_NODE_TYPES.ImportDeclaration,
+	);
 
-	// A JSDoc comment on the line before a statement describes that statement
-	return statement.type !== AST_NODE_TYPES.ImportDeclaration &&
-		comment?.type === AST_TOKEN_TYPES.Block &&
-		comment.value.startsWith("*") &&
-		comment.loc.end.line === statement.loc.start.line - 1
-		? fixer.insertTextBefore(comment, text)
-		: fixer.insertTextBefore(statement, text);
+	if (lastImport) {
+		const trailing = sourceCode
+			.getCommentsAfter(lastImport)
+			.findLast(
+				(comment) => comment.loc.start.line === lastImport.loc.end.line,
+			);
+
+		return fixer.insertTextAfter(trailing ?? lastImport, `\n${text}`);
+	}
+
+	const statement =
+		body.find((node) => !("directive" in node && node.directive)) ?? body[0];
+
+	return fixer.insertTextBefore(
+		getAttachedComment(statement, sourceCode) ?? statement,
+		`${text}\n`,
+	);
 }
 
 /** Checks for imports and exports, as ESLint parses CommonJS .js files as modules by default. */

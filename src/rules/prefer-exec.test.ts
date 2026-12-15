@@ -41,6 +41,10 @@ regex("a").exec(value);
 				`(value as "a" | "b").match(regex("a"));`,
 				`regex("a").exec(value as "a" | "b");`,
 			],
+			[
+				`const a = regex("a"); value.match(a as typeof a);`,
+				`const a = regex("a"); (a as typeof a).exec(value);`,
+			],
 			[`(0, value).match(regex("a"));`, `regex("a").exec((0, value));`],
 			[`value.match(regex.as<"a">("a"));`, `regex.as<"a">("a").exec(value);`],
 		].map(([code, output]) => ({
@@ -57,11 +61,33 @@ regex("a").exec(value);
 				},
 			],
 		})),
+		{
+			code: `${declarations}value /* why */ .match(regex("a"));`,
+			errors: [{ messageId: "preferExec", suggestions: null }],
+		},
+		{
+			code: `${declarations}value.match(regex(/* why */ "a"));`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `${declarations}regex(/* why */ "a").exec(value);`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		`value.match(regex("a"));`,
 		...[
 			`value.match("a");`,
+			`value?.match(regex("a"));`,
+			`let a = regex("a"); value.match(a);`,
+			`declare const a: string[]; a[0]?.trim().match(regex("a"));`,
+			`declare const a: { b(): string } | undefined; a?.b()!.match(regex("a"));`,
 			`value.match(/a/);`,
 			`value.match();`,
 			`value.match(regex("a"), 0);`,

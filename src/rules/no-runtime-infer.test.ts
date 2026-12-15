@@ -25,6 +25,10 @@ console.log(regex("a").infer);
 				errors: [{ data: { name }, messageId: "runtimeInfer" as const }],
 			}),
 		),
+		{
+			code: `import { regex } from "arkregex"; declare const a: ReturnType<typeof regex<"a">> | undefined; a?.infer;`,
+			errors: [{ messageId: "runtimeInfer" }],
+		},
 	],
 	valid: [
 		`import { regex } from "arkregex"; const a = regex("a"); type A = typeof a.infer;`,

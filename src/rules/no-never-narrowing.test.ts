@@ -172,6 +172,103 @@ if (regex("\\\\w").exec(value) === null) {
 			`function isBlank(line: string) { return word.exec(line) === null; }`,
 			"neverPredicate",
 		),
+
+		// Other control flow, patterns and receivers
+		invalid(
+			'function f(x: string) { if (x === "") { return; } else if (word.test(x)) { return; } x.length; }',
+			'function f(x: string) { if (x === "") { return; } else if (word.exec(x) !== null) { return; } x.length; }',
+		),
+		invalid(
+			'function f(x: string) { if (x !== "") { if (word.test(x)) { return; } } else { return; } x.length; }',
+			'function f(x: string) { if (x !== "") { if (word.exec(x) !== null) { return; } } else { return; } x.length; }',
+		),
+		invalid(
+			"function f(x: string) { while (word.test(x)) { x = x.slice(1); } x.length; }",
+			"function f(x: string) { while (word.exec(x) !== null) { x = x.slice(1); } x.length; }",
+		),
+		invalid(
+			"function f(x: string) { do { x = x.slice(1); } while (word.test(x)); x.length; }",
+			"function f(x: string) { do { x = x.slice(1); } while (word.exec(x) !== null); x.length; }",
+		),
+		invalid(
+			"for (; !word.test(value); ) { value.length; }",
+			"for (; word.exec(value) === null; ) { value.length; }",
+		),
+		invalid(
+			"for (; word.test(value); ) {} value.length;",
+			"for (; word.exec(value) !== null; ) {} value.length;",
+		),
+		invalid(
+			"{ if (word.test(value)) { throw new Error(); } } value.length;",
+			"{ if (word.exec(value) !== null) { throw new Error(); } } value.length;",
+		),
+		invalid(
+			"label: if (word.test(value)) { throw new Error(); } value.length;",
+			"label: if (word.exec(value) !== null) { throw new Error(); } value.length;",
+		),
+		invalid(
+			"function fail(): never { throw new Error(); } if (word.test(value)) fail(); value.length;",
+			"function fail(): never { throw new Error(); } if (word.exec(value) !== null) fail(); value.length;",
+		),
+		invalid(
+			"function f(x: string) { if (word.test(x)) { return; function a() {} } x.length; }",
+			"function f(x: string) { if (word.exec(x) !== null) { return; function a() {} } x.length; }",
+		),
+		invalid(
+			"class A { static { if (word.test(value)) { throw new Error(); } value.length; } }",
+			"class A { static { if (word.exec(value) !== null) { throw new Error(); } value.length; } }",
+		),
+		invalid(
+			"namespace A { if (word.test(value)) { throw new Error(); } value.length; }",
+			"namespace A { if (word.exec(value) !== null) { throw new Error(); } value.length; }",
+		),
+		invalid(
+			"if (word.test(value) || value.length > 3) {}",
+			"if (word.exec(value) !== null || value.length > 3) {}",
+		),
+		invalid(
+			"use((word.test(value) || value.length > 3) ? 1 : 0);",
+			"use((word.exec(value) !== null || value.length > 3) ? 1 : 0);",
+		),
+		invalid(
+			'const all = { a: regex("\\\\w"), b: regex("\\\\d", "i") }; declare const key: "a" | "b"; if (!all[key].test(value)) { value.length; }',
+			'const all = { a: regex("\\\\w"), b: regex("\\\\d", "i") }; declare const key: "a" | "b"; if (all[key].exec(value) === null) { value.length; }',
+		),
+		invalid(
+			"function f<T extends typeof word>(a: T) { if (!a.test(value)) { value.length; } }",
+			"function f<T extends typeof word>(a: T) { if (a.exec(value) === null) { value.length; } }",
+		),
+		invalid(
+			'declare const a: "a"; const matcher = regex("^a$", "y"); if (!matcher.test(a)) { a; }',
+			'declare const a: "a"; const matcher = regex("^a$", "y"); if (matcher.exec(a) === null) { a; }',
+		),
+		invalid(
+			'class A { b = regex("^a$", "g"); c(a: "a") { if (!this.b.test(a)) { a; } } }',
+			'class A { b = regex("^a$", "g"); c(a: "a") { if (this.b.exec(a) === null) { a; } } }',
+		),
+		invalid(
+			'declare const a: "a"; if (!regex("^(?!a)a$").test(a)) { a; }',
+			'declare const a: "a"; if (regex("^(?!a)a$").exec(a) === null) { a; }',
+		),
+		invalid(
+			'if (!(other ? word : regex("a")).test(value)) { value.length; }',
+			'if ((other ? word : regex("a")).exec(value) === null) { value.length; }',
+		),
+		invalid(
+			"async function f() { if (!(await Promise.resolve(word)).test(value)) { value.length; } }",
+			"async function f() { if ((await Promise.resolve(word)).exec(value) === null) { value.length; } }",
+		),
+
+		invalid(
+			"values.filter((line) => { return !word.test(line); });",
+			"values.filter((line) => { return word.exec(line) === null; });",
+			"neverPredicate",
+		),
+		invalid(
+			"values.filter((line) => { return!word.test(line); });",
+			"values.filter((line) => { return word.exec(line) === null; });",
+			"neverPredicate",
+		),
 	],
 	valid: [
 		`declare const value: string; if (!/a/.test(value)) { value.length; }`,
@@ -200,6 +297,18 @@ if (regex("\\\\w").exec(value) === null) {
 
 			// All possible strings match
 			`declare const a: "a" | "b"; if (!regex("^(a|b)$").test(a)) { a; }`,
+
+			// Other causes of never, and correct ones
+			'function f(x: string, k: "a") { if (!word.test(x)) { if (k !== "a") { k; } } }',
+			"declare const o: { value: never }; if (!word.test(value)) { o.value; }",
+			'function f(d: "l" | "r") { if (word.test(d)) { other; } if (d === "l") return; if (d === "r") return; d; }',
+			'function f(x: string) { if (!regex("^a").test(x)) { if (typeof x !== "string") { x; } } }',
+			"values.filter((line): line is never => !word.test(line));",
+			'function f(d: string) { if (other) { if (word.test(d)) return; } if (typeof d === "string") return; d; }',
+			'values.filter((line) => !word.test(value) && typeof line !== "string");',
+			'function f(x: "left" | "right") { if (!word.test(x)) { x; } }',
+			'class A { b = regex("^a$"); c(a: "a") { if (!this.b.test(a)) { a; } } }',
+			"switch (true) { case word.test(value): break; default: value.length; }",
 
 			// Functions that don't return never
 			`values.filter((line) => word.test(line));`,

@@ -5,15 +5,19 @@ import {
 	TSESTree,
 } from "@typescript-eslint/utils";
 
-import { isMemberNamed } from "../arkregex/calls.ts";
+import {
+	getStaticFlagsArgument,
+	isMemberNamed,
+	isMissing,
+} from "../arkregex/calls.ts";
 import { getRegexReference } from "../arkregex/writeImport.ts";
 import { convertPattern, toStringLiteral } from "../patterns/convert.ts";
 import { sortFlags } from "../patterns/flags.ts";
-import { parsePattern } from "../patterns/parse.ts";
+import { getFlagsError, parsePattern } from "../patterns/parse.ts";
 import {
 	getBackspaceEscapes,
 	getStaticString,
-	getWrittenString,
+	isWrittenString,
 } from "../patterns/strings.ts";
 import { getUnsupportedSyntax } from "../patterns/unsupported.ts";
 import { createRule } from "../utils.ts";
@@ -32,6 +36,9 @@ interface NativePattern {
 	text?: string;
 	writable: boolean;
 }
+
+// arkregex can infer around 50 to 60, depending on how they're grouped
+const maximumInsensitiveLetters = 40;
 
 export const rule = createRule<[Options?], MessageId>({
 	create(context) {
@@ -73,7 +80,7 @@ export const rule = createRule<[Options?], MessageId>({
 				messageId: "preferRegex",
 				node,
 				...(fix &&
-					(isSafeToFix(node, sourceCode)
+					(isSafeToFix(node, sourceCode) && !isComplex(native)
 						? { fix }
 						: { suggest: [{ fix, messageId: "useRegex" }] })),
 			});
@@ -83,7 +90,13 @@ export const rule = createRule<[Options?], MessageId>({
 			node: TSESTree.Expression,
 			{ flags, pattern, text, writable }: NativePattern,
 		): TSESLint.ReportFixFunction | undefined {
-			if (!writable || sourceCode.getCommentsInside(node).length) {
+			if (
+				!writable ||
+				sourceCode.getCommentsInside(node).length ||
+				getFlagsError(flags) ||
+				// Strings with this would end the code they're in, such as in .vue files
+				/<\\?\/script/i.test(pattern)
+			) {
 				return undefined;
 			}
 
@@ -172,17 +185,19 @@ function getConstructorPattern(
 		TSESTree.CallExpressionArgument,
 		TSESTree.CallExpressionArgument?,
 	];
-	const flags = flagsNode ? getStaticString(flagsNode, sourceCode) : "";
+	const flags = getStaticFlagsArgument(flagsNode, sourceCode);
 
 	if (flags === undefined) {
 		return undefined;
 	}
 
+	const writable = isMissing(flagsNode) || isWrittenString(flagsNode);
+
 	if (patternNode.type === AST_NODE_TYPES.Literal && "regex" in patternNode) {
 		return {
-			flags: flagsNode ? flags : patternNode.regex.flags,
+			flags: isMissing(flagsNode) ? patternNode.regex.flags : flags,
 			pattern: patternNode.regex.pattern,
-			writable: true,
+			writable,
 		};
 	}
 
@@ -198,10 +213,19 @@ function getConstructorPattern(
 						? undefined
 						: sourceCode.getText(patternNode),
 				writable:
-					getWrittenString(patternNode, sourceCode) !== undefined &&
+					writable &&
+					isWrittenString(patternNode) &&
 					// "\b" was almost certainly meant to be "\\b", so it shouldn't be hidden
 					!getBackspaceEscapes(patternNode, sourceCode).length,
 			};
+}
+
+/** Whether TypeScript might not be able to infer a pattern, as `i` can match each letter two ways. */
+function isComplex({ flags, pattern }: NativePattern) {
+	return (
+		flags.includes("i") &&
+		pattern.replaceAll(/\\.|[^a-z]/gi, "").length > maximumInsensitiveLetters
+	);
 }
 
 function isConstructorPattern(

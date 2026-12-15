@@ -47,6 +47,37 @@ export function getUnsupportedSyntax(pattern: AST.Pattern, flags: string) {
 	return unsupported;
 }
 
+/** Whether a node's type is string, as opposed to something more specific. */
+function infersString(node: AST.Element): boolean {
+	switch (node.type) {
+		case "CapturingGroup":
+		case "Group":
+			return node.alternatives.some(isString);
+
+		case "CharacterClass":
+			return (
+				node.negate ||
+				node.elements.some(
+					(element) => element.type === "CharacterSet" && infersString(element),
+				)
+			);
+
+		case "CharacterSet":
+			return node.kind !== "digit" || node.negate;
+
+		case "Quantifier":
+			return node.max > 0 && infersString(node.element);
+
+		default:
+			return false;
+	}
+}
+
+/** Whether another alternative's type is string, which hides that this one has an anchor. */
+function isAbsorbed({ parent }: AST.Alternative) {
+	return parent.type !== "Pattern" && parent.alternatives.some(isString);
+}
+
 function isDigitsClass(node: AST.CharacterClass) {
 	return (
 		!node.negate &&
@@ -86,7 +117,10 @@ function isMidPattern(node: AST.Node, atStart: boolean): boolean {
 				? parent.elements.slice(0, index)
 				: parent.elements.slice(index + 1);
 
-			return siblings.some(occupiesPattern) || isMidPattern(parent, atStart);
+			return (
+				siblings.some(occupiesPattern) ||
+				(!isAbsorbed(parent) && isMidPattern(parent, atStart))
+			);
 		}
 
 		case "Assertion":
@@ -122,6 +156,12 @@ function isRepeated({ max, min }: AST.Quantifier, atStart: boolean) {
 }
 
 /** Whether a node could match characters, or is itself an anchor. */
+function isString({ elements }: AST.Alternative) {
+	const matching = elements.filter((element) => element.type !== "Assertion");
+
+	return matching.length > 0 && matching.every(infersString);
+}
+
 function occupiesPattern(node: AST.Element): boolean {
 	switch (node.type) {
 		case "Assertion":

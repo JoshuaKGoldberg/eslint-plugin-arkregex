@@ -40,7 +40,7 @@ export const rule = createRule<[], MessageId>({
 				const members = new Map(
 					contextNode?.members
 						.filter(isPlainProperty)
-						.map((member) => [member.key.name, member.typeAnnotation]),
+						.map((member) => [getPropertyName(member), member.typeAnnotation]),
 				);
 				const getMember = (name: ContextMember) =>
 					members.get(name)?.typeAnnotation;
@@ -174,8 +174,12 @@ function getGroups(pattern: AST.Pattern) {
 function getKeys(node: TSESTree.TypeNode) {
 	return node.type === AST_NODE_TYPES.TSTypeLiteral &&
 		node.members.every(isPlainProperty)
-		? node.members.map((member) => member.key.name)
+		? node.members.map((member) => getPropertyName(member))
 		: undefined;
+}
+
+function getPropertyName({ key }: TSESTree.TSPropertySignatureNonComputedName) {
+	return key.type === AST_NODE_TYPES.Identifier ? key.name : String(key.value);
 }
 
 function getStringLiteral(node: TSESTree.TypeNode) {
@@ -187,13 +191,18 @@ function getStringLiteral(node: TSESTree.TypeNode) {
 }
 
 /** Gets how many elements a tuple type has, if that's known. */
-function getTupleLength(node: TSESTree.TypeNode) {
+function getTupleLength(node: TSESTree.TypeNode): number | undefined {
+	if (
+		node.type === AST_NODE_TYPES.TSTypeOperator &&
+		node.operator === "readonly" &&
+		node.typeAnnotation
+	) {
+		return getTupleLength(node.typeAnnotation);
+	}
+
 	return node.type === AST_NODE_TYPES.TSTupleType &&
 		!node.elementTypes.some(
-			(element) =>
-				element.type === AST_NODE_TYPES.TSRestType ||
-				(element.type === AST_NODE_TYPES.TSNamedTupleMember &&
-					element.parent.type === AST_NODE_TYPES.TSRestType),
+			(element) => element.type === AST_NODE_TYPES.TSRestType,
 		)
 		? node.elementTypes.length
 		: undefined;
@@ -205,12 +214,6 @@ function getUnionMembers(node: TSESTree.TypeNode | undefined) {
 
 function isPlainProperty(
 	node: TSESTree.TypeElement,
-): node is TSESTree.TSPropertySignatureNonComputedName & {
-	key: TSESTree.Identifier;
-} {
-	return (
-		node.type === AST_NODE_TYPES.TSPropertySignature &&
-		!node.computed &&
-		node.key.type === AST_NODE_TYPES.Identifier
-	);
+): node is TSESTree.TSPropertySignatureNonComputedName {
+	return node.type === AST_NODE_TYPES.TSPropertySignature && !node.computed;
 }

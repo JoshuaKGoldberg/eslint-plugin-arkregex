@@ -47,6 +47,14 @@ regex.as<"a", { flags: "g" }>("a", "i");
 			],
 		},
 		{
+			code: `${importRegex}regex.as<"a", { captures: readonly ["a", "b"] }>("(a)");`,
+			errors: [{ data: { actual: 2, expected: 1 }, messageId: "captures" }],
+		},
+		{
+			code: `${importRegex}regex.as<"a", { "flags": "g" }>("a", "i");`,
+			errors: [{ data: { actual: "g", expected: "i" }, messageId: "flags" }],
+		},
+		{
 			code: `${importRegex}regex.as<"a", { captures: ["a"] }>("(?<b>a)");`,
 			errors: [{ data: { names: "b" }, messageId: "missingNames" }],
 		},
@@ -76,6 +84,8 @@ regex.as<"a", { flags: "g" }>("a", "i");
 			`regex.as<"a", { captures: ["a"] }>("(a)");`,
 			`regex.as<"a", { captures: ["a"] | ["b"] }>("(a)");`,
 			`regex.as<"a", { captures: string[] }>("(a)");`,
+			`regex.as<"a", { captures: readonly string[] }>("(a)");`,
+			`regex.as<"a", { captures: ["a"]; names: { "b": "a" } }>("(?<b>a)");`,
 			`regex.as<"a", { captures: [...string[]] }>("(a)(b)");`,
 			`regex.as<"a", { captures: [...rest: string[]] }>("(a)(b)");`,
 			`regex.as<"a", { captures: ["a"]; names: { b: "a" } }>("(?<b>a)");`,

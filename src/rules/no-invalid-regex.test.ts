@@ -47,6 +47,8 @@ regex("(");
 			`regex("[a--b]", "v");`,
 			`regex("[a--b]", flags);`,
 			`regex("\\\\h", flags);`,
+			`regex("[(]\\\\u{61}+", flags);`,
+			`const parts = ["("]; add(parts); regex(parts.join(""));`,
 			`regex("(?<a>b)|(?<a>c)");`,
 			`regex("(?i:a)");`,
 			`regex(source);`,

@@ -7,7 +7,7 @@
 <!-- end auto-generated rule header -->
 
 `regex()` infers types for its pattern.
-Annotating a variable as `RegExp`, or as `Regex` without type arguments, discards them.
+Annotating a `const` variable as `RegExp`, or as `Regex` without type arguments, discards them.
 
 ## Invalid Code
 

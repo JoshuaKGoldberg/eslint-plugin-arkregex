@@ -31,6 +31,8 @@ regex("\\\\bfoo\\\\b");
 		},
 		...[
 			["regex.as<string>(`\\b`);", "regex.as<string>(`\\\\b`);"],
+			["regex('\\b' + 'a');", "regex('\\\\b' + 'a');"],
+			["regex(`a\r\n${a}\\b\r\n`);", "regex(`a\r\n${a}\\\\b\r\n`);"],
 			["regex('[a]\\b');", "regex('[a]\\\\b');"],
 			["regex('\\\\[\\b');", "regex('\\\\[\\\\b');"],
 			["regex('a' + '\\b');", "regex('a' + '\\\\b');"],

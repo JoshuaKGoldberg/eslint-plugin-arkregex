@@ -35,29 +35,33 @@ const matcher = new RegExp(value);
 
 ## Fixes
 
-This rule only automatically fixes patterns whose only uses are `.exec()` calls and arguments to the string methods `match()`, `matchAll()`, `replace()`, `replaceAll()`, `search()` and `split()`.
+This rule only automatically fixes patterns whose only uses are `.exec()` calls and arguments to methods with the names of the string methods `match()`, `matchAll()`, `replace()`, `replaceAll()`, `search()` and `split()`.
 Results of `.exec()` may then have more specific types, which can show new type errors.
 
 Other patterns have a suggestion instead.
 arkregex's `.test()` is a type predicate, so it can incorrectly narrow strings that don't match to `never`.
 [`no-never-narrowing`](./no-never-narrowing.md) reports where that happens.
 
-Patterns don't have a fix or suggestion if they:
+Some patterns don't have a fix or suggestion, such as if they:
 
+- Contain comments
 - Are built from multiple strings or from variables
-- Contain escapes that are likely mistakes, such as `/\h/`, or `/\p{L}/` without the `u` or `v` flag
+- Contain escapes that are likely mistakes, such as `/\h/`, `/\p{L}/` without the `u` or `v` flag, or `new RegExp("\bword\b")`
 - Are in a file without any imports or exports, as it might not be a module
 - Are somewhere that the name `regex` already refers to something else
 
+Long patterns with the `i` flag only have a suggestion, as they can be too complex for TypeScript to infer.
+If you see `Type instantiation is excessively deep and possibly infinite`, use `regex.as()` with type arguments.
+
 ## Unsupported Patterns
 
-`regex()` doesn't accept some valid patterns, such as `/a$|b^c/`, that have a `^` or `$` in the middle.
+`regex()` doesn't accept some valid patterns, such as `/^a(?:$|,)+/`, that have a `^` or `$` in the middle.
 This rule reports those with a message that suggests `regex.as()`, which takes types as type arguments instead of inferring them:
 
 ```ts
 import { regex } from "arkregex";
 
-const matcher = regex.as<`${string}a` | `${string}b`>("a$|b^c");
+const matcher = regex.as<`a${string}`>("^a(?:$|,)+");
 ```
 
 ## Options
@@ -87,6 +91,7 @@ Which package to import `regex` from in files that don't already import it: `"ar
 Defaults to `"arkregex"`.
 
 Use `"arktype"` if your project only depends on `arktype`, which also exports `regex`.
+This plugin supports version 3.0.2 or later of it.
 
 ## When Not To Use It
 

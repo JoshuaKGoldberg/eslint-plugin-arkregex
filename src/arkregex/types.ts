@@ -4,14 +4,13 @@ import type ts from "typescript";
 // using a different copy from the one this package would resolve.
 
 /**
- * Whether a type is arkregex's `Regex`.
+ * Whether a type is arkregex's `Regex`, extends it, or is a union of them.
  * That's not checked by file path because arktype includes its own copy of it.
  */
 export function isRegexType(type: ts.Type, checker: ts.TypeChecker) {
-	return (
-		// Types without a symbol, such as primitives, have this as undefined
-		(type.symbol as ts.Symbol | undefined)?.name === "Regex" &&
-		!!checker.getPropertyOfType(type, "inferExecArray")
+	return !!checker.getPropertyOfType(
+		checker.getNonNullableType(type),
+		"inferExecArray",
 	);
 }
 
