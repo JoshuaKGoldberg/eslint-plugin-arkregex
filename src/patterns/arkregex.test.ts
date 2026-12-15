@@ -9,6 +9,7 @@ import { getUnsupportedSyntax } from "./unsupported.ts";
 // These check this plugin's understanding of patterns against arkregex's real types
 
 const supported: [pattern: string, flags?: string][] = [
+	["(?:^a)+"],
 	["^(\\w+)(?:\\s|$)(.*)$"],
 	["\\w(?:\\s+|b$)\\w"],
 	["\\w(?:(?:\\W)|$)\\w"],
@@ -60,7 +61,9 @@ const unsupported: [pattern: string, flags?: string][] = [
 	["(?-m:a^b)", "m"],
 	["(?:,|$)+"],
 	["a(?:,|$)*"],
+	["(?:^a){1,2}"],
 	["(?:^a){2}"],
+	["(?:^a){2,}"],
 	["(?:a$)?b"],
 	["(?:a|$)(?:b|$)"],
 	["(?=a)*"],

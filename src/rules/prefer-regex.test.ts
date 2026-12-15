@@ -343,6 +343,22 @@ export const matcher = regex("a");`,
 				),
 		),
 		suggested(
+			`// Copyright
+// Licensed under the MIT License.
+export const matcher = /a/;`,
+			`// Copyright
+// Licensed under the MIT License.
+import { regex } from "arkregex";
+export const matcher = regex("a");`,
+		),
+		suggested(
+			`/** Gets the copyright. */
+export const matcher = /a/;`,
+			`import { regex } from "arkregex";
+/** Gets the copyright. */
+export const matcher = regex("a");`,
+		),
+		suggested(
 			`export * from "./a"; use(/a/);`,
 			`import { regex } from "arkregex";\nexport * from "./a"; use(regex("a"));`,
 		),

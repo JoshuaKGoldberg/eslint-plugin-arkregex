@@ -54,9 +54,9 @@ export function convertPattern(pattern: string, flags: string) {
 
 /** Writes a string as source code. */
 export function toStringLiteral(value: string) {
-	// Anything that would be invisible or invalid if it was written directly
+	// Anything that would be invisible, invalid, or combined with the character before it
 	const contents = value.replaceAll(
-		/["\\\p{C}\p{DI}\p{Zl}\p{Zp}]|(?! )\p{Zs}/gu,
+		/["\\\p{C}\p{DI}\p{Zl}\p{Zp}]|(?! )\p{Zs}|(?<![\p{L}\p{M}])\p{M}/gu,
 		(character) => stringEscapes.get(character) ?? toUnicodeEscape(character),
 	);
 

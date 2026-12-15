@@ -52,6 +52,7 @@ describe(toStringLiteral, () => {
 		["\0\b\f\n\r\t\v", String.raw`"\x00\x08\f\n\r\t\v"`],
 		["\u001B\u00A0\u2028\uD83D", String.raw`"\u001b\u00a0\u2028\ud83d"`],
 		["\u{FE0F}\u{3164}", String.raw`"\ufe0f\u3164"`],
+		["?\u20E3 e\u0301", `"?\\u20e3 e\u0301"`],
 		["\u{E0001}", String.raw`"\u{e0001}"`],
 	])("writes %j as %s", (value, expected) => {
 		expect(toStringLiteral(value)).toBe(expected);

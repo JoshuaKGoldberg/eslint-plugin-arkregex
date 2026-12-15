@@ -286,6 +286,16 @@ word.exec(line) === null); });`,
 			`class A { b(line: string) { return word.exec(line) === null; } }`,
 			"neverPredicate",
 		),
+		invalid(
+			`declare function memo<T extends (...values: any[]) => any>(a: T): T; memo((line: string) => !word.test(line));`,
+			`declare function memo<T extends (...values: any[]) => any>(a: T): T; memo((line: string) => word.exec(line) === null);`,
+			"neverPredicate",
+		),
+		invalid(
+			`const a = { b(line: string) { return !word.test(line); } };`,
+			`const a = { b(line: string) { return word.exec(line) === null; } };`,
+			"neverPredicate",
+		),
 	],
 	valid: [
 		`declare const value: string; if (!/a/.test(value)) { value.length; }`,
@@ -331,6 +341,11 @@ word.exec(line) === null); });`,
 			`values.some((line) => !word.test(line));`,
 			`values.findIndex((line) => !word.test(line));`,
 			`const isBlank: (line: string) => boolean = (line) => !word.test(line);`,
+			`function a(b?: (line: string) => boolean) {} a((line) => !word.test(line));`,
+			`const a: { b?: (line: string) => boolean } = { b: (line) => !word.test(line) };`,
+			`const a: { b(line: string): boolean } = { b(line) { return !word.test(line); } };`,
+			`const a: { b?: (line: string) => boolean } = { b(line) { return !word.test(line); } };`,
+			`Promise.resolve("a").then((line) => !word.test(line));`,
 			`const a: { b: (line: string) => boolean } = { b: (line) => !word.test(line) };`,
 
 			// Other functions named test

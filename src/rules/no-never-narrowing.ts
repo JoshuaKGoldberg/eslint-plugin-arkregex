@@ -188,21 +188,50 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 			);
 		}
 
+		/** Finds the types a function is expected to be, such as each in `validate?: (value: string) => boolean`. */
+		function getExpectedTypes(node: TSESTree.Node) {
+			if (node.type === AST_NODE_TYPES.FunctionDeclaration) {
+				return [];
+			}
+
+			const { parent } = node;
+			let type: ts.Type | undefined;
+
+			if (parent?.type === AST_NODE_TYPES.Property && parent.method) {
+				// Methods aren't expressions, so they don't have a contextual type of their own
+				const object = checker.getContextualType(
+					services.esTreeNodeToTSNodeMap.get(parent.parent) as ts.Expression,
+				);
+				const name = services.getSymbolAtLocation(parent.key)?.name;
+				const property =
+					object &&
+					name !== undefined &&
+					checker.getPropertyOfType(checker.getNonNullableType(object), name);
+
+				type = property
+					? checker.getTypeOfSymbolAtLocation(
+							property,
+							services.esTreeNodeToTSNodeMap.get(node),
+						)
+					: undefined;
+			} else {
+				type = checker.getContextualType(
+					services.esTreeNodeToTSNodeMap.get(node) as ts.Expression,
+				);
+			}
+
+			return type?.isUnion() ? type.types : type ? [type] : [];
+		}
+
 		/** Whether a function is given to something that only expects a boolean, such as `.some()`. */
 		function isPredicateDiscarded(
 			node: NonNullable<ReturnType<typeof getSurroundingFunction>>,
 		) {
-			const signatures =
-				node.type === AST_NODE_TYPES.FunctionDeclaration
-					? undefined
-					: checker
-							.getContextualType(
-								// Methods aren't expressions, but this handles being given them
-								services.esTreeNodeToTSNodeMap.get(node) as ts.Expression,
-							)
-							?.getCallSignatures();
+			const signatures = getExpectedTypes(node).flatMap((type) =>
+				type.getCallSignatures(),
+			);
 
-			return !!signatures?.length && !signatures.some(getPredicate);
+			return signatures.length > 0 && !signatures.some(getPredicate);
 		}
 
 		function isReadAsNever(

@@ -93,13 +93,16 @@ function getAttachedComment(
 	let nextLine = statement.loc.start.line;
 
 	for (const comment of sourceCode.getCommentsBefore(statement).reverse()) {
+		// License headers describe the whole file, and can have multiple comments
+		if (/^[\s!*]*(?:@license|copyright|licensed|spdx)/i.test(comment.value)) {
+			return undefined;
+		}
+
 		if (
 			comment.loc.end.line < nextLine - 1 ||
 			(comment.loc.start.line === 1 && sourceCode.text.startsWith("#!")) ||
-			// These belong at the start of a file
-			/^\/|@(?:jest|jsx|license|ts-check|ts-nocheck|vitest)|copyright|spdx/i.test(
-				comment.value,
-			)
+			// These only work at the start of a file
+			/^\/|@(?:jest|jsx|ts-check|ts-nocheck|vitest)/.test(comment.value)
 		) {
 			break;
 		}
