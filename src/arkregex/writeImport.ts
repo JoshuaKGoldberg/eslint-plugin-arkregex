@@ -95,6 +95,9 @@ function getAttachedComment(
 	for (const comment of sourceCode.getCommentsBefore(statement).reverse()) {
 		if (
 			comment.loc.end.line < nextLine - 1 ||
+			// Such as after a directive, on the same line
+			sourceCode.getTokenBefore(comment)?.loc.end.line ===
+				comment.loc.start.line ||
 			(comment.loc.start.line === 1 && sourceCode.text.startsWith("#!")) ||
 			// These only work at the start of a file
 			/^\/|@(?:jest|jsx|ts-check|ts-nocheck|vitest)/.test(comment.value)

@@ -407,6 +407,13 @@ import { regex } from "arkregex";
 export const matcher = regex("a");`,
 		),
 		suggested(
+			`"use client"; // why
+export const matcher = /a/;`,
+			`"use client"; // why
+import { regex } from "arkregex";
+export const matcher = regex("a");`,
+		),
+		suggested(
 			`/** Gets the copyright. */
 export const matcher = /a/;`,
 			`import { regex } from "arkregex";
@@ -462,6 +469,7 @@ export const matcher = regex("a");`,
 		`const source = source; RegExp(source);`,
 		`RegExp("a" - "b");`,
 		`RegExp(0);`,
+		`export const a = (prefix) => new RegExp(\`^\${prefix}\`);`,
 		`RegExp(other\`a\`);`,
 		`RegExp(String.other\`a\`);`,
 		`const String = other; RegExp(String.raw\`a\`);`,

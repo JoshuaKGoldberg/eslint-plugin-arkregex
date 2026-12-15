@@ -40,6 +40,8 @@ regex("(");
 	],
 	valid: [
 		`regex("(");`,
+		`import { type } from "arktype"; type("string[");`,
+		`import * as z from "zod"; z.regex("(");`,
 		`new RegExp("(");`,
 		...[
 			`regex();`,

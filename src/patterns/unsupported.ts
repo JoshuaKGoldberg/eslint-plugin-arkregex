@@ -183,13 +183,13 @@ function isRepeated({ max, min }: AST.Quantifier, atStart: boolean) {
 	return max > 1 && !(atStart && max === Infinity && min < 2);
 }
 
-/** Whether a node could match characters, or is itself an anchor. */
 function isString({ elements }: AST.Alternative) {
 	const matching = elements.filter((element) => element.type !== "Assertion");
 
 	return matching.length > 0 && matching.every(infersString);
 }
 
+/** Whether a node could match characters, or is itself an anchor. */
 function occupiesPattern(node: AST.Element): boolean {
 	switch (node.type) {
 		case "Assertion":
