@@ -1,0 +1,109 @@
+import { rule } from "./no-untyped-as.ts";
+import { ruleTester } from "./ruleTester.ts";
+
+function invalid(code: string, output?: string) {
+	return {
+		code: `import { regex, type Regex } from "arkregex"; ${code}`,
+		errors: [
+			{
+				messageId: "untyped" as const,
+				suggestions: output
+					? [
+							{
+								messageId: "useRegex" as const,
+								output: `import { regex, type Regex } from "arkregex"; ${output}`,
+							},
+						]
+					: null,
+			},
+		],
+	};
+}
+
+ruleTester.run("no-untyped-as", rule, {
+	invalid: [
+		{
+			code: `
+import { regex } from "arkregex";
+regex.as("a");
+`,
+			errors: [
+				{
+					column: 1,
+					endColumn: 9,
+					endLine: 3,
+					line: 3,
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `
+import { regex } from "arkregex";
+regex("a");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import * as ark from "arktype"; ark.regex.as("a");`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import * as ark from "arktype"; ark.regex("a");`,
+						},
+					],
+				},
+			],
+		},
+		invalid(`regex.as('a', "g");`, `regex('a', "g");`),
+		invalid(`regex.as("\\\\/");`, `regex("/");`),
+		invalid(`regex.as(String.raw\`\\d\`);`, `regex("\\\\d");`),
+		invalid(
+			`const a: RegExp = regex.as("a");`,
+			`const a: RegExp = regex("a");`,
+		),
+		invalid(
+			`const a = regex.as("a") as RegExp;`,
+			`const a = regex("a") as RegExp;`,
+		),
+		invalid(
+			`function get() { return regex.as("a"); }`,
+			`function get() { return regex("a"); }`,
+		),
+		invalid(
+			`function get(): RegExp { return regex.as("a"); }`,
+			`function get(): RegExp { return regex("a"); }`,
+		),
+		invalid(`class A { b = regex.as("a"); }`, `class A { b = regex("a"); }`),
+		invalid(`const a = () => regex.as("a");`, `const a = () => regex("a");`),
+		invalid(`regex.as("a" + "b");`),
+		invalid(`regex.as("\\ba");`),
+		invalid(`regex.as("\\\\h");`),
+	],
+	valid: [
+		`import { regex } from "./regex"; regex.as("a");`,
+		`regex.as("a");`,
+		...[
+			`regex("a");`,
+			`regex.as();`,
+			`regex.as(source);`,
+			`regex.as("a", flags);`,
+			`regex.as("(");`,
+			`regex.as("a^b");`,
+			`regex.as<"a">("a");`,
+			`const a: Regex<"a"> = regex.as("a");`,
+			`const a = regex.as("a") as Regex<"a">;`,
+			`const a = regex.as("a") satisfies Regex<"a">;`,
+			`const a = <Regex<"a">>regex.as("a");`,
+			`const a = (): Regex<"a"> => regex.as("a");`,
+			`function get(): Regex<"a"> { return regex.as("a"); }`,
+			`function get(): Regex<"a"> { if (b) { return regex.as("a"); } }`,
+			`class A { b: Regex<"a"> = regex.as("a"); }`,
+		].map((code) => `import { regex, type Regex } from "arkregex"; ${code}`),
+	],
+});

@@ -1,3 +1,5 @@
+import type { ESLint } from "eslint";
+
 import Module from "node:module";
 
 import { rules } from "./rules/index.ts";
@@ -13,22 +15,36 @@ const plugin = {
 		get recommended() {
 			return recommended;
 		},
+		get recommendedTypeChecked() {
+			return recommendedTypeChecked;
+		},
 	},
 	meta: { name, version },
-	rules,
+	// typescript-eslint's rule types aren't assignable to ESLint's
+	rules: rules as unknown as NonNullable<ESLint.Plugin["rules"]>,
 };
 
-const recommended = {
-	plugins: {
-		arkregex: plugin,
-	},
-	rules: Object.fromEntries(
-		Object.keys(rules).map((rule) => [`arkregex/${rule}`, "error" as const]),
-	),
-};
+const recommended = createConfig(false);
+
+const recommendedTypeChecked = createConfig(true);
 
 export const { configs } = plugin;
 
 export { rules };
 
 export default plugin;
+
+function createConfig(typeChecked: boolean) {
+	return {
+		plugins: {
+			arkregex: plugin as ESLint.Plugin,
+		},
+		rules: Object.fromEntries(
+			Object.entries(rules)
+				.filter(
+					([, rule]) => typeChecked || !rule.meta.docs?.requiresTypeChecking,
+				)
+				.map(([rule]) => [`arkregex/${rule}`, "error" as const]),
+		),
+	};
+}

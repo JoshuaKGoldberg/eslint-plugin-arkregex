@@ -100,5 +100,9 @@ export default defineConfig(
 	{
 		extends: [packageJson.configs.recommended, packageJson.configs.stylistic],
 		files: ["package.json"],
+		rules: {
+			// CTA removes devDependencies it doesn't know about
+			"package-json/specify-peers-locally": "off",
+		},
 	},
 );

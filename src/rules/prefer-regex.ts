@@ -1,0 +1,286 @@
+import {
+	AST_NODE_TYPES,
+	ASTUtils,
+	TSESLint,
+	TSESTree,
+} from "@typescript-eslint/utils";
+
+import { isMemberNamed } from "../arkregex/calls.ts";
+import { getRegexReference } from "../arkregex/writeImport.ts";
+import { convertPattern, toStringLiteral } from "../patterns/convert.ts";
+import { sortFlags } from "../patterns/flags.ts";
+import { parsePattern } from "../patterns/parse.ts";
+import {
+	getBackspaceEscapes,
+	getStaticString,
+	getWrittenString,
+} from "../patterns/strings.ts";
+import { getUnsupportedSyntax } from "../patterns/unsupported.ts";
+import { createRule } from "../utils.ts";
+
+export interface Options {
+	checkDynamic?: boolean;
+	importSource?: "arkregex" | "arktype";
+}
+
+type MessageId = "dynamic" | "preferRegex" | "unsupported" | "useRegex";
+
+interface NativePattern {
+	flags: string;
+	pattern: string;
+	/** Source code for the pattern, if it can be used as-is. */
+	text?: string;
+	writable: boolean;
+}
+
+export const rule = createRule<[Options?], MessageId>({
+	create(context) {
+		const { checkDynamic = false, importSource = "arkregex" } =
+			context.options[0] ?? {};
+		const { sourceCode } = context;
+
+		function checkConstructor(
+			node: TSESTree.CallExpression | TSESTree.NewExpression,
+		) {
+			if (
+				!isGlobal(node.callee, "RegExp", sourceCode) ||
+				!node.arguments.length
+			) {
+				return;
+			}
+
+			const native = getConstructorPattern(node, sourceCode);
+
+			if (native) {
+				checkPattern(node, native);
+			} else if (checkDynamic) {
+				context.report({ messageId: "dynamic", node });
+			}
+		}
+
+		function checkPattern(node: TSESTree.Expression, native: NativePattern) {
+			const ast = parsePattern(native.pattern, native.flags);
+			const syntax = ast && getUnsupportedSyntax(ast, native.flags);
+
+			if (syntax) {
+				context.report({ data: { syntax }, messageId: "unsupported", node });
+				return;
+			}
+
+			const fix = getFix(node, native);
+
+			context.report({
+				messageId: "preferRegex",
+				node,
+				...(fix &&
+					(isSafeToFix(node, sourceCode)
+						? { fix }
+						: { suggest: [{ fix, messageId: "useRegex" }] })),
+			});
+		}
+
+		function getFix(
+			node: TSESTree.Expression,
+			{ flags, pattern, text, writable }: NativePattern,
+		): TSESLint.ReportFixFunction | undefined {
+			if (!writable || sourceCode.getCommentsInside(node).length) {
+				return undefined;
+			}
+
+			const converted = convertPattern(pattern, flags);
+			const reference =
+				converted !== undefined &&
+				getRegexReference(node, importSource, sourceCode);
+
+			if (!reference) {
+				return undefined;
+			}
+
+			const patternText =
+				converted === pattern && text ? text : toStringLiteral(converted);
+			const flagsText = flags && `, "${sortFlags(flags)}"`;
+			// Such as in `return/abc/`
+			const space = /[$\w]/.test(sourceCode.text.charAt(node.range[0] - 1))
+				? " "
+				: "";
+
+			return (fixer) => [
+				...reference.fix(fixer),
+				fixer.replaceText(
+					node,
+					`${space}${reference.name}(${patternText}${flagsText})`,
+				),
+			];
+		}
+
+		return {
+			CallExpression: checkConstructor,
+			Literal(node) {
+				if ("regex" in node && !isConstructorPattern(node, sourceCode)) {
+					checkPattern(node, { ...node.regex, writable: true });
+				}
+			},
+			NewExpression: checkConstructor,
+		};
+	},
+	meta: {
+		defaultOptions: [{ checkDynamic: false, importSource: "arkregex" }],
+		docs: {
+			description:
+				"Prefer arkregex's `regex()` over native regular expressions.",
+		},
+		fixable: "code",
+		hasSuggestions: true,
+		messages: {
+			dynamic:
+				"Prefer arkregex's regex.as() with type arguments over RegExp() for dynamic patterns.",
+			preferRegex:
+				"Prefer arkregex's regex(), which infers types, over a native regular expression.",
+			unsupported:
+				"Prefer arkregex's regex.as() with type arguments over a native regular expression. regex() doesn't support {{ syntax }}.",
+			useRegex:
+				"Use regex(). Its .test() may narrow values to never when they don't match.",
+		},
+		schema: [
+			{
+				additionalProperties: false,
+				properties: {
+					checkDynamic: {
+						description:
+							"Whether to also report `RegExp()` calls whose pattern or flags aren't known.",
+						type: "boolean",
+					},
+					importSource: {
+						description: "Which package to import `regex` from.",
+						enum: ["arkregex", "arktype"],
+						type: "string",
+					},
+				},
+				type: "object",
+			},
+		],
+		type: "suggestion",
+	},
+	name: "prefer-regex",
+});
+
+function getConstructorPattern(
+	node: TSESTree.CallExpression | TSESTree.NewExpression,
+	sourceCode: TSESLint.SourceCode,
+): NativePattern | undefined {
+	const [patternNode, flagsNode] = node.arguments as [
+		TSESTree.CallExpressionArgument,
+		TSESTree.CallExpressionArgument?,
+	];
+	const flags = flagsNode ? getStaticString(flagsNode, sourceCode) : "";
+
+	if (flags === undefined) {
+		return undefined;
+	}
+
+	if (patternNode.type === AST_NODE_TYPES.Literal && "regex" in patternNode) {
+		return {
+			flags: flagsNode ? flags : patternNode.regex.flags,
+			pattern: patternNode.regex.pattern,
+			writable: true,
+		};
+	}
+
+	const pattern = getStaticString(patternNode, sourceCode);
+
+	return pattern === undefined
+		? undefined
+		: {
+				flags,
+				pattern,
+				text:
+					patternNode.type === AST_NODE_TYPES.TaggedTemplateExpression
+						? undefined
+						: sourceCode.getText(patternNode),
+				writable:
+					getWrittenString(patternNode, sourceCode) !== undefined &&
+					// "\b" was almost certainly meant to be "\\b", so it shouldn't be hidden
+					!getBackspaceEscapes(patternNode, sourceCode).length,
+			};
+}
+
+function isConstructorPattern(
+	node: TSESTree.Literal,
+	sourceCode: TSESLint.SourceCode,
+) {
+	const { parent } = node;
+
+	return (
+		(parent.type === AST_NODE_TYPES.CallExpression ||
+			parent.type === AST_NODE_TYPES.NewExpression) &&
+		parent.arguments[0] === node &&
+		isGlobal(parent.callee, "RegExp", sourceCode)
+	);
+}
+
+function isGlobal(
+	node: TSESTree.Node,
+	name: string,
+	sourceCode: TSESLint.SourceCode,
+) {
+	return (
+		node.type === AST_NODE_TYPES.Identifier &&
+		node.name === name &&
+		!ASTUtils.findVariable(sourceCode.getScope(node), name)?.defs.length
+	);
+}
+
+/**
+ * Whether a regular expression is only used in ways that can't change other types to `never`.
+ * That could happen if its `.test()` is called, as arkregex's is a type predicate.
+ */
+function isSafeToFix(
+	node: TSESTree.Expression,
+	sourceCode: TSESLint.SourceCode,
+): boolean {
+	const { parent } = node;
+
+	switch (parent.type) {
+		case AST_NODE_TYPES.CallExpression:
+			return (
+				parent.arguments[0] === node &&
+				isMemberNamed(
+					parent.callee,
+					"match",
+					"matchAll",
+					"replace",
+					"replaceAll",
+					"search",
+					"split",
+				)
+			);
+
+		case AST_NODE_TYPES.MemberExpression:
+			return (
+				parent.object === node &&
+				isMemberNamed(parent, "exec") &&
+				parent.parent.type === AST_NODE_TYPES.CallExpression &&
+				parent.parent.callee === parent
+			);
+
+		case AST_NODE_TYPES.VariableDeclarator:
+			return (
+				parent.parent.kind === "const" &&
+				parent.id.type === AST_NODE_TYPES.Identifier &&
+				!parent.id.typeAnnotation &&
+				parent.parent.parent.type !== AST_NODE_TYPES.ExportNamedDeclaration &&
+				sourceCode
+					.getDeclaredVariables(parent)
+					.flatMap((variable) => variable.references)
+					.every(
+						(reference) =>
+							!!reference.init ||
+							(reference.identifier.type === AST_NODE_TYPES.Identifier &&
+								isSafeToFix(reference.identifier, sourceCode)),
+					)
+			);
+
+		default:
+			return false;
+	}
+}

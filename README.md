@@ -18,6 +18,30 @@
 	<img alt="💪 TypeScript: Strict" src="https://img.shields.io/badge/%F0%9F%92%AA_typescript-strict-21bb42.svg" />
 </p>
 
+## What?
+
+[arkregex](https://arktype.io/docs/blog/arkregex) is a replacement for `new RegExp()` that infers types for what patterns match:
+
+```ts
+import { regex } from "arkregex";
+
+const version = regex("^v(\\d)$");
+
+const major = version.exec("v1")?.[1];
+//    ^? `${number}` | undefined
+```
+
+This plugin provides lint rules that help you move to it, and that catch mistakes its types don't.
+
+## Why?
+
+arkregex's types report many mistakes in patterns by themselves.
+There are a few that they can't, or that they cause:
+
+- `regex("\bword\b")` type checks, but matches backspaces instead of word boundaries
+- `if (!pattern.test(value))` can narrow `value` to `never`
+- `regex.as()` type arguments aren't checked against the pattern
+
 ## Usage
 
 Add this plugin to the list of plugins in your [ESLint configuration file](https://eslint.org/docs/latest/use/configure/configuration-files):
@@ -28,25 +52,57 @@ npm i eslint-plugin-arkregex -D
 
 ```ts
 import arkregex from "eslint-plugin-arkregex";
+import { defineConfig } from "eslint/config";
 
-export default [
+export default defineConfig([
 	// (other plugins)
 	arkregex.configs.recommended, // 👈
-];
+]);
 ```
+
+Some rules need [typed linting](https://typescript-eslint.io/getting-started/typed-linting).
+If you have that set up, use `recommendedTypeChecked` instead to enable all rules:
+
+```ts
+import arkregex from "eslint-plugin-arkregex";
+import { defineConfig } from "eslint/config";
+
+export default defineConfig([
+	// (other plugins)
+	{
+		extends: [arkregex.configs.recommendedTypeChecked], // 👈
+		files: ["**/*.ts"],
+	},
+]);
+```
+
+This plugin supports `regex` from `arkregex` version 0.0.18 or later, and from `arktype`.
 
 ### Rules
 
-These are all set to `"error"` in the recommended config:
+These are all set to `"error"` in the configs they're enabled in:
 
 <!-- begin auto-generated rules list -->
 
 💼 Configurations enabled in.\
-✅ Set in the `recommended` configuration.
+✅ Set in the `recommended` configuration.\
+☑️ Set in the `recommendedTypeChecked` configuration.\
+🔧 Automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/user-guide/command-line-interface#--fix).\
+💡 Manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).\
+💭 Requires [type information](https://typescript-eslint.io/linting/typed-linting).
 
-| Name                         | Description                     | 💼  |
-| :--------------------------- | :------------------------------ | :-- |
-| [enums](docs/rules/enums.md) | Avoid using TypeScript's enums. | ✅  |
+| Name                                                             | Description                                                                                           | 💼    | 🔧  | 💡  | 💭  |
+| :--------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :---- | :-- | :-- | :-- |
+| [no-invalid-regex](docs/rules/no-invalid-regex.md)               | Disallow invalid patterns and flags in `regex()` and `regex.as()`.                                    | ✅ ☑️ |     |     |     |
+| [no-missing-g-flag](docs/rules/no-missing-g-flag.md)             | Disallow passing patterns without the `g` flag to `matchAll()` and `replaceAll()`.                    | ✅ ☑️ |     |     |     |
+| [no-never-narrowing](docs/rules/no-never-narrowing.md)           | Disallow `.test()` narrowing strings that don't match to `never`.                                     | ☑️    |     | 💡  | 💭  |
+| [no-runtime-infer](docs/rules/no-runtime-infer.md)               | Disallow using the type-only `infer` properties of patterns as values.                                | ☑️    |     |     | 💭  |
+| [no-unescaped-boundaries](docs/rules/no-unescaped-boundaries.md) | Disallow `\b` string escapes, which are backspaces, where `\\b` word boundaries were likely intended. | ✅ ☑️ |     | 💡  |     |
+| [no-untyped-as](docs/rules/no-untyped-as.md)                     | Disallow `regex.as()` without type arguments on patterns that `regex()` can infer.                    | ✅ ☑️ |     | 💡  |     |
+| [no-widening-annotations](docs/rules/no-widening-annotations.md) | Disallow type annotations that discard the types arkregex infers.                                     | ✅ ☑️ |     | 💡  |     |
+| [prefer-exec](docs/rules/prefer-exec.md)                         | Prefer `.exec()`, which arkregex types, over a string's `.match()`.                                   | ☑️    |     | 💡  | 💭  |
+| [prefer-regex](docs/rules/prefer-regex.md)                       | Prefer arkregex's `regex()` over native regular expressions.                                          | ✅ ☑️ | 🔧  | 💡  |     |
+| [valid-as-types](docs/rules/valid-as-types.md)                   | Enforce that the type arguments of `regex.as()` match its pattern and flags.                          | ✅ ☑️ |     |     |     |
 
 <!-- end auto-generated rules list -->
 
