@@ -208,21 +208,7 @@ import { regex } from "arkregex";
 regex("\\w^foo")
 `,
 			errors: [
-				{
-					column: 11,
-					endColumn: 12,
-					line: 3,
-					messageId: "alwaysRejectByChar",
-					suggestions: [
-						{
-							messageId: "rejectSuggestion",
-							output: `
-import { regex } from "arkregex";
-regex("[]")
-`,
-						},
-					],
-				},
+				{ column: 11, endColumn: 12, line: 3, messageId: "alwaysRejectByChar" },
 			],
 		},
 		{
@@ -231,21 +217,7 @@ import { regex } from "arkregex";
 regex("\\n^foo")
 `,
 			errors: [
-				{
-					column: 11,
-					endColumn: 12,
-					line: 3,
-					messageId: "alwaysRejectByChar",
-					suggestions: [
-						{
-							messageId: "rejectSuggestion",
-							output: `
-import { regex } from "arkregex";
-regex("[]")
-`,
-						},
-					],
-				},
+				{ column: 11, endColumn: 12, line: 3, messageId: "alwaysRejectByChar" },
 			],
 		},
 		{
@@ -291,21 +263,7 @@ import { regex } from "arkregex";
 regex("foo$\\w")
 `,
 			errors: [
-				{
-					column: 11,
-					endColumn: 12,
-					line: 3,
-					messageId: "alwaysRejectByChar",
-					suggestions: [
-						{
-							messageId: "rejectSuggestion",
-							output: `
-import { regex } from "arkregex";
-regex("[]")
-`,
-						},
-					],
-				},
+				{ column: 11, endColumn: 12, line: 3, messageId: "alwaysRejectByChar" },
 			],
 		},
 		{
@@ -314,21 +272,7 @@ import { regex } from "arkregex";
 regex("foo$\\n")
 `,
 			errors: [
-				{
-					column: 11,
-					endColumn: 12,
-					line: 3,
-					messageId: "alwaysRejectByChar",
-					suggestions: [
-						{
-							messageId: "rejectSuggestion",
-							output: `
-import { regex } from "arkregex";
-regex("[]")
-`,
-						},
-					],
-				},
+				{ column: 11, endColumn: 12, line: 3, messageId: "alwaysRejectByChar" },
 			],
 		},
 		{
@@ -717,21 +661,7 @@ import { regex } from "arkregex";
 regex("^^a$$")
 `,
 			errors: [
-				{
-					column: 9,
-					endColumn: 10,
-					line: 3,
-					messageId: "alwaysAcceptByChar",
-					suggestions: [
-						{
-							messageId: "acceptSuggestion",
-							output: `
-import { regex } from "arkregex";
-regex("^a$$")
-`,
-						},
-					],
-				},
+				{ column: 9, endColumn: 10, line: 3, messageId: "alwaysAcceptByChar" },
 				{
 					column: 11,
 					endColumn: 12,

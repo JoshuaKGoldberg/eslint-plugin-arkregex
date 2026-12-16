@@ -222,12 +222,10 @@ export const rule = createPatternRule({
 					const fix = getGraphemeProblemsFix(problems, ccNode, flags);
 
 					const graphemes = problems.map((p) => mention(p.grapheme)).join(", ");
-					const uFlag = problems.every((p) => p.problem === "Surrogate");
 
 					context.report({
 						data: {
 							graphemes,
-							uFlag: uFlag ? " Use the `u` flag." : "",
 							unit:
 								flags.unicode || flags.unicodeSets
 									? "code points"
@@ -285,6 +283,7 @@ export const rule = createPatternRule({
 
 		return definePatternVisitor(context, {
 			createVisitor,
+			supportsModifiers: true,
 		});
 	},
 	meta: {
@@ -295,7 +294,7 @@ export const rule = createPatternRule({
 		hasSuggestions: true,
 		messages: {
 			characterClass:
-				"The character(s) {{ graphemes }} are all represented using multiple {{ unit }}.{{ uFlag }}",
+				"The character(s) {{ graphemes }} are all represented using multiple {{ unit }}.",
 			quantifierMulti:
 				"The character {{ grapheme }} is represented using multiple Unicode code points. The quantifier only applies to the last code point {{ last }} and not to the whole character.",
 			quantifierSurrogate:

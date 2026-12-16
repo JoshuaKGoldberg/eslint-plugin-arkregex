@@ -1,3 +1,5 @@
+import { isPotentiallyEmpty } from "regexp-ast-analysis";
+
 import type { Group, Quantifier } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
@@ -12,6 +14,7 @@ export const rule = createPatternRule({
 		function createVisitor({
 			fixReplaceNode,
 			fixReplaceQuant,
+			flags,
 			getPatternLocation,
 			node,
 		}: PatternContext): PatternVisitor {
@@ -33,6 +36,16 @@ export const rule = createPatternRule({
 
 						if (!alternatives.length) {
 							// all empty
+							return;
+						}
+
+						// A quantifier tries the next alternative after one that matches an
+						// empty string, so (?:a||b|) isn't the same as (?:a||b)?, and (?:a??|) isn't as (?:a??)?
+						if (
+							alternatives.some((alternative) =>
+								isPotentiallyEmpty(alternative, flags),
+							)
+						) {
 							return;
 						}
 

@@ -8,23 +8,7 @@ ruleTester.run("no-empty-alternative", rule, {
 import { regex } from "arkregex";
 regex("|||||")
 `,
-			errors: [
-				{
-					column: 8,
-					endColumn: 9,
-					line: 3,
-					messageId: "empty",
-					suggestions: [
-						{
-							messageId: "suggest",
-							output: `
-import { regex } from "arkregex";
-regex("(?:||||)??")
-`,
-						},
-					],
-				},
-			],
+			errors: [{ column: 8, endColumn: 9, line: 3, messageId: "empty" }],
 		},
 		{
 			code: `

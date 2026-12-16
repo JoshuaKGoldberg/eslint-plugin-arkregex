@@ -307,17 +307,17 @@ export function parseReplacements(
 }
 
 /**
- * Creates source range from the given offset range of the value of the given
- * string literal.
- * @param sourceCode The ESLint source code instance.
- * @param node The string literal to report.
- * @returns
+ * Creates source range from the given offset range of the value of the given string literal.
+ *
+ * `exact` disallows ranges that start or end inside of a token, such as one for half of an emoji.
+ * Replacing those would also replace the rest of the token.
  */
 export function getStringValueRange(
 	sourceCode: SourceCode,
 	node: Literal & { value: string },
 	startOffset: number,
 	endOffset: number,
+	exact = false,
 ): AST.Range | null {
 	if (!node.range) {
 		// no range information
@@ -341,11 +341,19 @@ export function getStringValueRange(
 				valueIndex <= startOffset &&
 				startOffset < endIndex
 			) {
+				if (exact && startOffset !== valueIndex) {
+					return null;
+				}
+
 				start = t.range[0];
 			}
 
 			// find end
 			if (start != null && valueIndex < endOffset && endOffset <= endIndex) {
+				if (exact && endOffset !== endIndex) {
+					return null;
+				}
+
 				const end = t.range[1];
 				const nodeStart = node.range[0] + 1;
 				return [nodeStart + start, nodeStart + end];
@@ -449,6 +457,11 @@ export function dereferenceOwnedVariable(
 		}
 
 		const def = variable.defs[0];
+
+		if ((def.node.id as { typeAnnotation?: unknown }).typeAnnotation) {
+			// its type might only allow the current value
+			return expression;
+		}
 
 		const grandParent = getParent(def.parent);
 		if (grandParent?.type === "ExportNamedDeclaration") {

@@ -60,6 +60,7 @@ export const rule = createPatternRule({
 			fixReplaceNode,
 			getPatternLocation,
 			node,
+			patternSource,
 		}: PatternContext): PatternVisitor {
 			return {
 				onAssertionEnter(aNode) {
@@ -90,7 +91,11 @@ export const rule = createPatternRule({
 					}
 
 					const replacement = aNode.negate ? getNegatedRaw(nested) : nested.raw;
-					if (replacement === null) {
+					if (
+						replacement === null ||
+						// $ isn't accepted in the middle of a pattern, but (?=$) is
+						!patternSource.acceptsReplacement(aNode, replacement)
+					) {
 						return;
 					}
 

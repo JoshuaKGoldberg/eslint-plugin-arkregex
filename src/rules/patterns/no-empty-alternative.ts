@@ -1,3 +1,7 @@
+import type { ReadonlyFlags } from "regexp-ast-analysis";
+
+import { isPotentiallyEmpty } from "regexp-ast-analysis";
+
 import type {
 	Alternative,
 	CapturingGroup,
@@ -26,6 +30,7 @@ function getCapturingGroupOuterSource(node: CapturingGroup): [string, string] {
 function getFixedNode(
 	regexNode: CapturingGroup | Group | Pattern,
 	alt: Alternative,
+	flags: ReadonlyFlags,
 ): null | string {
 	let quant;
 	if (regexNode.alternatives.at(0) === alt) {
@@ -36,10 +41,14 @@ function getFixedNode(
 		return null;
 	}
 
-	const innerAlternatives = regexNode.alternatives
-		.filter((a) => a !== alt)
-		.map((a) => a.raw)
-		.join("|");
+	const otherAlternatives = regexNode.alternatives.filter((a) => a !== alt);
+
+	// A quantifier tries the next alternative after one that matches an empty string
+	if (otherAlternatives.some((a) => isPotentiallyEmpty(a, flags))) {
+		return null;
+	}
+
+	const innerAlternatives = otherAlternatives.map((a) => a.raw).join("|");
 
 	let replacement = `(?:${innerAlternatives})${quant}`;
 	if (regexNode.type === "CapturingGroup") {
@@ -58,6 +67,7 @@ export const rule = createPatternRule({
 	create(context) {
 		function createVisitor({
 			fixReplaceNode,
+			flags,
 			getPatternLocation,
 			node,
 		}: PatternContext): PatternVisitor {
@@ -111,16 +121,16 @@ export const rule = createPatternRule({
 
 			return {
 				onCapturingGroupEnter: (cgNode) => {
-					verifyAlternatives(cgNode, (alt) => getFixedNode(cgNode, alt));
+					verifyAlternatives(cgNode, (alt) => getFixedNode(cgNode, alt, flags));
 				},
 				onClassStringDisjunctionEnter: (csdNode) => {
 					verifyAlternatives(csdNode, () => null);
 				},
 				onGroupEnter: (gNode) => {
-					verifyAlternatives(gNode, (alt) => getFixedNode(gNode, alt));
+					verifyAlternatives(gNode, (alt) => getFixedNode(gNode, alt, flags));
 				},
 				onPatternEnter: (pNode) => {
-					verifyAlternatives(pNode, (alt) => getFixedNode(pNode, alt));
+					verifyAlternatives(pNode, (alt) => getFixedNode(pNode, alt, flags));
 				},
 			};
 		}

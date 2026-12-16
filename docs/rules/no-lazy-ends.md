@@ -7,7 +7,7 @@
 <!-- end auto-generated rule header -->
 
 A lazy quantifier at the end of a pattern always matches as little as it can.
-So `a+?` is the same as `a`, and `a*?` never matches anything.
+So `a+?` is the same as `a`, and `a*?` only matches the empty string.
 
 ## Invalid Code
 

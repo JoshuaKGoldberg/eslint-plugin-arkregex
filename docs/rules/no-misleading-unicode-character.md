@@ -9,6 +9,9 @@
 Emoji and other characters that are made of multiple code units or code points are treated as separate characters in character classes and by quantifiers.
 So `[👍]` without the `u` flag doesn't match 👍, only halves of it.
 
+The `u` flag makes patterns treat most of those as one character, but arkregex still infers types for their halves if they're in a character class.
+The rule suggests alternatives such as `(?:👍|👎)`, which work with any flags.
+
 ## Invalid Code
 
 ```ts
@@ -23,6 +26,6 @@ regex("👍+");
 ```ts
 import { regex } from "arkregex";
 
-regex("[👍]", "u");
+regex("(?:👍|👎)");
 regex("(?:👍)+");
 ```

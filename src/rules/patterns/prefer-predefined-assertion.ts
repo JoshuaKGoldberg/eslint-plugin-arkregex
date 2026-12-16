@@ -45,7 +45,7 @@ function getCharacters(
 export const rule = createPatternRule({
 	create(context) {
 		function createVisitor(patternContext: PatternContext): PatternVisitor {
-			const { fixReplaceNode, flags, getPatternLocation, node } =
+			const { fixReplaceNode, flags, getPatternLocation, node, patternSource } =
 				patternContext;
 
 			const word = Chars.word(flags);
@@ -151,6 +151,11 @@ export const rule = createPatternRule({
 
 				if (flags.multiline === lineAssertion) {
 					const replacement = aNode.kind === "lookahead" ? "$" : "^";
+
+					// $ isn't accepted in the middle of a pattern, but (?![^]) is
+					if (!patternSource.acceptsReplacement(aNode, replacement)) {
+						return;
+					}
 
 					context.report({
 						data: { expr: replacement, kind: "an edge assertion" },

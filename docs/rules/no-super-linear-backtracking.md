@@ -6,11 +6,13 @@
 
 <!-- end auto-generated rule header -->
 
-Reports quantifiers that can take polynomial or exponential time to not match a string.
+Reports quantifiers that backtrack so much that they can take polynomial or exponential time to not match a string.
 If others can choose the string, they can use that to make your program hang, which is called _ReDoS_.
 
 The rule suggests an equivalent pattern if it can find one.
 Check that suggestion if your pattern has lazy quantifiers, because it could match less than before.
+
+Patterns such as `\\s+$` are slow for another reason, which [`no-super-linear-move`](./no-super-linear-move.md) reports.
 
 ## Invalid Code
 

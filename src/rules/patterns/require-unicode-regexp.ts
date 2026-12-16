@@ -318,14 +318,21 @@ export const rule = createPatternRule({
 	create(context) {
 		return definePatternVisitor(context, {
 			createVisitor(patternContext) {
-				const { fixReplaceFlags, flags, flagsString, getFlagsLocation, node } =
-					patternContext;
+				const {
+					fixReplaceFlags,
+					flags,
+					flagsString,
+					getFlagsLocation,
+					hasModifiers,
+					node,
+				} = patternContext;
 
 				if (flagsString !== undefined && !flags.unicode && !flags.unicodeSets) {
 					context.report({
-						fix: isCompatible(patternContext)
-							? fixReplaceFlags(`${flagsString}u`)
-							: null,
+						fix:
+							!hasModifiers() && isCompatible(patternContext)
+								? fixReplaceFlags(`${flagsString}u`)
+								: null,
 						loc: getFlagsLocation(),
 						messageId: "require",
 						node,
@@ -334,6 +341,7 @@ export const rule = createPatternRule({
 
 				return {};
 			},
+			supportsModifiers: true,
 		});
 	},
 	meta: {

@@ -29,6 +29,7 @@ import { rule as noMisleadingUnicodeCharacter } from "./patterns/no-misleading-u
 import { rule as noObscureRange } from "./patterns/no-obscure-range.ts";
 import { rule as noOptionalAssertion } from "./patterns/no-optional-assertion.ts";
 import { rule as noPotentiallyUselessBackreference } from "./patterns/no-potentially-useless-backreference.ts";
+import { rule as noRegexSpaces } from "./patterns/no-regex-spaces.ts";
 import { rule as noSuperLinearBacktracking } from "./patterns/no-super-linear-backtracking.ts";
 import { rule as noSuperLinearMove } from "./patterns/no-super-linear-move.ts";
 import { rule as noTriviallyNestedAssertion } from "./patterns/no-trivially-nested-assertion.ts";
@@ -55,7 +56,6 @@ import { rule as preferD } from "./patterns/prefer-d.ts";
 import { rule as preferPlusQuantifier } from "./patterns/prefer-plus-quantifier.ts";
 import { rule as preferPredefinedAssertion } from "./patterns/prefer-predefined-assertion.ts";
 import { rule as preferQuestionQuantifier } from "./patterns/prefer-question-quantifier.ts";
-import { rule as preferRange } from "./patterns/prefer-range.ts";
 import { rule as preferSetOperation } from "./patterns/prefer-set-operation.ts";
 import { rule as preferStarQuantifier } from "./patterns/prefer-star-quantifier.ts";
 import { rule as preferW } from "./patterns/prefer-w.ts";
@@ -96,6 +96,7 @@ export const rules = {
 	"no-obscure-range": noObscureRange,
 	"no-optional-assertion": noOptionalAssertion,
 	"no-potentially-useless-backreference": noPotentiallyUselessBackreference,
+	"no-regex-spaces": noRegexSpaces,
 	"no-runtime-infer": noRuntimeInfer,
 	"no-super-linear-backtracking": noSuperLinearBacktracking,
 	"no-super-linear-move": noSuperLinearMove,
@@ -127,7 +128,6 @@ export const rules = {
 	"prefer-plus-quantifier": preferPlusQuantifier,
 	"prefer-predefined-assertion": preferPredefinedAssertion,
 	"prefer-question-quantifier": preferQuestionQuantifier,
-	"prefer-range": preferRange,
 	"prefer-regex": preferRegex,
 	"prefer-set-operation": preferSetOperation,
 	"prefer-star-quantifier": preferStarQuantifier,

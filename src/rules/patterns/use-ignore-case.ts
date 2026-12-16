@@ -67,6 +67,11 @@ function findUseless(
 
 		// the total of all other elements
 		const otherElements = elements.filter((o) => o !== e && !useless.has(o));
+		if (otherElements.some((o) => !get(o).accept.isEmpty)) {
+			// sets with different strings can't always be combined
+			continue;
+		}
+
 		const total = other.union(...otherElements.map(get));
 		if (cs.isSubsetOf(total)) {
 			useless.add(e);

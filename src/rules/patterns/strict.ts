@@ -232,12 +232,14 @@ export const rule = createPatternRule({
 
 		return definePatternVisitor(context, {
 			createVisitor,
+			supportsModifiers: true,
 		});
 	},
 	meta: {
 		docs: {
 			description:
 				"Disallow syntax that's only allowed for backwards compatibility.",
+			strict: true,
 		},
 		fixable: "code",
 		hasSuggestions: true,

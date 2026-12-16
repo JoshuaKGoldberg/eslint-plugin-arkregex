@@ -1,10 +1,10 @@
 import type { TSESLint } from "@typescript-eslint/utils";
-import type { AST, Rule } from "eslint";
+import type { AST, Rule, SourceCode } from "eslint";
 import type * as ESTree from "estree";
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
 import { RegExpParser, visitRegExpAST } from "@eslint-community/regexpp";
-import { toCache } from "regexp-ast-analysis";
+import { hasSomeDescendant, toCache } from "regexp-ast-analysis";
 
 import type { RegexCall } from "../arkregex/calls.ts";
 import type {
@@ -69,6 +69,8 @@ export interface PatternContext {
 		offsets?: [number, number],
 	) => AST.SourceLocation;
 	getUsageOfPattern: () => UsageOfPattern;
+	/** Whether any group changes flags, as in (?i:a). */
+	hasModifiers: () => boolean;
 	/** The pattern's argument. */
 	node: ESTree.Expression;
 	/** Whether the flags are only used by this call, so they can be changed. */
@@ -89,20 +91,52 @@ export function definePatternVisitor(
 	context: Rule.RuleContext,
 	{
 		createVisitor,
+		supportsModifiers = false,
 	}: {
 		createVisitor: (patternContext: PatternContext) => PatternVisitor;
+
+		/**
+		 * Whether the rule's reports and fixes are right for patterns with groups such as (?i:a).
+		 * They aren't if they rely on flags, as those can be different in parts of the pattern.
+		 */
+		supportsModifiers?: boolean;
 	},
 ): Rule.RuleListener {
 	return {
 		Program() {
 			for (const patternContext of getPatternContexts(context)) {
-				visitRegExpAST(
-					patternContext.patternAst,
-					createVisitor(patternContext),
-				);
+				const { patternAst } = patternContext;
+
+				if (!supportsModifiers && patternContext.hasModifiers()) {
+					continue;
+				}
+
+				try {
+					visitRegExpAST(patternAst, createVisitor(patternContext));
+				} catch (error) {
+					if (
+						!hasAmbiguousBackreference(patternAst) &&
+						!isRefaLimitation(error)
+					) {
+						throw error;
+					}
+				}
 			}
 		},
 	};
+}
+
+/**
+ * Whether an error is from refa not being able to analyze a valid pattern: either it
+ * doesn't know a Unicode property such as \p{ExtPict}, or the pattern is too complex.
+ */
+function isRefaLimitation(error: unknown) {
+	return (
+		error instanceof Error &&
+		/^Unknown .*Unicode property|not allowed to create more than/.test(
+			error.message,
+		)
+	);
 }
 
 /** Finds the patterns in a file. They're shared between rules, as they're slow to create. */
@@ -122,6 +156,10 @@ export function getPatternContexts(context: Rule.RuleContext) {
 	return patternContexts;
 }
 
+/**
+ * Whether a backreference is to multiple groups with the same name, as in /(?:(?&lt;a>b)|(?&lt;a>c))\k&lt;a>/.
+ * regexp-ast-analysis throws for those, so rules that use it can't check these patterns.
+ */
 function createPatternContext(
 	context: Rule.RuleContext,
 	regexCall: RegexCall,
@@ -189,20 +227,32 @@ function createPatternContext(
 			(newFlags, includePattern = true) =>
 			(fixer) => {
 				// The types of flags would have to change too
-				if (!patternSource.accepts(patternSource.value)) {
+				if (regexCall.as && regexCall.node.typeArguments) {
 					return null;
 				}
 
-				const flagsFix = fixFlags(fixer, regexNode, flagsNode, newFlags);
+				const flagsFix = fixFlags(
+					fixer,
+					sourceCode,
+					regexNode,
+					flagsNode,
+					newFlags,
+				);
 				if (!flagsFix || !includePattern) {
 					return flagsFix && [flagsFix];
 				}
 
-				const patternFix = patternSource
-					.getReplaceRange({ end: patternSource.value.length, start: 0 })
-					?.replace(fixer, patternSource.value);
+				const range = patternSource.getReplaceRange({
+					end: patternSource.value.length,
+					start: 0,
+				})?.range;
 
-				return patternFix ? [patternFix, flagsFix] : null;
+				return range
+					? [
+							fixer.replaceTextRange(range, sourceCode.text.slice(...range)),
+							flagsFix,
+						]
+					: null;
 			},
 		fixReplaceNode: (patternNode, replacement) => (fixer) => {
 			const text =
@@ -249,6 +299,12 @@ function createPatternContext(
 					: range,
 			),
 		getUsageOfPattern: lazy(() => getUsageOfPattern(regexNode, context)),
+		hasModifiers: lazy(() =>
+			hasSomeDescendant(
+				patternAst,
+				(node) => node.type === "Group" && !!node.modifiers,
+			),
+		),
 		node,
 		ownsFlags: !flagsNode || isStringLiteral(flagsNode),
 		pattern: patternAst.raw,
@@ -260,17 +316,31 @@ function createPatternContext(
 
 function fixFlags(
 	fixer: Rule.RuleFixer,
+	sourceCode: SourceCode,
 	regexNode: ESTree.CallExpression,
 	flagsNode: ESTree.Expression | undefined,
 	flags: string,
 ) {
 	if (!flagsNode) {
-		return fixer.insertTextAfter(regexNode.arguments[0], `, "${flags}"`);
+		// The pattern could be in parentheses, or have a trailing comma
+		const [last] = sourceCode.getLastTokens(regexNode, 2);
+
+		return fixer.insertTextAfter(
+			last,
+			last.value === "," ? ` "${flags}"` : `, "${flags}"`,
+		);
 	}
 
 	const range = getFlagsRange(flagsNode);
 
 	return range ? fixer.replaceTextRange(range, flags) : null;
+}
+
+function hasAmbiguousBackreference(pattern: Pattern) {
+	return hasSomeDescendant(
+		pattern,
+		(node) => node.type === "Backreference" && Array.isArray(node.resolved),
+	);
 }
 
 /**
@@ -414,6 +484,14 @@ export function fixRemoveCharacterClassElement(
 			elementAfter.type === "Character"
 		) {
 			// e.g. [\s0-\s9] -> [\s0-9] is incorrect
+			return null;
+		}
+
+		if (
+			elementAfter?.type === "Character" &&
+			/^(?!-)(?:\\.|[^\\])-[^\]]/u.test(textAfter)
+		) {
+			// e.g. [\W-0-9] -> [\W0-9] is incorrect
 			return null;
 		}
 

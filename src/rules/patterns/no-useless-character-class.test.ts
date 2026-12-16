@@ -60,34 +60,6 @@ regex("\\d")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(,)[\\0]")
-`,
-			errors: [
-				{
-					column: 11,
-					endColumn: 16,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-			],
-		},
-		{
-			code: String.raw`
-import { regex } from "arkregex";
-regex("(,)[\\01]")
-`,
-			errors: [
-				{
-					column: 11,
-					endColumn: 17,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-			],
-		},
-		{
-			code: String.raw`
-import { regex } from "arkregex";
 regex("[[\\^]A]", "v")
 `,
 			errors: [
@@ -592,12 +564,6 @@ regex("[.] [*] [+] [?] [\\^] [=] [!] [:] [$] [{] [}] [(] [)] [|] [[] [\\]] [/] [
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 76,
-					endColumn: 79,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
 					column: 80,
 					endColumn: 86,
 					line: 3,
@@ -713,12 +679,6 @@ regex("[.] [*] [+] [?] [\\^] [=] [!] [:] [$] [{] [}] [(] [)] [|] [[] [\\]] [/] [
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 76,
-					endColumn: 79,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
 					column: 80,
 					endColumn: 86,
 					line: 3,
@@ -830,12 +790,6 @@ regex("[.] [*] [+] [?] [\\^] [=] [!] [:] [$] [\\{] [\\}] [\\(] [\\)] [\\|] [\\[]
 				{
 					column: 82,
 					endColumn: 87,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 88,
-					endColumn: 93,
 					line: 3,
 					messageId: "unexpectedCharacterClassWith",
 				},
@@ -970,12 +924,6 @@ regex("[.] [*] [+] [?] [\\^] [=] [!] [:]" + " [$] [{] [}] [(] [)] [|] [[] [\\]] 
 				{
 					column: 75,
 					endColumn: 80,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 81,
-					endColumn: 84,
 					line: 3,
 					messageId: "unexpectedCharacterClassWith",
 				},
@@ -1265,5 +1213,13 @@ regex("[\\u0061]")
 `,
 			options: [{ ignores: ["a"] }],
 		},
+		String.raw`
+import { regex } from "arkregex";
+regex("(,)[\\0]")
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(,)[\\01]")
+`,
 	],
 });

@@ -87,19 +87,6 @@ regex("(?:abc|def)?")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:abc||def|)")
-`,
-			errors: [
-				{ column: 8, endColumn: 21, line: 3, messageId: "unexpectedGroup" },
-			],
-			output: `
-import { regex } from "arkregex";
-regex("(?:abc||def)?")
-`,
-		},
-		{
-			code: `
-import { regex } from "arkregex";
 regex("(?:abc|def||)")
 `,
 			errors: [
@@ -222,6 +209,10 @@ regex("(?:abc|def|)+")
 		`
 import { regex } from "arkregex";
 regex("(?:abc|def|)??")
+`,
+		`
+import { regex } from "arkregex";
+regex("(?:abc||def|)")
 `,
 	],
 });

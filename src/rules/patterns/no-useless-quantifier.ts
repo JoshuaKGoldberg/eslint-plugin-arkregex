@@ -1,8 +1,14 @@
 import type { Rule } from "eslint";
+import type { ReadonlyFlags } from "regexp-ast-analysis";
 
-import { isEmpty, isPotentiallyEmpty, isZeroLength } from "regexp-ast-analysis";
+import {
+	hasSomeDescendant,
+	isEmpty,
+	isPotentiallyEmpty,
+	isZeroLength,
+} from "regexp-ast-analysis";
 
-import type { Quantifier } from "../../analysis/ast.ts";
+import type { QuantifiableElement, Quantifier } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
@@ -77,7 +83,8 @@ export const rule = createPatternRule({
 						qNode.min === 0 &&
 						qNode.max === 1 &&
 						qNode.greedy &&
-						isPotentiallyEmpty(qNode.element, flags)
+						isPotentiallyEmpty(qNode.element, flags) &&
+						!prefersEmpty(qNode.element, flags)
 					) {
 						context.report({
 							loc: getPatternLocation(qNode),
@@ -130,3 +137,19 @@ export const rule = createPatternRule({
 	},
 	name: "no-useless-quantifier",
 });
+
+/**
+ * Whether an element may match an empty string before trying to match more, as in (?:a??) or (?:|a).
+ * Quantifiers skip those empty matches, so they do have an effect.
+ */
+function prefersEmpty(element: QuantifiableElement, flags: ReadonlyFlags) {
+	return hasSomeDescendant(
+		element,
+		(node) =>
+			(node.type === "Quantifier" && !node.greedy) ||
+			((node.type === "Group" || node.type === "CapturingGroup") &&
+				node.alternatives
+					.slice(0, -1)
+					.some((alternative) => isPotentiallyEmpty(alternative, flags))),
+	);
+}

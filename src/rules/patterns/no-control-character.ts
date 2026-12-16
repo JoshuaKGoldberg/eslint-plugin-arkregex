@@ -61,13 +61,15 @@ export const rule = createPatternRule({
 			};
 		}
 
-		return definePatternVisitor(context, { createVisitor });
+		return definePatternVisitor(context, {
+			createVisitor,
+			supportsModifiers: true,
+		});
 	},
 	meta: {
 		docs: {
 			description:
 				"Disallow control characters that don't have their own escape.",
-			strict: true,
 		},
 		hasSuggestions: true,
 		messages: {

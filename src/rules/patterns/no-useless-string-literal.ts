@@ -16,8 +16,13 @@ export const rule = createPatternRule({
 				patternContext;
 			return {
 				onStringAlternativeEnter(saNode) {
-					if (saNode.elements.length === 1) {
-						const csdNode = saNode.parent;
+					const csdNode = saNode.parent;
+
+					if (
+						saNode.elements.length === 1 &&
+						// \q{a|} also matches the empty string, so \q{} is needed anyway
+						csdNode.alternatives.every((alt) => alt.elements.length)
+					) {
 						context.report({
 							fix: fixReplaceNode(csdNode, () => {
 								const alternativesText = csdNode.alternatives

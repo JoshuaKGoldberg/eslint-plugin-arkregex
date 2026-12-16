@@ -44,6 +44,7 @@ export const rule = createPatternRule({
 				flags,
 				getPatternLocation,
 				getUsageOfPattern,
+				hasModifiers,
 				node,
 				patternAst,
 			} = patternContext;
@@ -80,7 +81,7 @@ export const rule = createPatternRule({
 						loc: getPatternLocation(report.quant),
 						messageId: "self",
 						node,
-						suggest: [{ fix, messageId: "replace" }],
+						suggest: hasModifiers() ? [] : [{ fix, messageId: "replace" }],
 					});
 				} else if (report.type === "Trade") {
 					context.report({
@@ -96,7 +97,7 @@ export const rule = createPatternRule({
 						),
 						messageId: "trade",
 						node,
-						suggest: [{ fix, messageId: "replace" }],
+						suggest: hasModifiers() ? [] : [{ fix, messageId: "replace" }],
 					});
 				}
 			}
@@ -106,6 +107,7 @@ export const rule = createPatternRule({
 
 		return definePatternVisitor(context, {
 			createVisitor,
+			supportsModifiers: true,
 		});
 	},
 	meta: {

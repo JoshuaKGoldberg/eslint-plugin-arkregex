@@ -30,4 +30,4 @@ regex(".", "s");
 ## Options
 
 - `allows` (default: `["[\\s\\S]", "dotAll"]`): Which ways are allowed: `"[\\s\\S]"`, `"[\\S\\s]"`, `"[^]"` and `"dotAll"`.
-  Fixes use the first one.
+  Fixes use the first one, unless it's `"dotAll"`, because that would need another flag.

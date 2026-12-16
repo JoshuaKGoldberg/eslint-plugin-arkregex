@@ -162,7 +162,9 @@ function categorizeRawAlts(
 				element.type === "ExpressionCharacterClass"
 			) {
 				const set = toUnicodeSet(element, flags);
-				if (set.accept.isEmpty) {
+				// arkregex infers halves of emoji for classes that have them
+				const isAstral = element.type === "Character" && element.value > 0xffff;
+				if (set.accept.isEmpty && !isAstral) {
 					return {
 						alternative,
 						char: set.chars,

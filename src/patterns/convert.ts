@@ -54,13 +54,26 @@ export function convertPattern(pattern: string, flags: string) {
 
 /** Writes a string as source code. */
 export function toStringLiteral(value: string) {
-	// Anything that would be invisible, invalid, or combined with the character before it
-	const contents = value.replaceAll(
-		/["\\\p{C}\p{DI}\p{Zl}\p{Zp}]|(?! )\p{Zs}|(?<![\p{L}\p{M}])\p{M}/gu,
-		(character) => stringEscapes.get(character) ?? toUnicodeEscape(character),
-	);
+	return `"${toStringContents(value, '"')}"`;
+}
 
-	return `"${contents}"`;
+/** Writes a string as the source code between the quotes of a string literal. */
+export function toStringContents(value: string, quote: string) {
+	return (
+		value
+			.replaceAll(/["'\\]/g, (character) =>
+				character === quote || character === "\\"
+					? `\\${character}`
+					: character,
+			)
+			// Anything that would be invisible, invalid, or combined with the character before it,
+			// other than the parts of emoji such as 👨‍👩‍👦
+			.replaceAll(
+				/(?!(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{L}\p{Variation_Selector}])[\u200d\p{Variation_Selector}])(?:[\p{C}\p{DI}\p{Zl}\p{Zp}]|(?! )\p{Zs}|(?<![\p{L}\p{M}])\p{M})/gu,
+				(character) =>
+					stringEscapes.get(character) ?? toUnicodeEscape(character),
+			)
+	);
 }
 
 /** Finds escaped characters outside of classes, as arkregex accepts all escapes inside them. */

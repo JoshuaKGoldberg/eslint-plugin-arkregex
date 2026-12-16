@@ -1,7 +1,6 @@
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
 import {
-	getClosestAncestor,
 	hasSomeDescendant,
 	isEmptyBackreference,
 	toCache,
@@ -11,8 +10,6 @@ import {
 
 import type {
 	Alternative,
-	Backreference,
-	CapturingGroup,
 	CharacterClass,
 	CharacterClassElement,
 	CharacterSet,
@@ -139,22 +136,9 @@ export function isCaseVariant(
 					return unicodeLike && d.kind === "word";
 
 				case "Backreference": {
-					// we need to check whether the associated capturing group
-					// is case variant
-
-					const outside = getReferencedGroupsFromBackreference(d).filter(
-						(resolved) => !hasSomeDescendant(element, resolved),
-					);
-					if (outside.length === 0) {
-						// the capturing group is part of the root element, so
-						// we don't need to make an extra check
-						return false;
-					}
-
-					return (
-						!isEmptyBackreference(d, flags) &&
-						outside.some((resolved) => isCaseVariant(resolved, flags))
-					);
+					// With the i flag, these also match what their group captured in
+					// another case, even if the group itself isn't case variant
+					return !isEmptyBackreference(d, flags);
 				}
 
 				case "Character":
@@ -182,16 +166,4 @@ export function isCaseVariant(
 			);
 		},
 	);
-}
-
-/**
- * Returns the actually referenced capturing group from the given backreference.
- */
-function getReferencedGroupsFromBackreference(
-	backRef: Backreference,
-): CapturingGroup[] {
-	return [backRef.resolved].flat().filter((group) => {
-		const closestAncestor = getClosestAncestor(backRef, group);
-		return closestAncestor !== group && closestAncestor.type === "Alternative";
-	});
 }

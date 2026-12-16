@@ -4,7 +4,7 @@ import type { Expression, Literal } from "estree";
 
 import type { RegexCall } from "../arkregex/calls.ts";
 
-import { convertPattern } from "../patterns/convert.ts";
+import { convertPattern, toStringContents } from "../patterns/convert.ts";
 import { parsePattern } from "../patterns/parse.ts";
 import { getStaticString } from "../patterns/strings.ts";
 import { getUnsupportedSyntax } from "../patterns/unsupported.ts";
@@ -33,7 +33,7 @@ interface Replacement {
 }
 
 /** A range in source code that can be edited. */
-export class PatternReplaceRange {
+class PatternReplaceRange {
 	/** Where this is in the pattern, as opposed to in the source code. */
 	readonly patternRange: PatternRange;
 	readonly range: AST.Range;
@@ -52,10 +52,6 @@ export class PatternReplaceRange {
 		this.patternRange = patternRange;
 	}
 
-	getAstLocation(sourceCode: SourceCode): AST.SourceLocation {
-		return astRangeToLocation(sourceCode, this.range);
-	}
-
 	remove(fixer: Rule.RuleFixer): null | Rule.Fix {
 		return this.replace(fixer, "");
 	}
@@ -69,34 +65,7 @@ export class PatternReplaceRange {
 	toSource(text: string) {
 		const quote = this.#node.raw?.[0] ?? '"';
 
-		return text
-			.replaceAll("\\", "\\\\")
-			.replaceAll("\n", "\\n")
-			.replaceAll("\r", "\\r")
-			.replaceAll("\t", "\\t")
-			.replaceAll("\v", "\\v")
-			.replaceAll("\f", "\\f")
-			.replaceAll(quote, `\\${quote}`);
-	}
-
-	/** Combines this with another range in the same string literal, if they're next to each other. */
-	union(other: PatternReplaceRange) {
-		return this.#node === other.#node &&
-			this.range[0] <= other.range[1] &&
-			other.range[0] <= this.range[1]
-			? new PatternReplaceRange(
-					this.#source,
-					this.#node,
-					[
-						Math.min(this.range[0], other.range[0]),
-						Math.max(this.range[1], other.range[1]),
-					],
-					{
-						end: Math.max(this.patternRange.end, other.patternRange.end),
-						start: Math.min(this.patternRange.start, other.patternRange.start),
-					},
-				)
-			: undefined;
+		return toStringContents(text, quote);
 	}
 }
 
@@ -164,6 +133,15 @@ export class PatternSource {
 		);
 	}
 
+	/** Whether `regex()` accepts the pattern with part of it replaced, if it does now. */
+	acceptsReplacement({ end, start }: PatternRange, text: string) {
+		const rejections = this.#getRejections(this.value);
+
+		return this.#getRejections(
+			this.value.slice(0, start) + text + this.value.slice(end),
+		).every((rejection) => rejections.includes(rejection));
+	}
+
 	/**
 	 * Whether a pattern can be changed to another one that means the same.
 	 * That isn't the case if arkregex's types would then reject it or be wrong.
@@ -178,8 +156,9 @@ export class PatternSource {
 		return as
 			? // The types of groups and flags would have to change too
 				(node.typeArguments?.params.length ?? 0) < 2
-			: isAccepted(pattern, this.#flags) ||
-					!isAccepted(this.value, this.#flags);
+			: this.#getRejections(pattern).every((rejection) =>
+					this.#getRejections(this.value).includes(rejection),
+				);
 	}
 
 	/**
@@ -193,9 +172,9 @@ export class PatternSource {
 	}
 
 	getAstRange(range: PatternRange): AST.Range {
-		const exact = this.getReplaceRange(range);
-		if (exact) {
-			return exact.range;
+		const literalRange = this.#getLiteralRange(range, false);
+		if (literalRange) {
+			return literalRange.astRange;
 		}
 
 		const ranges = this.#getSegments(range).map(({ node }) => getRange(node));
@@ -210,28 +189,17 @@ export class PatternSource {
 	}
 
 	getReplaceRange(range: PatternRange) {
-		const segments = this.#getSegments(range);
-		const [segment] = segments;
+		const literalRange = this.#getLiteralRange(range, true);
 
-		if (
-			segments.length !== 1 ||
-			!isStringLiteral(segment.node) ||
-			segment.start > range.start ||
-			segment.end < range.end
-		) {
-			return undefined;
-		}
-
-		const astRange = getStringValueRange(
-			this.#sourceCode,
-			segment.node,
-			range.start - segment.start,
-			range.end - segment.start,
+		return (
+			literalRange &&
+			new PatternReplaceRange(
+				this,
+				literalRange.node,
+				literalRange.astRange,
+				range,
+			)
 		);
-
-		return astRange
-			? new PatternReplaceRange(this, segment.node, astRange, range)
-			: undefined;
 	}
 
 	/** @returns The fixes, or null if `regex()` wouldn't accept the changed pattern. */
@@ -255,6 +223,41 @@ export class PatternSource {
 					fixer.replaceTextRange(range.range, range.toSource(text)),
 				)
 			: null;
+	}
+
+	#getLiteralRange(range: PatternRange, exact: boolean) {
+		const segments = this.#getSegments(range);
+		const [segment] = segments;
+
+		if (
+			segments.length !== 1 ||
+			!isStringLiteral(segment.node) ||
+			segment.start > range.start ||
+			segment.end < range.end
+		) {
+			return undefined;
+		}
+
+		const astRange = getStringValueRange(
+			this.#sourceCode,
+			segment.node,
+			range.start - segment.start,
+			range.end - segment.start,
+			exact,
+		);
+
+		return astRange ? { astRange, node: segment.node } : undefined;
+	}
+
+	/** Finds why `regex()` may reject a pattern. That can include reasons it wouldn't. */
+	#getRejections(pattern: string) {
+		const ast = parsePattern(pattern, this.#flags);
+
+		return [
+			!ast && "invalid",
+			ast && getUnsupportedSyntax(ast, this.#flags),
+			convertPattern(pattern, this.#flags) !== pattern && "escapes",
+		].filter(Boolean);
 	}
 
 	#getSegments(range: PatternRange) {
@@ -291,14 +294,4 @@ function flattenPlus(
 
 function getRange(node: Expression) {
 	return node.range as AST.Range;
-}
-
-function isAccepted(pattern: string, flags: string) {
-	const ast = parsePattern(pattern, flags);
-
-	return (
-		!!ast &&
-		!getUnsupportedSyntax(ast, flags) &&
-		convertPattern(pattern, flags) === pattern
-	);
 }

@@ -33,7 +33,8 @@ function escapeRaw(raw: string): string {
 function isCharElement(node: Node): node is CharElement {
 	return (
 		node.type === "Character" ||
-		node.type === "CharacterSet" ||
+		// The . in /./ is a literal dot in a character class
+		(node.type === "CharacterSet" && node.kind !== "any") ||
 		node.type === "CharacterClass" ||
 		node.type === "ExpressionCharacterClass"
 	);
@@ -66,7 +67,7 @@ export const rule = createPatternRule({
 				parent: Alternative,
 			): void {
 				const assertElement = assertion.alternatives[0].elements[0];
-				if (hasStrings(assertElement, flags)) {
+				if (hasStrings(assertElement, flags) || hasStrings(element, flags)) {
 					return;
 				}
 

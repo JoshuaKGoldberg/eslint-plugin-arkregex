@@ -27,6 +27,7 @@ export const rule = createPatternRule({
 			getPatternLocation,
 			node,
 			pattern,
+			patternSource,
 		}: PatternContext): PatternVisitor {
 			const characterClassStack: (CharacterClass | ExpressionCharacterClass)[] =
 				[];
@@ -142,12 +143,19 @@ export const rule = createPatternRule({
 						messageId = "unexpectedCharacterClassWith";
 					}
 
+					const replacement = unwrapped.join("");
+
+					// For example, regex("[\\n]") is accepted, but regex("\\n") isn't
+					if (!patternSource.acceptsReplacement(ccNode, replacement)) {
+						return;
+					}
+
 					context.report({
 						data: {
 							additional: messageData.additional ?? "",
 							type: messageData.type,
 						},
-						fix: fixReplaceNode(ccNode, unwrapped.join("")),
+						fix: fixReplaceNode(ccNode, replacement),
 						loc: getPatternLocation(ccNode),
 						messageId,
 						node,

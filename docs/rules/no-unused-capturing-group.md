@@ -29,9 +29,9 @@ import { regex } from "arkregex";
 const pattern = regex("(\\d+)-\\d+");
 
 const first = pattern.exec(value)?.[1];
-const pattern = regex("(?:\\d+)-\\d+");
+const other = regex("(?:\\d+)-\\d+");
 
-pattern.test(value);
+other.test(value);
 ```
 
 ## Options

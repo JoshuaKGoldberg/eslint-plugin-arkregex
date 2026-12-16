@@ -6,7 +6,7 @@
 
 <!-- end auto-generated rule header -->
 
-Reports elements that can never match because of an assertion next to them, such as a `\\b` between two letters.
+Reports elements that can never match, or always do, because of an assertion next to them, such as the `-?` in `a\\b-?a`, which has to match because of the `\\b`.
 Those are usually mistakes.
 
 ## Invalid Code

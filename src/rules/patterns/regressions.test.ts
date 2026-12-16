@@ -1,12 +1,28 @@
 import { ruleTester } from "../ruleTester.ts";
+import { rule as noDupeCharactersCharacterClass } from "./no-dupe-characters-character-class.ts";
+import { rule as noDupeDisjunctions } from "./no-dupe-disjunctions.ts";
 import { rule as noInvisibleCharacter } from "./no-invisible-character.ts";
+import { rule as noPotentiallyUselessBackreference } from "./no-potentially-useless-backreference.ts";
+import { rule as noTriviallyNestedAssertion } from "./no-trivially-nested-assertion.ts";
 import { rule as noTriviallyNestedQuantifier } from "./no-trivially-nested-quantifier.ts";
+import { rule as noUselessAssertions } from "./no-useless-assertions.ts";
+import { rule as noUselessCharacterClass } from "./no-useless-character-class.ts";
+import { rule as noUselessFlag } from "./no-useless-flag.ts";
 import { rule as noUselessNonCapturingGroup } from "./no-useless-non-capturing-group.ts";
+import { rule as noUselessQuantifier } from "./no-useless-quantifier.ts";
+import { rule as noUselessStringLiteral } from "./no-useless-string-literal.ts";
 import { rule as optimalQuantifierConcatenation } from "./optimal-quantifier-concatenation.ts";
+import { rule as preferCharacterClass } from "./prefer-character-class.ts";
+import { rule as preferPredefinedAssertion } from "./prefer-predefined-assertion.ts";
+import { rule as preferQuestionQuantifier } from "./prefer-question-quantifier.ts";
+import { rule as preferSetOperation } from "./prefer-set-operation.ts";
+import { rule as preferW } from "./prefer-w.ts";
 import { rule as strict } from "./strict.ts";
+import { rule as useIgnoreCase } from "./use-ignore-case.ts";
 
 /*
- * These are patterns that eslint-plugin-regexp 3.3.1 gives wrong results for.
+ * These are patterns that eslint-plugin-regexp 3.3.1 gives wrong results for,
+ * or that only go wrong in strings or with arkregex's types.
  */
 
 ruleTester.run("no-invisible-character after spaces", noInvisibleCharacter, {
@@ -46,4 +62,210 @@ ruleTester.run("empty quantifiers in loops", optimalQuantifierConcatenation, {
 	valid: [
 		String.raw`import { regex } from "arkregex"; regex("(?:,{1,2}|\\'{0})*a{0,}");`,
 	],
+});
+
+ruleTester.run("the i flag with backreferences", noUselessFlag, {
+	invalid: [],
+	valid: [
+		String.raw`import { regex } from "arkregex"; regex("(\\w)\\1", "i");`,
+		String.raw`import { regex } from "arkregex"; regex("(?<a>\\w)\\k<a>", "i");`,
+	],
+});
+
+ruleTester.run("halves of emoji", noDupeCharactersCharacterClass, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("[👍👎]");`,
+			errors: [{ messageId: "duplicate" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("halves of emoji in quantifiers", noUselessQuantifier, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("👍{1}");`,
+			errors: [{ messageId: "constOne" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("quantifiers that skip empty matches", noUselessQuantifier, {
+	invalid: [],
+	valid: [
+		`import { regex } from "arkregex"; regex("(?:a??)?");`,
+		`import { regex } from "arkregex"; regex("(?:|a)?");`,
+	],
+});
+
+ruleTester.run("dots", preferSetOperation, {
+	invalid: [],
+	valid: [
+		String.raw`import { regex } from "arkregex"; regex("(?!\\d).", "v");`,
+		String.raw`import { regex } from "arkregex"; regex("(?=\\w).", "v");`,
+		String.raw`import { regex } from "arkregex"; regex("[\\q{ab|c}](?<!\\w)", "v");`,
+	],
+});
+
+ruleTester.run("emoji in classes", preferCharacterClass, {
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex("^(?:👍|👎|🤷)$", "u");`],
+});
+
+ruleTester.run("modifiers in alternatives", preferCharacterClass, {
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex("x(?-i:a|A|b)", "i");`],
+});
+
+ruleTester.run("empty strings in classes", noUselessStringLiteral, {
+	invalid: [],
+	valid: [
+		String.raw`import { regex } from "arkregex"; regex("[\\q{a|}]", "v");`,
+		String.raw`import { regex } from "arkregex"; regex("[\\q{a||b}]", "v");`,
+	],
+});
+
+ruleTester.run(
+	"alternatives that match empty strings",
+	preferQuestionQuantifier,
+	{
+		invalid: [],
+		valid: [
+			`import { regex } from "arkregex"; regex("(?:abc||def|)");`,
+			`import { regex } from "arkregex"; regex("(?:a??|)b?");`,
+			`import { regex } from "arkregex"; regex("(?i:ab|)c");`,
+		],
+	},
+);
+
+ruleTester.run("flags in modifiers", optimalQuantifierConcatenation, {
+	invalid: [],
+	valid: [
+		`import { regex } from "arkregex"; regex("(?-i:[A-Z])[a-z]+", "i");`,
+		`import { regex } from "arkregex"; regex("a+(?i:a)b");`,
+	],
+});
+
+ruleTester.run("flags in modifiers for classes", preferW, {
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex("(?-i:[a-z0-9_])b", "i");`],
+});
+
+ruleTester.run("flags in modifiers for assertions", noUselessAssertions, {
+	invalid: [],
+	valid: [
+		String.raw`import { regex } from "arkregex"; regex("a(?-m:$)\nb", "m");`,
+	],
+});
+
+ruleTester.run("flags in modifiers for disjunctions", noDupeDisjunctions, {
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex("(?-i:a)|A", "i");`],
+});
+
+ruleTester.run("replacements that arkregex rejects", noUselessCharacterClass, {
+	invalid: [],
+	valid: [
+		String.raw`import { regex } from "arkregex"; regex("[\\n]");`,
+		String.raw`import { regex } from "arkregex"; regex("[\\x41]");`,
+	],
+});
+
+ruleTester.run("anchors that arkregex rejects", preferPredefinedAssertion, {
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex("^add(?:,|(?![^]))(.*)");`],
+});
+
+ruleTester.run(
+	"nested anchors that arkregex rejects",
+	noTriviallyNestedAssertion,
+	{
+		invalid: [],
+		valid: [`import { regex } from "arkregex"; regex("(a(?=$)|b)c?");`],
+	},
+);
+
+ruleTester.run("where flags are added", useIgnoreCase, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex(("[a-zA-Z]"));`,
+			errors: [{ messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; regex(("[a-z]"), "i");`,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("[a-zA-Z]",);`,
+			errors: [{ messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; regex("[a-z]", "i");`,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("\0[a-zA-Z]");`,
+			errors: [{ messageId: "unexpected" }],
+			output: String.raw`import { regex } from "arkregex"; regex("\x00[a-z]", "i");`,
+		},
+	],
+	valid: [
+		String.raw`import { regex } from "arkregex"; regex("[[\\q{}\\q{bc}d]&&[]]", "v");`,
+	],
+});
+
+ruleTester.run("escapes in patterns whose flags change", noUselessFlag, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("\x1b\\[\\d+", "i");`,
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: String.raw`import { regex } from "arkregex"; regex("\x1b\\[\\d+", "");`,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("[\ud800-\udbff]", "m");`,
+			errors: [{ messageId: "uselessMultilineFlag" }],
+			output: String.raw`import { regex } from "arkregex"; regex("[\ud800-\udbff]", "");`,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run(
+	"ranges made by removing dashes",
+	noDupeCharactersCharacterClass,
+	{
+		invalid: [
+			{
+				code: String.raw`import { regex } from "arkregex"; regex("[\\W-0-9]");`,
+				errors: [{ messageId: "subset" }, { messageId: "duplicate" }],
+				output: String.raw`import { regex } from "arkregex"; regex("[\\W-09]");`,
+			},
+		],
+		valid: [],
+	},
+);
+
+ruleTester.run(
+	"backreferences to multiple groups",
+	noPotentiallyUselessBackreference,
+	{
+		invalid: [],
+		valid: [
+			String.raw`import { regex } from "arkregex"; regex("(?:(?<q>')|(?<q>\"))x\\k<q>");`,
+		],
+	},
+);
+
+ruleTester.run("types of constants", useIgnoreCase, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; const a: "[a-zA-Z]" = "[a-zA-Z]"; regex(a);`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex.as<string>("[a-zA-Z]");`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
 });

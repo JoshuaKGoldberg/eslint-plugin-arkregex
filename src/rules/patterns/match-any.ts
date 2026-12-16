@@ -140,7 +140,7 @@ export const rule = createPatternRule({
 				properties: {
 					allows: {
 						description:
-							"Which ways of writing the class are allowed. Fixes use the first one.",
+							"Which ways of writing the class are allowed. Fixes use the first one, unless it's dotAll.",
 						items: {
 							enum: [OPTION_SS1, OPTION_SS2, OPTION_CARET, OPTION_DOTALL],
 							type: "string",
