@@ -97,6 +97,6 @@ This plugin supports version 3.0.2 or later of it.
 
 ## When Not To Use It
 
-Other lint rules for regular expressions, such as those in [`eslint-plugin-regexp`](https://github.com/ota-meshi/eslint-plugin-regexp), don't check patterns given to `regex()`.
-That includes rules that find security issues, such as [`regexp/no-super-linear-backtracking`](https://ota-meshi.github.io/eslint-plugin-regexp/rules/no-super-linear-backtracking.html).
-If your patterns run on untrusted strings, those rules may be more valuable to you than inferred types.
+Lint rules from other plugins, such as [`eslint-plugin-regexp`](https://github.com/ota-meshi/eslint-plugin-regexp), don't check patterns given to `regex()`.
+This plugin has its own versions of many of those rules, including [`no-super-linear-backtracking`](./no-super-linear-backtracking.md), which finds security issues.
+If you rely on other rules for regular expressions that this plugin doesn't have, they may be more valuable to you than inferred types.

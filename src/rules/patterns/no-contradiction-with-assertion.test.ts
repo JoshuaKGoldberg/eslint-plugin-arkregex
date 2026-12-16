@@ -1,0 +1,142 @@
+import { ruleTester } from "../ruleTester.ts";
+import { rule } from "./no-contradiction-with-assertion.ts";
+
+ruleTester.run("no-contradiction-with-assertion", rule, {
+	invalid: [
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("a\\b-?a")
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 14,
+					line: 3,
+					messageId: "alwaysEnterQuantifier",
+					suggestions: [
+						{
+							messageId: "changeQuantifier",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("a\\b-{1}a")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("a\\b(a|-)")
+`,
+			errors: [
+				{ column: 13, endColumn: 14, line: 3, messageId: "alternative" },
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("a\\ba*-")
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 14,
+					line: 3,
+					messageId: "cannotEnterQuantifier",
+					suggestions: [
+						{
+							messageId: "removeQuantifier",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("a\\b-")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("a\\b[a\\q{foo|bar}]*-", "v")
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 28,
+					line: 3,
+					messageId: "cannotEnterQuantifier",
+					suggestions: [
+						{
+							messageId: "removeQuantifier",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("a\\b-", "v")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(^[\\t ]*)#(?:comments-start|cs)[\\s\\S]*?^[ \\t]*#(?:comments-end|ce)", "m")
+`,
+			errors: [
+				{
+					column: 40,
+					endColumn: 50,
+					line: 3,
+					messageId: "alwaysEnterQuantifier",
+					suggestions: [
+						{
+							messageId: "changeQuantifier",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("(^[\\t ]*)#(?:comments-start|cs)[\\s\\S]+?^[ \\t]*#(?:comments-end|ce)", "m")
+`,
+						},
+					],
+				},
+			],
+		},
+	],
+	valid: [
+		String.raw`
+import { regex } from "arkregex";
+regex("a\\ba")
+`,
+		`
+import { regex } from "arkregex";
+regex("(?!)a")
+`,
+		`
+import { regex } from "arkregex";
+regex("(?=)a")
+`,
+		`
+import { regex } from "arkregex";
+regex("$a")
+`,
+		`
+import { regex } from "arkregex";
+regex("$a", "v")
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(^|[\\s\\S])\\bfoo")
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?:aa|a\\b)-?a")
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?:aa|a\\b)-?a", "v")
+`,
+	],
+});

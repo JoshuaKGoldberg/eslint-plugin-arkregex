@@ -1,0 +1,27 @@
+# no-invisible-character
+
+💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
+
+🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).
+
+<!-- end auto-generated rule header -->
+
+Invisible characters, such as non-breaking spaces, can't be told apart from spaces or from nothing at all.
+The fix writes them as escapes.
+
+## Invalid Code
+
+```ts
+import { regex } from "arkregex";
+
+regex("a b");
+```
+
+## Valid Code
+
+```ts
+import { regex } from "arkregex";
+
+regex("\xa0");
+regex(" ");
+```

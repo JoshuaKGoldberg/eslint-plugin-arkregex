@@ -1,0 +1,33 @@
+# match-any
+
+💼 This rule is enabled in the 🎨 `stylistic` config.
+
+🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).
+
+<!-- end auto-generated rule header -->
+
+Enforces one way of writing a class that matches any character.
+`.` doesn't match line breaks unless the pattern has the `s` flag.
+
+## Invalid Code
+
+```ts
+import { regex } from "arkregex";
+
+regex("[\\S\\s]");
+regex("[^]");
+```
+
+## Valid Code
+
+```ts
+import { regex } from "arkregex";
+
+regex("[\\s\\S]");
+regex(".", "s");
+```
+
+## Options
+
+- `allows` (default: `["[\\s\\S]", "dotAll"]`): Which ways are allowed: `"[\\s\\S]"`, `"[\\S\\s]"`, `"[^]"` and `"dotAll"`.
+  Fixes use the first one.

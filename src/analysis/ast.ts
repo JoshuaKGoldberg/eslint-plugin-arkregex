@@ -1,0 +1,34 @@
+import type { AST, visitRegExpAST } from "@eslint-community/regexpp";
+
+export type Alternative = AST.Alternative;
+export type AnyCharacterSet = AST.AnyCharacterSet;
+export type Assertion = AST.Assertion;
+export type Backreference = AST.Backreference;
+export type CapturingGroup = AST.CapturingGroup;
+export type Character = AST.Character;
+export type CharacterClass = AST.CharacterClass;
+export type CharacterClassElement = AST.CharacterClassElement;
+export type CharacterClassRange = AST.CharacterClassRange;
+export type CharacterSet = AST.CharacterSet;
+export type CharacterUnicodePropertyCharacterSet =
+	AST.CharacterUnicodePropertyCharacterSet;
+export type ClassIntersection = AST.ClassIntersection;
+export type ClassSetOperand = AST.ClassSetOperand;
+export type ClassStringDisjunction = AST.ClassStringDisjunction;
+export type ClassSubtraction = AST.ClassSubtraction;
+export type EdgeAssertion = AST.EdgeAssertion;
+export type Element = AST.Element;
+export type EscapeCharacterSet = AST.EscapeCharacterSet;
+export type ExpressionCharacterClass = AST.ExpressionCharacterClass;
+export type Group = AST.Group;
+export type LookaroundAssertion = AST.LookaroundAssertion;
+export type Node = AST.Node;
+export type Pattern = AST.Pattern;
+export type PatternVisitor = Parameters<typeof visitRegExpAST>[1];
+export type QuantifiableElement = AST.QuantifiableElement;
+export type Quantifier = AST.Quantifier;
+export type RegExpLiteral = AST.RegExpLiteral;
+export type StringAlternative = AST.StringAlternative;
+export type UnicodePropertyCharacterSet = AST.UnicodePropertyCharacterSet;
+export type UnicodeSetsCharacterClass = AST.UnicodeSetsCharacterClass;
+export type WordBoundaryAssertion = AST.WordBoundaryAssertion;

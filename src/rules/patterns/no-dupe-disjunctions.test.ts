@@ -1,0 +1,1398 @@
+import { ruleTester } from "../ruleTester.ts";
+import { rule } from "./no-dupe-disjunctions.ts";
+
+ruleTester.run("no-dupe-disjunctions", rule, {
+	invalid: [
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a|a")
+`,
+			errors: [
+				{
+					column: 10,
+					endColumn: 11,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("a")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(a|a)")
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 12,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(a)")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:a|a)")
+`,
+			errors: [
+				{
+					column: 13,
+					endColumn: 14,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:a)")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?=[a-c])|(?=a)")
+`,
+			errors: [
+				{
+					column: 18,
+					endColumn: 23,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?=[a-c])")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?=a|a)")
+`,
+			errors: [
+				{
+					column: 13,
+					endColumn: 14,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?=a)")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?<=a|a)")
+`,
+			errors: [
+				{
+					column: 14,
+					endColumn: 15,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?<=a)")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:[ab]|[ab])")
+`,
+			errors: [
+				{
+					column: 16,
+					endColumn: 20,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:[ab])")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:[ab]|[ba])")
+`,
+			errors: [
+				{
+					column: 16,
+					endColumn: 20,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:[ab])")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?:[\\da-z]|[a-z\\d])")
+`,
+			errors: [
+				{
+					column: 20,
+					endColumn: 28,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("(?:[\\da-z])")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("((?:ab|ba)|(?:ab|ba))")
+`,
+			errors: [
+				{
+					column: 19,
+					endColumn: 28,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("((?:ab|ba))")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("((?:ab|ba)|(?:ab|ba))", "v")
+`,
+			errors: [
+				{
+					column: 19,
+					endColumn: 28,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("((?:ab|ba))", "v")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("((?:ab|ba)|(?:ba|ab))")
+`,
+			errors: [
+				{
+					column: 19,
+					endColumn: 28,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("((?:ab|ba))")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:(a)|(a))")
+`,
+			errors: [{ column: 15, endColumn: 18, line: 3, messageId: "duplicate" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:a|ab)")
+`,
+			errors: [
+				{
+					column: 13,
+					endColumn: 15,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:a)")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:.|a|b)")
+`,
+			errors: [
+				{
+					column: 13,
+					endColumn: 14,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:.|b)")
+`,
+						},
+					],
+				},
+				{
+					column: 15,
+					endColumn: 16,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:.|a)")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex(".|abc")
+`,
+			errors: [
+				{
+					column: 10,
+					endColumn: 13,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex(".")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a|abc")
+`,
+			errors: [
+				{
+					column: 10,
+					endColumn: 13,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("a")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\w|abc|123|_|[A-Z]|\\$| ")
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 15,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\w|123|_|[A-Z]|\\$| ")
+`,
+						},
+					],
+				},
+				{
+					column: 16,
+					endColumn: 19,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\w|abc|_|[A-Z]|\\$| ")
+`,
+						},
+					],
+				},
+				{
+					column: 20,
+					endColumn: 21,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\w|abc|123|[A-Z]|\\$| ")
+`,
+						},
+					],
+				},
+				{
+					column: 22,
+					endColumn: 27,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\w|abc|123|_|\\$| ")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\W|abc|123|_|[A-Z]|\\$| ")
+`,
+			errors: [
+				{
+					column: 28,
+					endColumn: 31,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\W|abc|123|_|[A-Z]| ")
+`,
+						},
+					],
+				},
+				{
+					column: 32,
+					endColumn: 33,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\W|abc|123|_|[A-Z]|\\$")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\s|abc|123|_|[A-Z]|\\$| ")
+`,
+			errors: [
+				{
+					column: 32,
+					endColumn: 33,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\s|abc|123|_|[A-Z]|\\$")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\S|abc|123|_|[A-Z]|\\$| ")
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 15,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\S|123|_|[A-Z]|\\$| ")
+`,
+						},
+					],
+				},
+				{
+					column: 16,
+					endColumn: 19,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\S|abc|_|[A-Z]|\\$| ")
+`,
+						},
+					],
+				},
+				{
+					column: 20,
+					endColumn: 21,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\S|abc|123|[A-Z]|\\$| ")
+`,
+						},
+					],
+				},
+				{
+					column: 22,
+					endColumn: 27,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\S|abc|123|_|\\$| ")
+`,
+						},
+					],
+				},
+				{
+					column: 28,
+					endColumn: 31,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\S|abc|123|_|[A-Z]| ")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[^\\S]|abc|123|_|[A-Z]|\\$| ")
+`,
+			errors: [
+				{
+					column: 35,
+					endColumn: 36,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[^\\S]|abc|123|_|[A-Z]|\\$")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[^\\r]|.")
+`,
+			errors: [
+				{
+					column: 15,
+					endColumn: 16,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[^\\r]")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\s|\\S|.")
+`,
+			errors: [
+				{
+					column: 16,
+					endColumn: 17,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\s|\\S")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:ya?ml|yml)$")
+`,
+			errors: [
+				{
+					column: 17,
+					endColumn: 20,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:ya?ml)$")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:yml|ya?ml)$")
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 14,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:ya?ml)$")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:yml|ya?ml)")
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 14,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:ya?ml)")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?:\\p{Lu}\\p{L}*|[A-Z]\\w*)", "u")
+`,
+			errors: [
+				{
+					column: 26,
+					endColumn: 35,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("(?:\\p{Lu}\\p{L}*)", "u")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("FOO|foo(?:bar)?", "i")
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 23,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("FOO", "i")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("foo(?:bar)?|foo")
+`,
+			errors: [
+				{
+					column: 20,
+					endColumn: 23,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("foo(?:bar)?")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?=[\\t ]+[\\S]{1,}|[\\t ]+['\"][\\S]|[\\t ]+$|$)")
+`,
+			errors: [
+				{
+					column: 28,
+					endColumn: 45,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("(?=[\\t ]+[\\S]{1,}|[\\t ]+$|$)")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\w+(?:\\s+(?:\\S+|\"[^\"]*\"))*")
+`,
+			errors: [{ column: 27, endColumn: 37, line: 3, messageId: "overlap" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\b(?:\\d|foo|\\w+)\\b")
+`,
+			errors: [
+				{
+					column: 14,
+					endColumn: 17,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\b(?:foo|\\w+)\\b")
+`,
+						},
+					],
+				},
+				{
+					column: 18,
+					endColumn: 21,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\b(?:\\d|\\w+)\\b")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\d|[a-z]|_|\\w", "i")
+`,
+			errors: [
+				{
+					column: 20,
+					endColumn: 23,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\d|[a-z]|_", "i")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("((?:ab|ba)|(?:ba|ac))")
+`,
+			errors: [
+				{
+					column: 22,
+					endColumn: 24,
+					line: 3,
+					messageId: "nestedSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("((?:ab|ba)|(?:ac))")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a+|a|b|c")
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 12,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("a+|b|c")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a+|(?:a|b|c)")
+`,
+			errors: [
+				{
+					column: 14,
+					endColumn: 15,
+					line: 3,
+					messageId: "nestedSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("a+|(?:b|c)")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a+|[abc]")
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 13,
+					line: 3,
+					messageId: "nestedSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("a+|[bc]")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a+|[a-c]")
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 13,
+					line: 3,
+					messageId: "nestedSubset",
+					suggestions: [
+						{
+							messageId: "replaceRange",
+							output: `
+import { regex } from "arkregex";
+regex("a+|[b-c]")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a|aa|ba")
+`,
+			errors: [
+				{
+					column: 10,
+					endColumn: 12,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("a|ba")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a|(a|b)a")
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 12,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("a|(b)a")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a|(?:(a)|b)a")
+`,
+			errors: [
+				{ column: 13, endColumn: 16, line: 3, messageId: "prefixNestedSubset" },
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a|[ab]a")
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 12,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("a|[b]a")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:js|jso?n?)$")
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 13,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:jso?n?)$")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("A+_|A*_")
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 11,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("A*_")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:A+|A*)_")
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 13,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:A*)_")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[\\q{a|bb}]|bb", "v")
+`,
+			errors: [
+				{
+					column: 20,
+					endColumn: 22,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\\q{a|bb}]", "v")
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?:\\p{Lu}\\p{L}*|[A-Z]\\w*):", "u")
+`,
+			errors: [{ column: 26, endColumn: 35, line: 3, messageId: "overlap" }],
+			options: [{ report: "all" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+const partialPattern = regex("(?:ac?|\\wb?)a") // overlap but not exp. backtracking
+const bar = regex("^(?:"+partialPattern.source+")+$") // exp backtracking
+`,
+			errors: [{ column: 38, endColumn: 43, line: 3, messageId: "overlap" }],
+			options: [{ reportExponentialBacktracking: "potential" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+const partialPattern = regex("(?:ac?|\\wb?)a") // overlap but not exp. backtracking
+const bar = regex("^(?:"+partialPattern.source+")+$") // exp backtracking
+`,
+			errors: [{ column: 38, endColumn: 43, line: 3, messageId: "overlap" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+const partialPattern = regex("(?:ac?|\\wb?)a") // overlap but not exp. backtracking
+const bar = regex("^(?:"+partialPattern.source+")+$") // exp backtracking
+`,
+			errors: [{ column: 38, endColumn: 43, line: 3, messageId: "overlap" }],
+			options: [{ report: "all", reportExponentialBacktracking: "certain" }],
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nconst foo3 = regex("(?:ac?|\\\\wb?)a").source;\nconst bar = regex(`^(?:${foo3})+$`);\n',
+			errors: [{ column: 28, endColumn: 33, line: 3, messageId: "overlap" }],
+			options: [
+				{ report: "interesting", reportExponentialBacktracking: "potential" },
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+const partialPattern = regex("(?:(?:ac?|\\wb?)a)+") // overlap and backtracking.
+const bar = regex("^"+partialPattern.source+"$")
+`,
+			errors: [{ column: 41, endColumn: 46, line: 3, messageId: "overlap" }],
+			options: [{ reportExponentialBacktracking: "certain" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+const foo4 = regex("(?:ac?|\\wb?)a") // overlap exp.
+const bar = regex("^(?:(?:ac?|\\wb?)a)+$") // overlap exp backtracking
+`,
+			errors: [{ column: 31, endColumn: 36, line: 4, messageId: "overlap" }],
+			options: [{ reportExponentialBacktracking: "certain" }],
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nconst a = regex("a|aa").source;\nconst b = regex(`\\b(${a})\\b`);\n',
+			errors: [
+				{
+					column: 20,
+					endColumn: 22,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output:
+								'\nimport { regex } from "arkregex";\nconst a = regex("a").source;\nconst b = regex(`\\b(${a})\\b`);\n',
+						},
+					],
+				},
+			],
+			options: [{ report: "all", reportUnreachable: "potential" }],
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nconst a = regex("a|a").source;\nconst b = regex(`\\b(${a})\\b`);\n',
+			errors: [
+				{
+					column: 20,
+					endColumn: 21,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output:
+								'\nimport { regex } from "arkregex";\nconst a = regex("a").source;\nconst b = regex(`\\b(${a})\\b`);\n',
+						},
+					],
+				},
+			],
+			options: [{ report: "all", reportUnreachable: "certain" }],
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nconst partial = regex("a?|a+").source;\nconst whole = regex(`^(?:${partial})+$`);\n',
+			errors: [
+				{
+					column: 27,
+					endColumn: 29,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output:
+								'\nimport { regex } from "arkregex";\nconst partial = regex("a?").source;\nconst whole = regex(`^(?:${partial})+$`);\n',
+						},
+					],
+				},
+				{ column: 27, endColumn: 29, line: 3, messageId: "overlap" },
+			],
+			options: [
+				{
+					reportExponentialBacktracking: "potential",
+					reportUnreachable: "potential",
+				},
+			],
+		},
+	],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("a|b")
+`,
+		`
+import { regex } from "arkregex";
+regex("(a|b)")
+`,
+		`
+import { regex } from "arkregex";
+regex("(?:a|b)")
+`,
+		`
+import { regex } from "arkregex";
+regex("(?:js|json)$")
+`,
+		`
+import { regex } from "arkregex";
+regex("(?:js|json)abc")
+`,
+		`
+import { regex } from "arkregex";
+regex("(?:js|json)?abc")
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("<(\"[^\"]*\"|'[^']*'|[^'\">])*>", "g")
+`,
+		`
+import { regex } from "arkregex";
+regex("c+|[a-f]")
+`,
+		`
+import { regex } from "arkregex";
+regex("c+|[a-f]", "v")
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("b+(?:\\w+|[+-]?\\d+)")
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\\d*\\.\\d+_|\\d+\\.\\d*_")
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\\d*\\.\\d+|\\d+\\.\\d*")
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?:\\d*\\.\\d+|\\d+\\.\\d*)_")
+`,
+		{
+			code: '\nimport { regex } from "arkregex";\nconst a = regex("a|aa").source;\nconst b = regex(`\\b(${a})\\b`);\n',
+			options: [{ reportUnreachable: "certain" }],
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nconst a = regex("a|aa").source;\nconst b = regex(`\\b(${a})\\b`);\n',
+			options: [{}],
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nconst a = regex("a|aa").source;\nconst b = regex(`\\b(${a})\\b`);\n',
+			options: [{ report: "all", reportUnreachable: "certain" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+const partialPattern = regex("(?:ac?|\\wb?)a") // overlap but not exp. backtracking
+const bar = regex("^(?:"+partialPattern.source+")+$") // exp backtracking
+`,
+			options: [{ reportExponentialBacktracking: "certain" }],
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nconst foo1 = regex("(?:ac?|\\\\wb?)a").source;\nconst bar = regex(`^(?:${foo1})+$`);\n',
+			options: [{ reportExponentialBacktracking: "certain" }],
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nconst foo2 = regex("(?:ac?|\\\\wb?)a").source;\nconst bar = regex(`^(?:${foo2})+$`);\n',
+			options: [
+				{ report: "interesting", reportExponentialBacktracking: "certain" },
+			],
+		},
+	],
+});

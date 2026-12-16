@@ -1,0 +1,515 @@
+import type { TSESLint } from "@typescript-eslint/utils";
+import type { AST, Rule } from "eslint";
+import type * as ESTree from "estree";
+import type { ReadonlyFlags } from "regexp-ast-analysis";
+
+import { RegExpParser, visitRegExpAST } from "@eslint-community/regexpp";
+import { toCache } from "regexp-ast-analysis";
+
+import type { RegexCall } from "../arkregex/calls.ts";
+import type {
+	Alternative,
+	CapturingGroup,
+	CharacterClassElement,
+	Element,
+	Node,
+	Pattern,
+	Quantifier,
+	StringAlternative,
+} from "./ast.ts";
+import type { PatternVisitor } from "./ast.ts";
+import type { CapturingGroupReference } from "./groupReferences.ts";
+import type { PatternRange } from "./patternSource.ts";
+import type { Quant } from "./quantifier.ts";
+import type { UsageOfPattern } from "./usage.ts";
+
+import { getRegexCalls, getStaticFlagsArgument } from "../arkregex/calls.ts";
+import { extractCaptures } from "./common.ts";
+import {
+	getFlagLocation,
+	getFlagsLocation,
+	getFlagsRange,
+} from "./flagRanges.ts";
+import { extractCapturingGroupReferences } from "./groupReferences.ts";
+import { dereferenceOwnedVariable, isStringLiteral } from "./nodes.ts";
+import { PatternSource } from "./patternSource.ts";
+import { getQuantifierOffsets, quantToString } from "./quantifier.ts";
+import { parseFlags } from "./syntax.ts";
+import { getUsageOfPattern } from "./usage.ts";
+import { cachedFn, lazy } from "./util.ts";
+
+/** A pattern given to `regex()` or `regex.as()`, and ways to report and fix it. */
+export interface PatternContext {
+	/** Replaces all flags. The fix also covers the pattern, so that it conflicts with fixes that rely on its flags. */
+	fixReplaceFlags: (
+		flags: string,
+		includePattern?: boolean,
+	) => (fixer: Rule.RuleFixer) => null | Rule.Fix[];
+	/** Replaces a node. The text is escaped as needed for the string it's in. */
+	fixReplaceNode: (
+		node: Node,
+		replacement: (() => null | string) | string,
+	) => (fixer: Rule.RuleFixer) => null | Rule.Fix;
+	/** Replaces a quantifier, but not the quantified element or its greediness. */
+	fixReplaceQuant: (
+		quantifier: Quantifier,
+		replacement: Quant | string,
+	) => (fixer: Rule.RuleFixer) => null | Rule.Fix;
+	flags: Required<ReadonlyFlags>;
+	/** The flags as they're written, if they're known. */
+	flagsString: string | undefined;
+	getAllCapturingGroups: () => CapturingGroup[];
+	getCapturingGroupReferences: (options?: {
+		strictTypes?: boolean;
+	}) => CapturingGroupReference[];
+	getFlagLocation: (flag: string) => AST.SourceLocation;
+	getFlagsLocation: () => AST.SourceLocation;
+	getPatternLocation: (
+		range: PatternRange,
+		offsets?: [number, number],
+	) => AST.SourceLocation;
+	getUsageOfPattern: () => UsageOfPattern;
+	/** The pattern's argument. */
+	node: ESTree.Expression;
+	/** Whether the flags are only used by this call, so they can be changed. */
+	ownsFlags: boolean;
+	pattern: string;
+	patternAst: Pattern;
+	patternSource: PatternSource;
+	/** The whole call. */
+	regexNode: ESTree.CallExpression;
+}
+
+const parser = new RegExpParser();
+
+const contexts = new WeakMap<object, PatternContext[]>();
+
+/** Visits each valid pattern in a file that's given to `regex()` or `regex.as()`. */
+export function definePatternVisitor(
+	context: Rule.RuleContext,
+	{
+		createVisitor,
+	}: {
+		createVisitor: (patternContext: PatternContext) => PatternVisitor;
+	},
+): Rule.RuleListener {
+	return {
+		Program() {
+			for (const patternContext of getPatternContexts(context)) {
+				visitRegExpAST(
+					patternContext.patternAst,
+					createVisitor(patternContext),
+				);
+			}
+		},
+	};
+}
+
+/** Finds the patterns in a file. They're shared between rules, as they're slow to create. */
+export function getPatternContexts(context: Rule.RuleContext) {
+	const { sourceCode } = context;
+	let patternContexts = contexts.get(sourceCode);
+
+	if (!patternContexts) {
+		patternContexts = getRegexCalls(
+			sourceCode as unknown as TSESLint.SourceCode,
+		)
+			.map((call) => createPatternContext(context, call))
+			.filter((patternContext) => patternContext !== undefined);
+		contexts.set(sourceCode, patternContexts);
+	}
+
+	return patternContexts;
+}
+
+function createPatternContext(
+	context: Rule.RuleContext,
+	regexCall: RegexCall,
+): PatternContext | undefined {
+	const { sourceCode } = context;
+	const regexNode = regexCall.node as unknown as ESTree.CallExpression;
+	const [node, flagsArgument] = regexNode.arguments as (
+		ESTree.Expression | undefined
+	)[];
+
+	if (
+		!node ||
+		regexNode.arguments.some((argument) => argument.type === "SpreadElement")
+	) {
+		return undefined;
+	}
+
+	const flagsNode =
+		flagsArgument && dereferenceOwnedVariable(context, flagsArgument);
+	const flagsString = getStaticFlagsArgument(
+		flagsNode as never,
+		sourceCode as unknown as TSESLint.SourceCode,
+	);
+	const flags = parseFlags(flagsString ?? "");
+	const patternSource = PatternSource.fromExpression(
+		context,
+		regexCall,
+		node,
+		flagsString ?? "",
+	);
+
+	if (!patternSource) {
+		return undefined;
+	}
+
+	let patternAst: Pattern;
+
+	try {
+		patternAst = parser.parsePattern(
+			patternSource.value,
+			0,
+			patternSource.value.length,
+			flags,
+		);
+	} catch {
+		// no-invalid-regex reports these
+		return undefined;
+	}
+
+	const getAllCapturingGroups = lazy(() => extractCaptures(patternAst).groups);
+	const getReferences = cachedFn((options: { strictTypes: boolean }) => [
+		...extractCapturingGroupReferences(
+			regexNode,
+			flags,
+			getAllCapturingGroups().length,
+			context,
+			options,
+		),
+	]);
+	const strict = { strictTypes: true };
+	const loose = { strictTypes: false };
+
+	return {
+		fixReplaceFlags:
+			(newFlags, includePattern = true) =>
+			(fixer) => {
+				// The types of flags would have to change too
+				if (!patternSource.accepts(patternSource.value)) {
+					return null;
+				}
+
+				const flagsFix = fixFlags(fixer, regexNode, flagsNode, newFlags);
+				if (!flagsFix || !includePattern) {
+					return flagsFix && [flagsFix];
+				}
+
+				const patternFix = patternSource
+					.getReplaceRange({ end: patternSource.value.length, start: 0 })
+					?.replace(fixer, patternSource.value);
+
+				return patternFix ? [patternFix, flagsFix] : null;
+			},
+		fixReplaceNode: (patternNode, replacement) => (fixer) => {
+			const text =
+				typeof replacement === "string" ? replacement : replacement();
+
+			return text === null
+				? null
+				: (patternSource.getReplaceRange(patternNode)?.replace(fixer, text) ??
+						null);
+		},
+		fixReplaceQuant: (quantifier, replacement) => (fixer) => {
+			const [start, end] = getQuantifierOffsets(quantifier);
+			const changesGreedy =
+				typeof replacement !== "string" &&
+				replacement.greedy !== undefined &&
+				replacement.greedy !== quantifier.greedy;
+
+			return (
+				patternSource
+					.getReplaceRange({
+						end: quantifier.start + end + (changesGreedy ? 1 : 0),
+						start: quantifier.start + start,
+					})
+					?.replace(
+						fixer,
+						typeof replacement === "string"
+							? replacement
+							: quantToString(replacement),
+					) ?? null
+			);
+		},
+		flags: toCache(flags),
+		flagsString,
+		getAllCapturingGroups,
+		getCapturingGroupReferences: ({ strictTypes = true } = {}) =>
+			getReferences(strictTypes ? strict : loose),
+		getFlagLocation: (flag) =>
+			getFlagLocation(sourceCode, regexNode, flagsNode, flag),
+		getFlagsLocation: () => getFlagsLocation(sourceCode, regexNode, flagsNode),
+		getPatternLocation: (range, offsets) =>
+			patternSource.getAstLocation(
+				offsets
+					? { end: range.start + offsets[1], start: range.start + offsets[0] }
+					: range,
+			),
+		getUsageOfPattern: lazy(() => getUsageOfPattern(regexNode, context)),
+		node,
+		ownsFlags: !flagsNode || isStringLiteral(flagsNode),
+		pattern: patternAst.raw,
+		patternAst,
+		patternSource,
+		regexNode,
+	};
+}
+
+function fixFlags(
+	fixer: Rule.RuleFixer,
+	regexNode: ESTree.CallExpression,
+	flagsNode: ESTree.Expression | undefined,
+	flags: string,
+) {
+	if (!flagsNode) {
+		return fixer.insertTextAfter(regexNode.arguments[0], `, "${flags}"`);
+	}
+
+	const range = getFlagsRange(flagsNode);
+
+	return range ? fixer.replaceTextRange(range, flags) : null;
+}
+
+/**
+ * Composite all given visitors.
+ */
+export function compositingVisitors(
+	visitor: Rule.RuleListener,
+	...visitors: Rule.RuleListener[]
+): Rule.RuleListener {
+	for (const v of visitors) {
+		for (const key in v) {
+			const orig = visitor[key];
+			if (orig) {
+				visitor[key] = (...args: unknown[]) => {
+					// @ts-expect-error -- The arguments are the same for each visitor
+					orig(...args);
+					// @ts-expect-error -- The arguments are the same for each visitor
+					v[key](...args);
+				};
+			} else {
+				visitor[key] = v[key];
+			}
+		}
+	}
+
+	return visitor;
+}
+
+/**
+ * Returns whether the concatenation of the two string might create new escape
+ * sequences or elements.
+ */
+function mightCreateNewElement(before: string, after: string): boolean {
+	// control
+	// \cA
+	if (before.endsWith("\\c") && /^[a-z]/iu.test(after)) {
+		return true;
+	}
+
+	// hexadecimal
+	// \xFF \uFFFF
+	if (
+		/(?:^|[^\\])(?:\\{2})*\\(?:x[\dA-Fa-f]?|u[\dA-Fa-f]{0,3})$/u.test(before) &&
+		/^[\da-f]/iu.test(after)
+	) {
+		return true;
+	}
+
+	// unicode
+	// \u{FFFF}
+	if (
+		(/(?:^|[^\\])(?:\\{2})*\\u$/u.test(before) &&
+			/^\{[\da-f]*(?:\}[\s\S]*)?$/iu.test(after)) ||
+		(/(?:^|[^\\])(?:\\{2})*\\u\{[\da-f]*$/u.test(before) &&
+			/^(?:[\da-f]+\}?|\})/iu.test(after))
+	) {
+		return true;
+	}
+
+	// octal
+	// \077 \123
+	if (
+		(/(?:^|[^\\])(?:\\{2})*\\0[0-7]?$/u.test(before) &&
+			/^[0-7]/u.test(after)) ||
+		(/(?:^|[^\\])(?:\\{2})*\\[1-7]$/u.test(before) && /^[0-7]/u.test(after))
+	) {
+		return true;
+	}
+
+	// backreference
+	// \12 \k<foo>
+	if (
+		(/(?:^|[^\\])(?:\\{2})*\\[1-9]\d*$/u.test(before) && /^\d/u.test(after)) ||
+		(/(?:^|[^\\])(?:\\{2})*\\k$/u.test(before) && after.startsWith("<")) ||
+		/(?:^|[^\\])(?:\\{2})*\\k<[^<>]*$/u.test(before)
+	) {
+		return true;
+	}
+
+	// property
+	// \p{L} \P{L}
+	if (
+		(/(?:^|[^\\])(?:\\{2})*\\p$/iu.test(before) &&
+			/^\{[\w=]*(?:\}[\s\S]*)?$/u.test(after)) ||
+		(/(?:^|[^\\])(?:\\{2})*\\p\{[\w=]*$/iu.test(before) &&
+			/^[\w=]+(?:\}[\s\S]*)?$|^\}/u.test(after))
+	) {
+		return true;
+	}
+
+	// quantifier
+	// {1} {2,} {2,3}
+	if (
+		(/(?:^|[^\\])(?:\\{2})*\{\d*$/u.test(before) && /^[\d,}]/u.test(after)) ||
+		(/(?:^|[^\\])(?:\\{2})*\{\d+,$/u.test(before) &&
+			/^(?:\d+(?:\}|$)|\})/u.test(after)) ||
+		(/(?:^|[^\\])(?:\\{2})*\{\d+,\d*$/u.test(before) && after.startsWith("}"))
+	) {
+		return true;
+	}
+
+	return false;
+}
+
+/**
+ * Removes the given character class element from its character class.
+ *
+ * If the given element is not a direct element of a character class, an error
+ * will be thrown.
+ */
+export function fixRemoveCharacterClassElement(
+	context: PatternContext,
+	element: CharacterClassElement,
+): (fixer: Rule.RuleFixer) => null | Rule.Fix {
+	const cc = element.parent;
+	if (cc.type !== "CharacterClass") {
+		throw new Error("Only call this function for character class elements.");
+	}
+
+	return context.fixReplaceNode(element, () => {
+		const textBefore = cc.raw.slice(0, element.start - cc.start);
+		const textAfter = cc.raw.slice(element.end - cc.start);
+
+		if (mightCreateNewElement(textBefore, textAfter)) {
+			return null;
+		}
+
+		const elements: CharacterClassElement[] = cc.elements;
+		const elementIndex = elements.indexOf(element);
+
+		const elementBefore: CharacterClassElement | undefined =
+			cc.elements[elementIndex - 1];
+		const elementAfter: CharacterClassElement | undefined =
+			cc.elements[elementIndex + 1];
+
+		if (
+			elementBefore &&
+			elementAfter &&
+			elementBefore.type === "Character" &&
+			elementBefore.raw === "-" &&
+			elementAfter.type === "Character"
+		) {
+			// e.g. [\s0-\s9] -> [\s0-9] is incorrect
+			return null;
+		}
+
+		// add a backslash if ...
+		if (
+			// ... the text character is a dash
+			// e.g. [a\w-b] -> [a\-b], [\w-b] -> [-b], [\s\w-b] -> [\s-b]
+			(textAfter.startsWith("-") && elementBefore?.type === "Character") ||
+			// ... the next character is a caret and the caret will then be the
+			// first character in the character class
+			// e.g. [a^b] -> [\^b], [ba^] -> [b^]
+			(textAfter.startsWith("^") && !cc.negate && !elementBefore)
+		) {
+			return "\\";
+		}
+
+		return "";
+	});
+}
+
+/**
+ * Removes the given alternative from its parent.
+ */
+export function fixRemoveAlternative(
+	context: PatternContext,
+	alternative: Alternative,
+): (fixer: Rule.RuleFixer) => null | Rule.Fix {
+	const { parent } = alternative;
+	if (parent.alternatives.length === 1) {
+		// We can't really remove an alternative if the parent only has one.
+		// So instead, we will replace the alternative with an empty character
+		// set. This ensure that the alternative is *functionally* removed.
+		return context.fixReplaceNode(alternative, "[]");
+	}
+
+	return context.fixReplaceNode(parent, () => {
+		let { end, start } = alternative;
+		if (parent.alternatives[0] === alternative) {
+			end++;
+		} else {
+			start--;
+		}
+
+		const before = parent.raw.slice(0, start - parent.start);
+		const after = parent.raw.slice(end - parent.start);
+
+		return before + after;
+	});
+}
+
+export function fixRemoveStringAlternative(
+	context: PatternContext,
+	alternative: StringAlternative,
+): (fixer: Rule.RuleFixer) => null | Rule.Fix {
+	const { parent } = alternative;
+	if (parent.alternatives.length === 1) {
+		// We have to remove the string disjunction instead.
+		// We replace it with `[]` to avoid situations like `[&\q{a}&]` -> `[&&]`
+		return context.fixReplaceNode(parent, "[]");
+	}
+
+	return context.fixReplaceNode(parent, () => {
+		let { end, start } = alternative;
+		if (parent.alternatives[0] === alternative) {
+			end++;
+		} else {
+			start--;
+		}
+
+		const before = parent.raw.slice(0, start - parent.start);
+		const after = parent.raw.slice(end - parent.start);
+
+		return before + after;
+	});
+}
+
+/**
+ * Check the siblings to see if the regex doesn't change when unwrapped.
+ */
+export function canUnwrapped(node: Element, text: string): boolean {
+	let textAfter, textBefore;
+
+	const parent = node.parent;
+	if (parent.type === "Alternative") {
+		textBefore = parent.raw.slice(0, node.start - parent.start);
+		textAfter = parent.raw.slice(node.end - parent.start);
+	} else if (parent.type === "Quantifier") {
+		const alt = parent.parent;
+		textBefore = alt.raw.slice(0, node.start - alt.start);
+		textAfter = alt.raw.slice(node.end - alt.start);
+	} else {
+		return true;
+	}
+
+	return (
+		!mightCreateNewElement(textBefore, text) &&
+		!mightCreateNewElement(text, textAfter)
+	);
+}

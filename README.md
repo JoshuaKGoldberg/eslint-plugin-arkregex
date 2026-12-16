@@ -41,6 +41,11 @@ There are a few that they can't, or that they cause:
 - `regex("\bword\b")` type checks, but matches backspaces instead of word boundaries
 - `if (!pattern.test(value))` can narrow `value` to `never`
 - `regex.as()` type arguments aren't checked against the pattern
+- `regex("^(?:a+)+$")` can take exponential time to not match a string
+- Parts of patterns can have no effect, or never match
+
+Other plugins that lint regular expressions don't check the patterns given to `regex()`.
+So this one includes its own versions of the rules from [eslint-plugin-regexp](https://github.com/ota-meshi/eslint-plugin-regexp) that make sense for arkregex.
 
 ## Usage
 
@@ -61,7 +66,7 @@ export default defineConfig([
 ```
 
 Some rules need [typed linting](https://typescript-eslint.io/getting-started/typed-linting).
-If you have that set up, use `recommendedTypeChecked` instead to enable all rules:
+If you have that set up, use `recommendedTypeChecked` instead:
 
 ```ts
 import arkregex from "eslint-plugin-arkregex";
@@ -73,6 +78,20 @@ export default defineConfig([
 		extends: [arkregex.configs.recommendedTypeChecked], // 👈
 		files: ["**/*.ts"],
 	},
+]);
+```
+
+There's also a `stylistic` config, for rules that enforce the simplest or shortest way of writing patterns.
+It can be used together with either of the others:
+
+```ts
+import arkregex from "eslint-plugin-arkregex";
+import { defineConfig } from "eslint/config";
+
+export default defineConfig([
+	// (other plugins)
+	arkregex.configs.recommended, // 👈
+	arkregex.configs.stylistic, // 👈
 ]);
 ```
 
@@ -90,22 +109,77 @@ These are all set to `"error"` in the configs they're enabled in:
 💼 Configurations enabled in.\
 ✅ Set in the `recommended` configuration.\
 ☑️ Set in the `recommendedTypeChecked` configuration.\
+🎨 Set in the `stylistic` configuration.\
 🔧 Automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/user-guide/command-line-interface#--fix).\
 💡 Manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).\
 💭 Requires [type information](https://typescript-eslint.io/linting/typed-linting).
 
-| Name                                                             | Description                                                                                           | 💼    | 🔧  | 💡  | 💭  |
-| :--------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :---- | :-- | :-- | :-- |
-| [no-invalid-regex](docs/rules/no-invalid-regex.md)               | Disallow invalid patterns and flags in `regex()` and `regex.as()`.                                    | ✅ ☑️ |     |     |     |
-| [no-missing-g-flag](docs/rules/no-missing-g-flag.md)             | Disallow passing patterns without the `g` flag to `matchAll()` and `replaceAll()`.                    | ✅ ☑️ |     |     |     |
-| [no-never-narrowing](docs/rules/no-never-narrowing.md)           | Disallow `.test()` narrowing strings that don't match to `never`.                                     | ☑️    |     | 💡  | 💭  |
-| [no-runtime-infer](docs/rules/no-runtime-infer.md)               | Disallow using the type-only `infer` properties of patterns as values.                                | ☑️    |     |     | 💭  |
-| [no-unescaped-boundaries](docs/rules/no-unescaped-boundaries.md) | Disallow `\b` string escapes, which are backspaces, where `\\b` word boundaries were likely intended. | ✅ ☑️ |     | 💡  |     |
-| [no-untyped-as](docs/rules/no-untyped-as.md)                     | Disallow `regex.as()` without type arguments on patterns that `regex()` can infer.                    | ✅ ☑️ |     | 💡  |     |
-| [no-widening-annotations](docs/rules/no-widening-annotations.md) | Disallow type annotations that discard the types arkregex infers.                                     | ✅ ☑️ |     | 💡  |     |
-| [prefer-exec](docs/rules/prefer-exec.md)                         | Prefer `.exec()`, which arkregex types, over a string's `.match()`.                                   | ☑️    |     | 💡  | 💭  |
-| [prefer-regex](docs/rules/prefer-regex.md)                       | Prefer arkregex's `regex()` over native regular expressions.                                          | ✅ ☑️ | 🔧  | 💡  |     |
-| [valid-as-types](docs/rules/valid-as-types.md)                   | Enforce that the type arguments of `regex.as()` match its pattern and flags.                          | ✅ ☑️ |     |     |     |
+| Name                                                                                       | Description                                                                                           | 💼    | 🔧  | 💡  | 💭  |
+| :----------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------- | :---- | :-- | :-- | :-- |
+| [confusing-quantifier](docs/rules/confusing-quantifier.md)                                 | Disallow quantifiers that need a match, but whose element can be empty.                               | ✅ ☑️ |     |     |     |
+| [match-any](docs/rules/match-any.md)                                                       | Enforce one way of writing a class that matches any character.                                        | 🎨    | 🔧  |     |     |
+| [negation](docs/rules/negation.md)                                                         | Enforce negated escapes, such as `\D`, over negated classes.                                          | 🎨    | 🔧  |     |     |
+| [no-contradiction-with-assertion](docs/rules/no-contradiction-with-assertion.md)           | Disallow elements that contradict an assertion next to them.                                          | ✅ ☑️ |     | 💡  |     |
+| [no-dupe-characters-character-class](docs/rules/no-dupe-characters-character-class.md)     | Disallow duplicate characters in character classes.                                                   | ✅ ☑️ | 🔧  |     |     |
+| [no-dupe-disjunctions](docs/rules/no-dupe-disjunctions.md)                                 | Disallow alternatives that overlap with or duplicate other alternatives.                              | ✅ ☑️ |     | 💡  |     |
+| [no-empty-alternative](docs/rules/no-empty-alternative.md)                                 | Disallow alternatives without elements.                                                               | ✅ ☑️ |     | 💡  |     |
+| [no-empty-capturing-group](docs/rules/no-empty-capturing-group.md)                         | Disallow capturing groups that only capture empty strings.                                            | ✅ ☑️ |     |     |     |
+| [no-empty-character-class](docs/rules/no-empty-character-class.md)                         | Disallow character classes that can't match anything.                                                 | ✅ ☑️ |     |     |     |
+| [no-empty-group](docs/rules/no-empty-group.md)                                             | Disallow empty groups.                                                                                | ✅ ☑️ |     |     |     |
+| [no-empty-lookarounds-assertion](docs/rules/no-empty-lookarounds-assertion.md)             | Disallow empty lookaheads and lookbehinds.                                                            | ✅ ☑️ |     |     |     |
+| [no-empty-string-literal](docs/rules/no-empty-string-literal.md)                           | Disallow empty string literals in character classes.                                                  | ✅ ☑️ |     |     |     |
+| [no-escape-backspace](docs/rules/no-escape-backspace.md)                                   | Disallow `[\b]`, which matches backspaces.                                                            | ✅ ☑️ |     | 💡  |     |
+| [no-extra-lookaround-assertions](docs/rules/no-extra-lookaround-assertions.md)             | Disallow lookarounds that are unnecessarily nested.                                                   | 🎨    | 🔧  |     |     |
+| [no-invalid-regex](docs/rules/no-invalid-regex.md)                                         | Disallow invalid patterns and flags in `regex()` and `regex.as()`.                                    | ✅ ☑️ |     |     |     |
+| [no-invisible-character](docs/rules/no-invisible-character.md)                             | Disallow invisible characters that aren't escaped.                                                    | ✅ ☑️ | 🔧  |     |     |
+| [no-lazy-ends](docs/rules/no-lazy-ends.md)                                                 | Disallow lazy quantifiers at the end of a pattern.                                                    | ✅ ☑️ |     | 💡  |     |
+| [no-misleading-capturing-group](docs/rules/no-misleading-capturing-group.md)               | Disallow capturing groups that don't capture what they seem to.                                       | ✅ ☑️ |     | 💡  |     |
+| [no-misleading-unicode-character](docs/rules/no-misleading-unicode-character.md)           | Disallow multi-code-point characters in character classes and quantifiers.                            | ✅ ☑️ |     | 💡  |     |
+| [no-missing-g-flag](docs/rules/no-missing-g-flag.md)                                       | Disallow passing patterns without the `g` flag to `matchAll()` and `replaceAll()`.                    | ✅ ☑️ |     |     |     |
+| [no-never-narrowing](docs/rules/no-never-narrowing.md)                                     | Disallow `.test()` narrowing strings that don't match to `never`.                                     | ☑️    |     | 💡  | 💭  |
+| [no-obscure-range](docs/rules/no-obscure-range.md)                                         | Disallow character ranges that aren't obvious.                                                        | ✅ ☑️ |     |     |     |
+| [no-optional-assertion](docs/rules/no-optional-assertion.md)                               | Disallow assertions that don't have to match.                                                         | ✅ ☑️ |     |     |     |
+| [no-potentially-useless-backreference](docs/rules/no-potentially-useless-backreference.md) | Disallow backreferences to groups that might not have matched.                                        | ✅ ☑️ |     |     |     |
+| [no-runtime-infer](docs/rules/no-runtime-infer.md)                                         | Disallow using the type-only `infer` properties of patterns as values.                                | ☑️    |     |     | 💭  |
+| [no-super-linear-backtracking](docs/rules/no-super-linear-backtracking.md)                 | Disallow quantifiers that can be exploited to cause exponential or polynomial backtracking.           | ✅ ☑️ |     | 💡  |     |
+| [no-trivially-nested-assertion](docs/rules/no-trivially-nested-assertion.md)               | Disallow lookarounds that only contain another assertion.                                             | 🎨    | 🔧  |     |     |
+| [no-trivially-nested-quantifier](docs/rules/no-trivially-nested-quantifier.md)             | Disallow nested quantifiers that can be written as one.                                               | 🎨    | 🔧  |     |     |
+| [no-unescaped-boundaries](docs/rules/no-unescaped-boundaries.md)                           | Disallow `\b` string escapes, which are backspaces, where `\\b` word boundaries were likely intended. | ✅ ☑️ |     | 💡  |     |
+| [no-untyped-as](docs/rules/no-untyped-as.md)                                               | Disallow `regex.as()` without type arguments on patterns that `regex()` can infer.                    | ✅ ☑️ |     | 💡  |     |
+| [no-unused-capturing-group](docs/rules/no-unused-capturing-group.md)                       | Disallow capturing groups that are never used.                                                        | ✅ ☑️ |     | 💡  |     |
+| [no-useless-assertions](docs/rules/no-useless-assertions.md)                               | Disallow assertions that always or never match.                                                       | ✅ ☑️ |     | 💡  |     |
+| [no-useless-backreference](docs/rules/no-useless-backreference.md)                         | Disallow backreferences that always match the empty string.                                           | ✅ ☑️ |     |     |     |
+| [no-useless-character-class](docs/rules/no-useless-character-class.md)                     | Disallow character classes with only one character.                                                   | 🎨    | 🔧  |     |     |
+| [no-useless-dollar-replacements](docs/rules/no-useless-dollar-replacements.md)             | Disallow `$` replacements that refer to missing groups.                                               | ✅ ☑️ |     |     |     |
+| [no-useless-escape](docs/rules/no-useless-escape.md)                                       | Disallow escapes that have no effect.                                                                 | 🎨    | 🔧  |     |     |
+| [no-useless-flag](docs/rules/no-useless-flag.md)                                           | Disallow flags that have no effect.                                                                   | ✅ ☑️ | 🔧  |     |     |
+| [no-useless-lazy](docs/rules/no-useless-lazy.md)                                           | Disallow lazy quantifiers where being lazy has no effect.                                             | 🎨    | 🔧  |     |     |
+| [no-useless-non-capturing-group](docs/rules/no-useless-non-capturing-group.md)             | Disallow non-capturing groups that have no effect.                                                    | 🎨    | 🔧  |     |     |
+| [no-useless-quantifier](docs/rules/no-useless-quantifier.md)                               | Disallow quantifiers that can be removed.                                                             | 🎨    | 🔧  | 💡  |     |
+| [no-useless-range](docs/rules/no-useless-range.md)                                         | Disallow character ranges that match one or two characters.                                           | 🎨    | 🔧  |     |     |
+| [no-useless-set-operand](docs/rules/no-useless-set-operand.md)                             | Disallow operands that have no effect in character class set operations.                              | 🎨    | 🔧  |     |     |
+| [no-useless-string-literal](docs/rules/no-useless-string-literal.md)                       | Disallow single characters in `\q{}`.                                                                 | 🎨    | 🔧  |     |     |
+| [no-useless-two-nums-quantifier](docs/rules/no-useless-two-nums-quantifier.md)             | Prefer `{n}` over `{n,n}`.                                                                            | 🎨    | 🔧  |     |     |
+| [no-widening-annotations](docs/rules/no-widening-annotations.md)                           | Disallow type annotations that discard the types arkregex infers.                                     | ✅ ☑️ |     | 💡  |     |
+| [no-zero-quantifier](docs/rules/no-zero-quantifier.md)                                     | Disallow quantifiers with a maximum of zero.                                                          | ✅ ☑️ |     | 💡  |     |
+| [optimal-lookaround-quantifier](docs/rules/optimal-lookaround-quantifier.md)               | Disallow quantifiers at the edge of lookarounds that match more than they need to.                    | 🎨    |     | 💡  |     |
+| [optimal-quantifier-concatenation](docs/rules/optimal-quantifier-concatenation.md)         | Enforce that quantifiers next to each other don't overlap.                                            | 🎨    | 🔧  |     |     |
+| [prefer-character-class](docs/rules/prefer-character-class.md)                             | Prefer character classes over alternatives of single characters.                                      | 🎨    | 🔧  |     |     |
+| [prefer-d](docs/rules/prefer-d.md)                                                         | Prefer `\d` over `[0-9]`.                                                                             | 🎨    | 🔧  |     |     |
+| [prefer-exec](docs/rules/prefer-exec.md)                                                   | Prefer `.exec()`, which arkregex types, over a string's `.match()`.                                   | ☑️    |     | 💡  | 💭  |
+| [prefer-plus-quantifier](docs/rules/prefer-plus-quantifier.md)                             | Prefer `+` over `{1,}`.                                                                               | 🎨    | 🔧  |     |     |
+| [prefer-predefined-assertion](docs/rules/prefer-predefined-assertion.md)                   | Prefer `\b`, `\B`, `^` and `$` over equivalent lookarounds.                                           | 🎨    | 🔧  |     |     |
+| [prefer-question-quantifier](docs/rules/prefer-question-quantifier.md)                     | Prefer `?` over `{0,1}` and empty alternatives.                                                       | 🎨    | 🔧  |     |     |
+| [prefer-range](docs/rules/prefer-range.md)                                                 | Prefer character ranges over listing their characters.                                                | 🎨    | 🔧  |     |     |
+| [prefer-regex](docs/rules/prefer-regex.md)                                                 | Prefer arkregex's `regex()` over native regular expressions.                                          | ✅ ☑️ | 🔧  | 💡  |     |
+| [prefer-set-operation](docs/rules/prefer-set-operation.md)                                 | Prefer character class set operations over lookarounds.                                               | 🎨    | 🔧  |     |     |
+| [prefer-star-quantifier](docs/rules/prefer-star-quantifier.md)                             | Prefer `*` over `{0,}`.                                                                               | 🎨    | 🔧  |     |     |
+| [prefer-w](docs/rules/prefer-w.md)                                                         | Prefer `\w` over equivalent character classes.                                                        | 🎨    | 🔧  |     |     |
+| [simplify-set-operations](docs/rules/simplify-set-operations.md)                           | Enforce that character class set operations are written in the simplest way.                          | 🎨    | 🔧  |     |     |
+| [sort-flags](docs/rules/sort-flags.md)                                                     | Enforce that flags are in alphabetical order.                                                         | 🎨    | 🔧  |     |     |
+| [strict](docs/rules/strict.md)                                                             | Disallow syntax that's only allowed for backwards compatibility.                                      | ✅ ☑️ | 🔧  | 💡  |     |
+| [use-ignore-case](docs/rules/use-ignore-case.md)                                           | Prefer the `i` flag over listing both cases of letters.                                               | 🎨    | 🔧  |     |     |
+| [valid-as-types](docs/rules/valid-as-types.md)                                             | Enforce that the type arguments of `regex.as()` match its pattern and flags.                          | ✅ ☑️ |     |     |     |
 
 <!-- end auto-generated rules list -->
 

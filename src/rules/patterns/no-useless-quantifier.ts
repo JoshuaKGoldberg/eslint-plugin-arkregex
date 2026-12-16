@@ -1,0 +1,132 @@
+import type { Rule } from "eslint";
+
+import { isEmpty, isPotentiallyEmpty, isZeroLength } from "regexp-ast-analysis";
+
+import type { Quantifier } from "../../analysis/ast.ts";
+import type { PatternVisitor } from "../../analysis/ast.ts";
+import type { PatternContext } from "../../analysis/context.ts";
+
+import { canUnwrapped, definePatternVisitor } from "../../analysis/context.ts";
+import { createPatternRule } from "../../utils.ts";
+
+export const rule = createPatternRule({
+	create(context) {
+		function createVisitor(patternContext: PatternContext): PatternVisitor {
+			const { fixReplaceNode, flags, getPatternLocation, node } =
+				patternContext;
+
+			/**
+			 * Returns a fix that replaces the given quantifier with its
+			 * quantified element
+			 */
+			function fixRemoveQuant(qNode: Quantifier) {
+				return fixReplaceNode(qNode, () => {
+					const text = qNode.element.raw;
+					return canUnwrapped(qNode, text) ? text : null;
+				});
+			}
+
+			/**
+			 * Returns a suggestion that replaces the given quantifier with its
+			 * quantified element
+			 */
+			function suggestRemoveQuant(
+				qNode: Quantifier,
+			): Rule.SuggestionReportDescriptor {
+				const quant = qNode.raw.slice(qNode.element.end - qNode.start);
+
+				return {
+					data: { quant },
+					fix: fixReplaceNode(qNode, () => {
+						const text = qNode.element.raw;
+						return canUnwrapped(qNode, text) ? text : null;
+					}),
+					messageId: "remove",
+				};
+			}
+
+			return {
+				onQuantifierEnter(qNode) {
+					// trivial case
+					// e.g. a{1}
+					if (qNode.min === 1 && qNode.max === 1) {
+						context.report({
+							fix: fixRemoveQuant(qNode),
+							loc: getPatternLocation(qNode),
+							messageId: "constOne",
+							node,
+						});
+						return;
+					}
+
+					// the quantified element already accepts the empty string
+					// e.g. (||)*
+					if (isEmpty(qNode.element, flags)) {
+						context.report({
+							loc: getPatternLocation(qNode),
+							messageId: "empty",
+							node,
+							suggest: [suggestRemoveQuant(qNode)],
+						});
+						return;
+					}
+
+					// the quantified element already accepts the empty string
+					// e.g. (a?)?
+					if (
+						qNode.min === 0 &&
+						qNode.max === 1 &&
+						qNode.greedy &&
+						isPotentiallyEmpty(qNode.element, flags)
+					) {
+						context.report({
+							loc: getPatternLocation(qNode),
+							messageId: "emptyQuestionMark",
+							node,
+							suggest: [suggestRemoveQuant(qNode)],
+						});
+						return;
+					}
+
+					// the quantified is zero length
+					// e.g. (\b){5}
+					if (qNode.min >= 1 && isZeroLength(qNode.element, flags)) {
+						context.report({
+							loc: getPatternLocation(qNode),
+							messageId: "zeroLength",
+							node,
+							suggest: [suggestRemoveQuant(qNode)],
+						});
+					}
+				},
+			};
+		}
+
+		return definePatternVisitor(context, {
+			createVisitor,
+		});
+	},
+	meta: {
+		docs: {
+			description: "Disallow quantifiers that can be removed.",
+			stylistic: true,
+		},
+		fixable: "code",
+		hasSuggestions: true,
+		messages: {
+			constOne: "Unexpected useless quantifier.",
+			empty:
+				"Unexpected useless quantifier. The quantified element doesn't consume or assert characters.",
+			emptyQuestionMark:
+				"Unexpected useless quantifier. The quantified element can already accept the empty string, so this quantifier is redundant.",
+			zeroLength:
+				"Unexpected useless quantifier. The quantified element doesn't consume characters.",
+
+			// suggestions
+			remove: "Remove the '{{quant}}' quantifier.",
+		},
+		schema: [],
+		type: "suggestion",
+	},
+	name: "no-useless-quantifier",
+});

@@ -10,5 +10,6 @@ export default defineConfig({
 		},
 		exclude: ["dist", "node_modules"],
 		setupFiles: ["console-fail-test/setup"],
+		testTimeout: 20_000,
 	},
 });

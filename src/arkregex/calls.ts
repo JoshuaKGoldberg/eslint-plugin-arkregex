@@ -1,7 +1,11 @@
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 
 import { getConstInitializer, getStaticString } from "../patterns/strings.ts";
-import { getArkregexImport, getImportedName } from "./imports.ts";
+import {
+	getArkregexImport,
+	getImportedName,
+	isArkregexSource,
+} from "./imports.ts";
 
 export interface RegexCall {
 	/** Whether this is a `regex.as()` call, rather than a `regex()` call. */
@@ -30,6 +34,31 @@ export function getRegexCall(
 		isRegexFunction(callee.object, sourceCode)
 		? { as: true, node, regex: callee.object }
 		: undefined;
+}
+
+/** Finds all calls in a file to `regex()` or `regex.as()`. */
+export function getRegexCalls(sourceCode: TSESLint.SourceCode) {
+	return sourceCode.ast.body
+		.filter((node) => node.type === AST_NODE_TYPES.ImportDeclaration)
+		.filter(isArkregexSource)
+		.flatMap((node) => node.specifiers)
+		.flatMap((node) => sourceCode.getDeclaredVariables(node))
+		.flatMap((variable) => variable.references)
+		.map(({ identifier }) => {
+			let callee: TSESTree.Expression | TSESTree.JSXIdentifier = identifier;
+
+			while (
+				callee.parent.type === AST_NODE_TYPES.MemberExpression &&
+				callee.parent.object === callee
+			) {
+				callee = callee.parent;
+			}
+
+			const call = getRegexCall(callee.parent, sourceCode);
+
+			return call?.node.callee === callee ? call : undefined;
+		})
+		.filter((call) => call !== undefined);
 }
 
 /**

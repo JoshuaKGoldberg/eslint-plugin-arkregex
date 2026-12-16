@@ -2,6 +2,8 @@ import type { ESLint } from "eslint";
 
 import Module from "node:module";
 
+import type { RuleDocs } from "./utils.ts";
+
 import { rules } from "./rules/index.ts";
 
 const require = Module.createRequire(import.meta.url);
@@ -18,15 +20,22 @@ const plugin = {
 		get recommendedTypeChecked() {
 			return recommendedTypeChecked;
 		},
+		get stylistic() {
+			return stylistic;
+		},
 	},
 	meta: { name, version },
 	// typescript-eslint's rule types aren't assignable to ESLint's
 	rules: rules as unknown as NonNullable<ESLint.Plugin["rules"]>,
 };
 
-const recommended = createConfig(false);
+const recommended = createConfig(
+	(docs) => !docs.requiresTypeChecking && !docs.stylistic,
+);
 
-const recommendedTypeChecked = createConfig(true);
+const recommendedTypeChecked = createConfig((docs) => !docs.stylistic);
+
+const stylistic = createConfig((docs) => !!docs.stylistic);
 
 export const { configs } = plugin;
 
@@ -34,17 +43,15 @@ export { rules };
 
 export default plugin;
 
-function createConfig(typeChecked: boolean) {
+function createConfig(includes: (docs: RuleDocs) => boolean) {
 	return {
 		plugins: {
 			arkregex: plugin as ESLint.Plugin,
 		},
 		rules: Object.fromEntries(
 			Object.entries(rules)
-				.filter(
-					([, rule]) => typeChecked || !rule.meta.docs?.requiresTypeChecking,
-				)
-				.map(([rule]) => [`arkregex/${rule}`, "error" as const]),
+				.filter(([, rule]) => includes(rule.meta.docs ?? {}))
+				.map(([name]) => [`arkregex/${name}`, "error" as const]),
 		),
 	};
 }

@@ -1,0 +1,35 @@
+# no-super-linear-backtracking
+
+💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
+
+💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
+
+<!-- end auto-generated rule header -->
+
+Reports quantifiers that can take polynomial or exponential time to not match a string.
+If others can choose the string, they can use that to make your program hang, which is called _ReDoS_.
+
+The rule suggests an equivalent pattern if it can find one.
+Check that suggestion if your pattern has lazy quantifiers, because it could match less than before.
+
+## Invalid Code
+
+```ts
+import { regex } from "arkregex";
+
+regex("^(?:a+)+$");
+regex("^\\s*(?:\\s*a)*$");
+```
+
+## Valid Code
+
+```ts
+import { regex } from "arkregex";
+
+regex("^a+$");
+regex("^(?:a|b)+$");
+```
+
+## Options
+
+- `report` (default: `"certain"`): Use `"potential"` to also report quantifiers that might only backtrack depending on how their pattern is used.
