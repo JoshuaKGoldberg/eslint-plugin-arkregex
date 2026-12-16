@@ -95,6 +95,9 @@ export default defineConfig([
 ]);
 ```
 
+Lastly, a `strict` config has rules for safety that also report code that's often fine, such as patterns that are slow only for very long strings.
+It's added in the same way as `stylistic`, with `arkregex.configs.strict`.
+
 > This plugin requires ESLint >=9 and Node.js `^22.13.0 || ^24.11.0 || >=26.0.0`.
 > `defineConfig` requires ESLint >=9.22.
 
@@ -109,6 +112,7 @@ These are all set to `"error"` in the configs they're enabled in:
 💼 Configurations enabled in.\
 ✅ Set in the `recommended` configuration.\
 ☑️ Set in the `recommendedTypeChecked` configuration.\
+🔒 Set in the `strict` configuration.\
 🎨 Set in the `stylistic` configuration.\
 🔧 Automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/user-guide/command-line-interface#--fix).\
 💡 Manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).\
@@ -119,7 +123,9 @@ These are all set to `"error"` in the configs they're enabled in:
 | [confusing-quantifier](docs/rules/confusing-quantifier.md)                                 | Disallow quantifiers that need a match, but whose element can be empty.                               | ✅ ☑️ |     |     |     |
 | [match-any](docs/rules/match-any.md)                                                       | Enforce one way of writing a class that matches any character.                                        | 🎨    | 🔧  |     |     |
 | [negation](docs/rules/negation.md)                                                         | Enforce negated escapes, such as `\D`, over negated classes.                                          | 🎨    | 🔧  |     |     |
+| [no-as](docs/rules/no-as.md)                                                               | Disallow `regex.as()`, whose types aren't inferred from its pattern.                                  | 🔒    |     |     |     |
 | [no-contradiction-with-assertion](docs/rules/no-contradiction-with-assertion.md)           | Disallow elements that contradict an assertion next to them.                                          | ✅ ☑️ |     | 💡  |     |
+| [no-control-character](docs/rules/no-control-character.md)                                 | Disallow control characters that don't have their own escape.                                         | 🔒    |     | 💡  |     |
 | [no-dupe-characters-character-class](docs/rules/no-dupe-characters-character-class.md)     | Disallow duplicate characters in character classes.                                                   | ✅ ☑️ | 🔧  |     |     |
 | [no-dupe-disjunctions](docs/rules/no-dupe-disjunctions.md)                                 | Disallow alternatives that overlap with or duplicate other alternatives.                              | ✅ ☑️ |     | 💡  |     |
 | [no-empty-alternative](docs/rules/no-empty-alternative.md)                                 | Disallow alternatives without elements.                                                               | ✅ ☑️ |     | 💡  |     |
@@ -133,6 +139,7 @@ These are all set to `"error"` in the configs they're enabled in:
 | [no-invalid-regex](docs/rules/no-invalid-regex.md)                                         | Disallow invalid patterns and flags in `regex()` and `regex.as()`.                                    | ✅ ☑️ |     |     |     |
 | [no-invisible-character](docs/rules/no-invisible-character.md)                             | Disallow invisible characters that aren't escaped.                                                    | ✅ ☑️ | 🔧  |     |     |
 | [no-lazy-ends](docs/rules/no-lazy-ends.md)                                                 | Disallow lazy quantifiers at the end of a pattern.                                                    | ✅ ☑️ |     | 💡  |     |
+| [no-legacy-features](docs/rules/no-legacy-features.md)                                     | Disallow `.compile()` and static `RegExp` properties such as `RegExp.$1`.                             | ✅ ☑️ |     |     |     |
 | [no-misleading-capturing-group](docs/rules/no-misleading-capturing-group.md)               | Disallow capturing groups that don't capture what they seem to.                                       | ✅ ☑️ |     | 💡  |     |
 | [no-misleading-unicode-character](docs/rules/no-misleading-unicode-character.md)           | Disallow multi-code-point characters in character classes and quantifiers.                            | ✅ ☑️ |     | 💡  |     |
 | [no-missing-g-flag](docs/rules/no-missing-g-flag.md)                                       | Disallow passing patterns without the `g` flag to `matchAll()` and `replaceAll()`.                    | ✅ ☑️ |     |     |     |
@@ -142,6 +149,7 @@ These are all set to `"error"` in the configs they're enabled in:
 | [no-potentially-useless-backreference](docs/rules/no-potentially-useless-backreference.md) | Disallow backreferences to groups that might not have matched.                                        | ✅ ☑️ |     |     |     |
 | [no-runtime-infer](docs/rules/no-runtime-infer.md)                                         | Disallow using the type-only `infer` properties of patterns as values.                                | ☑️    |     |     | 💭  |
 | [no-super-linear-backtracking](docs/rules/no-super-linear-backtracking.md)                 | Disallow quantifiers that can be exploited to cause exponential or polynomial backtracking.           | ✅ ☑️ |     | 💡  |     |
+| [no-super-linear-move](docs/rules/no-super-linear-move.md)                                 | Disallow quantifiers that cause quadratic time while looking for where a match starts.                | 🔒    |     |     |     |
 | [no-trivially-nested-assertion](docs/rules/no-trivially-nested-assertion.md)               | Disallow lookarounds that only contain another assertion.                                             | 🎨    | 🔧  |     |     |
 | [no-trivially-nested-quantifier](docs/rules/no-trivially-nested-quantifier.md)             | Disallow nested quantifiers that can be written as one.                                               | 🎨    | 🔧  |     |     |
 | [no-unescaped-boundaries](docs/rules/no-unescaped-boundaries.md)                           | Disallow `\b` string escapes, which are backspaces, where `\\b` word boundaries were likely intended. | ✅ ☑️ |     | 💡  |     |
@@ -175,6 +183,7 @@ These are all set to `"error"` in the configs they're enabled in:
 | [prefer-set-operation](docs/rules/prefer-set-operation.md)                                 | Prefer character class set operations over lookarounds.                                               | 🎨    | 🔧  |     |     |
 | [prefer-star-quantifier](docs/rules/prefer-star-quantifier.md)                             | Prefer `*` over `{0,}`.                                                                               | 🎨    | 🔧  |     |     |
 | [prefer-w](docs/rules/prefer-w.md)                                                         | Prefer `\w` over equivalent character classes.                                                        | 🎨    | 🔧  |     |     |
+| [require-unicode-regexp](docs/rules/require-unicode-regexp.md)                             | Enforce the `u` or `v` flag, so that emoji and other characters aren't split in half.                 | 🔒    | 🔧  |     |     |
 | [simplify-set-operations](docs/rules/simplify-set-operations.md)                           | Enforce that character class set operations are written in the simplest way.                          | 🎨    | 🔧  |     |     |
 | [sort-flags](docs/rules/sort-flags.md)                                                     | Enforce that flags are in alphabetical order.                                                         | 🎨    | 🔧  |     |     |
 | [strict](docs/rules/strict.md)                                                             | Disallow syntax that's only allowed for backwards compatibility.                                      | ✅ ☑️ | 🔧  | 💡  |     |

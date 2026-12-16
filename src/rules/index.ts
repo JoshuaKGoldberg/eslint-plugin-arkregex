@@ -1,4 +1,6 @@
+import { rule as noAs } from "./no-as.ts";
 import { rule as noInvalidRegex } from "./no-invalid-regex.ts";
+import { rule as noLegacyFeatures } from "./no-legacy-features.ts";
 import { rule as noMissingGFlag } from "./no-missing-g-flag.ts";
 import { rule as noNeverNarrowing } from "./no-never-narrowing.ts";
 import { rule as noRuntimeInfer } from "./no-runtime-infer.ts";
@@ -9,6 +11,7 @@ import { rule as confusingQuantifier } from "./patterns/confusing-quantifier.ts"
 import { rule as matchAny } from "./patterns/match-any.ts";
 import { rule as negation } from "./patterns/negation.ts";
 import { rule as noContradictionWithAssertion } from "./patterns/no-contradiction-with-assertion.ts";
+import { rule as noControlCharacter } from "./patterns/no-control-character.ts";
 import { rule as noDupeCharactersCharacterClass } from "./patterns/no-dupe-characters-character-class.ts";
 import { rule as noDupeDisjunctions } from "./patterns/no-dupe-disjunctions.ts";
 import { rule as noEmptyAlternative } from "./patterns/no-empty-alternative.ts";
@@ -27,6 +30,7 @@ import { rule as noObscureRange } from "./patterns/no-obscure-range.ts";
 import { rule as noOptionalAssertion } from "./patterns/no-optional-assertion.ts";
 import { rule as noPotentiallyUselessBackreference } from "./patterns/no-potentially-useless-backreference.ts";
 import { rule as noSuperLinearBacktracking } from "./patterns/no-super-linear-backtracking.ts";
+import { rule as noSuperLinearMove } from "./patterns/no-super-linear-move.ts";
 import { rule as noTriviallyNestedAssertion } from "./patterns/no-trivially-nested-assertion.ts";
 import { rule as noTriviallyNestedQuantifier } from "./patterns/no-trivially-nested-quantifier.ts";
 import { rule as noUnusedCapturingGroup } from "./patterns/no-unused-capturing-group.ts";
@@ -55,6 +59,7 @@ import { rule as preferRange } from "./patterns/prefer-range.ts";
 import { rule as preferSetOperation } from "./patterns/prefer-set-operation.ts";
 import { rule as preferStarQuantifier } from "./patterns/prefer-star-quantifier.ts";
 import { rule as preferW } from "./patterns/prefer-w.ts";
+import { rule as requireUnicodeRegexp } from "./patterns/require-unicode-regexp.ts";
 import { rule as simplifySetOperations } from "./patterns/simplify-set-operations.ts";
 import { rule as sortFlags } from "./patterns/sort-flags.ts";
 import { rule as strict } from "./patterns/strict.ts";
@@ -67,7 +72,9 @@ export const rules = {
 	"confusing-quantifier": confusingQuantifier,
 	"match-any": matchAny,
 	negation,
+	"no-as": noAs,
 	"no-contradiction-with-assertion": noContradictionWithAssertion,
+	"no-control-character": noControlCharacter,
 	"no-dupe-characters-character-class": noDupeCharactersCharacterClass,
 	"no-dupe-disjunctions": noDupeDisjunctions,
 	"no-empty-alternative": noEmptyAlternative,
@@ -81,6 +88,7 @@ export const rules = {
 	"no-invalid-regex": noInvalidRegex,
 	"no-invisible-character": noInvisibleCharacter,
 	"no-lazy-ends": noLazyEnds,
+	"no-legacy-features": noLegacyFeatures,
 	"no-misleading-capturing-group": noMisleadingCapturingGroup,
 	"no-misleading-unicode-character": noMisleadingUnicodeCharacter,
 	"no-missing-g-flag": noMissingGFlag,
@@ -90,6 +98,7 @@ export const rules = {
 	"no-potentially-useless-backreference": noPotentiallyUselessBackreference,
 	"no-runtime-infer": noRuntimeInfer,
 	"no-super-linear-backtracking": noSuperLinearBacktracking,
+	"no-super-linear-move": noSuperLinearMove,
 	"no-trivially-nested-assertion": noTriviallyNestedAssertion,
 	"no-trivially-nested-quantifier": noTriviallyNestedQuantifier,
 	"no-unescaped-boundaries": noUnescapedBoundaries,
@@ -123,6 +132,7 @@ export const rules = {
 	"prefer-set-operation": preferSetOperation,
 	"prefer-star-quantifier": preferStarQuantifier,
 	"prefer-w": preferW,
+	"require-unicode-regexp": requireUnicodeRegexp,
 	"simplify-set-operations": simplifySetOperations,
 	"sort-flags": sortFlags,
 	strict,

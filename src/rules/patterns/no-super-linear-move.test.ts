@@ -1,0 +1,119 @@
+import { ruleTester } from "../ruleTester.ts";
+import { rule } from "./no-super-linear-move.ts";
+
+ruleTester.run("no-super-linear-move", rule, {
+	invalid: [
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a*:")
+`,
+			errors: [{ column: 8, endColumn: 10, line: 3, messageId: "unexpected" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^\\s*(\\w+)\\s*[:=]", "m")
+`,
+			errors: [{ column: 9, endColumn: 13, line: 3, messageId: "unexpected" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("((?:\\\\{2})*)(\\\\?)\\|", "g")
+`,
+			errors: [{ column: 9, endColumn: 21, line: 3, messageId: "unexpected" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[a-z_][A-Z_0-9]*(?=\\s*\\()", "i")
+`,
+			errors: [{ column: 14, endColumn: 24, line: 3, messageId: "unexpected" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?!\\d)\\w+(?=\\s*\\()", "i")
+`,
+			errors: [{ column: 15, endColumn: 19, line: 3, messageId: "unexpected" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[\\q{abc}]+a", "v")
+`,
+			errors: [{ column: 8, endColumn: 19, line: 3, messageId: "unexpected" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+export default regex("a*")
+`,
+			errors: [{ column: 23, endColumn: 25, line: 3, messageId: "unexpected" }],
+			options: [{ report: "potential" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a*b").source
+`,
+			errors: [{ column: 8, endColumn: 10, line: 3, messageId: "unexpected" }],
+			options: [{ ignorePartial: false }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a*b", "y")
+`,
+			errors: [{ column: 8, endColumn: 10, line: 3, messageId: "unexpected" }],
+			options: [{ ignoreSticky: false }],
+		},
+	],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("regexp")
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\\ba*:")
+`,
+		`
+import { regex } from "arkregex";
+regex("a*")
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\\q{abc}]+", "v")
+`,
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a*").test(input)
+`,
+			options: [{ report: "potential" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+export default regex("a*")
+`,
+			options: [{ report: "certain" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a*b").source
+`,
+			options: [{ ignorePartial: true }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a*b", "y")
+`,
+			options: [{ ignoreSticky: true }],
+		},
+	],
+});

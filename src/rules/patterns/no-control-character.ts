@@ -1,0 +1,81 @@
+import type { PatternVisitor } from "../../analysis/ast.ts";
+import type { PatternContext } from "../../analysis/context.ts";
+
+import { definePatternVisitor } from "../../analysis/context.ts";
+import { mention, mentionChar } from "../../analysis/mention.ts";
+import { createPatternRule } from "../../utils.ts";
+
+/** Control characters that have their own escapes, in both strings and patterns. */
+const escapes = new Map([
+	[0x00, "\\0"],
+	[0x09, "\\t"],
+	[0x0a, "\\n"],
+	[0x0b, "\\v"],
+	[0x0c, "\\f"],
+	[0x0d, "\\r"],
+]);
+
+export const rule = createPatternRule({
+	create(context) {
+		function createVisitor({
+			fixReplaceNode,
+			getPatternLocation,
+			node,
+			patternSource,
+		}: PatternContext): PatternVisitor {
+			return {
+				onCharacterEnter(character) {
+					const range = patternSource.getReplaceRange(character)?.range;
+					const written = range
+						? context.sourceCode.text.slice(...range)
+						: character.raw;
+					const escape = escapes.get(character.value);
+
+					if (
+						character.value > 0x1f ||
+						(escape && [`\\${escape}`, escape].includes(written))
+					) {
+						return;
+					}
+
+					context.report({
+						data: { char: mentionChar(character) },
+						loc: getPatternLocation(character),
+						messageId: "unexpected",
+						node,
+						suggest:
+							escape && character.value
+								? [
+										{
+											data: { escape: mention(escape) },
+											fix: fixReplaceNode(
+												character,
+												String.fromCodePoint(character.value),
+											),
+											messageId: "escape",
+										},
+									]
+								: [],
+					});
+				},
+			};
+		}
+
+		return definePatternVisitor(context, { createVisitor });
+	},
+	meta: {
+		docs: {
+			description:
+				"Disallow control characters that don't have their own escape.",
+			strict: true,
+		},
+		hasSuggestions: true,
+		messages: {
+			escape: "Use {{escape}} instead.",
+			unexpected: "Unexpected control character {{char}}.",
+		},
+		schema: [],
+		type: "problem",
+	},
+	name: "no-control-character",
+});

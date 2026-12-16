@@ -1,4 +1,9 @@
-import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
+import {
+	AST_NODE_TYPES,
+	ASTUtils,
+	TSESLint,
+	TSESTree,
+} from "@typescript-eslint/utils";
 
 /** Whether a node is right after a keyword or name that it could become part of, as in `return/a/`. */
 export function followsWord(
@@ -24,4 +29,28 @@ export function getSurroundingFunction(node: TSESTree.Node) {
 	}
 
 	return undefined;
+}
+
+/** Whether a node is a global variable, including through `globalThis`. */
+export function isGlobal(
+	node: TSESTree.Node,
+	name: string,
+	sourceCode: TSESLint.SourceCode,
+): boolean {
+	if (
+		node.type === AST_NODE_TYPES.MemberExpression &&
+		!node.computed &&
+		node.property.type === AST_NODE_TYPES.Identifier
+	) {
+		return (
+			node.property.name === name &&
+			isGlobal(node.object, "globalThis", sourceCode)
+		);
+	}
+
+	return (
+		node.type === AST_NODE_TYPES.Identifier &&
+		node.name === name &&
+		!ASTUtils.findVariable(sourceCode.getScope(node), name)?.defs.length
+	);
 }

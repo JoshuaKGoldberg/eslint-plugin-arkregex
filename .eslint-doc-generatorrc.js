@@ -4,6 +4,7 @@ import prettier from "prettier";
 const config = {
 	configEmoji: [
 		["recommendedTypeChecked", "☑️"],
+		["strict", "🔒"],
 		["stylistic", "🎨"],
 	],
 	postprocess: async (content, path) =>

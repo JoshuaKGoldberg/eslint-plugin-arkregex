@@ -74,6 +74,8 @@ export class PatternReplaceRange {
 			.replaceAll("\n", "\\n")
 			.replaceAll("\r", "\\r")
 			.replaceAll("\t", "\\t")
+			.replaceAll("\v", "\\v")
+			.replaceAll("\f", "\\f")
 			.replaceAll(quote, `\\${quote}`);
 	}
 

@@ -1,9 +1,4 @@
-import {
-	AST_NODE_TYPES,
-	ASTUtils,
-	TSESLint,
-	TSESTree,
-} from "@typescript-eslint/utils";
+import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 
 import {
 	getStaticFlagsArgument,
@@ -11,7 +6,7 @@ import {
 	isMissing,
 } from "../arkregex/calls.ts";
 import { getRegexReference } from "../arkregex/writeImport.ts";
-import { followsWord } from "../nodes.ts";
+import { followsWord, isGlobal } from "../nodes.ts";
 import { convertPattern, toStringLiteral } from "../patterns/convert.ts";
 import { sortFlags } from "../patterns/flags.ts";
 import { getFlagsError, parsePattern } from "../patterns/parse.ts";
@@ -237,18 +232,6 @@ function isConstructorPattern(
 			parent.type === AST_NODE_TYPES.NewExpression) &&
 		parent.arguments[0] === node &&
 		isGlobal(parent.callee, "RegExp", sourceCode)
-	);
-}
-
-function isGlobal(
-	node: TSESTree.Node,
-	name: string,
-	sourceCode: TSESLint.SourceCode,
-) {
-	return (
-		node.type === AST_NODE_TYPES.Identifier &&
-		node.name === name &&
-		!ASTUtils.findVariable(sourceCode.getScope(node), name)?.defs.length
 	);
 }
 

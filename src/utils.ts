@@ -4,6 +4,8 @@ import { ESLintUtils } from "@typescript-eslint/utils";
 
 export interface RuleDocs {
 	requiresTypeChecking?: boolean;
+	/** Whether the rule reports code that's often fine, so it's only in the strict config. */
+	strict?: boolean;
 	/** Whether the rule is about how patterns are written, rather than what they do. */
 	stylistic?: boolean;
 }

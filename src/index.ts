@@ -20,6 +20,9 @@ const plugin = {
 		get recommendedTypeChecked() {
 			return recommendedTypeChecked;
 		},
+		get strict() {
+			return strict;
+		},
 		get stylistic() {
 			return stylistic;
 		},
@@ -30,10 +33,14 @@ const plugin = {
 };
 
 const recommended = createConfig(
-	(docs) => !docs.requiresTypeChecking && !docs.stylistic,
+	(docs) => !docs.requiresTypeChecking && !docs.strict && !docs.stylistic,
 );
 
-const recommendedTypeChecked = createConfig((docs) => !docs.stylistic);
+const recommendedTypeChecked = createConfig(
+	(docs) => !docs.strict && !docs.stylistic,
+);
+
+const strict = createConfig((docs) => !!docs.strict);
 
 const stylistic = createConfig((docs) => !!docs.stylistic);
 
