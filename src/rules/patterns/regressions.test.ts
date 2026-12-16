@@ -236,7 +236,10 @@ ruleTester.run(
 			{
 				code: String.raw`import { regex } from "arkregex"; regex("[\\W-0-9]");`,
 				errors: [{ messageId: "subset" }, { messageId: "duplicate" }],
-				output: String.raw`import { regex } from "arkregex"; regex("[\\W-09]");`,
+				output: [
+					String.raw`import { regex } from "arkregex"; regex("[\\W-09]");`,
+					String.raw`import { regex } from "arkregex"; regex("[\\W09]");`,
+				],
 			},
 		],
 		valid: [],
