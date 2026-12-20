@@ -5,6 +5,11 @@ const importRegex = `import { regex } from "arkregex"; `;
 
 ruleTester.run("no-unescaped-boundaries", rule, {
 	invalid: [
+		// An edit would make this a type error
+		{
+			code: `${importRegex}regex('\\ba' satisfies '\\ba');`,
+			errors: [{ messageId: "unescaped", suggestions: [] }],
+		},
 		{
 			code: `
 import { regex } from "arkregex";
@@ -38,6 +43,9 @@ regex("\\\\bfoo\\\\b");
 			["regex('a' + '\\b');", "regex('a' + '\\\\b');"],
 			["regex(`${a}\\b`);", "regex(`${a}\\\\b`);"],
 			["regex('\\ba' as const);", "regex('\\\\ba' as const);"],
+			["regex('\\ba'!);", "regex('\\\\ba'!);"],
+			["regex(<string>'\\ba');", "regex(<string>'\\\\ba');"],
+			["regex('\\ba' satisfies string);", "regex('\\\\ba' satisfies string);"],
 		].map(([code, output]) => ({
 			code: importRegex + code,
 			errors: [

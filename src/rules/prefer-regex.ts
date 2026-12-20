@@ -209,7 +209,7 @@ function getConstructorPattern(
 					writable &&
 					isWrittenString(patternNode) &&
 					// "\b" was almost certainly meant to be "\\b", so it shouldn't be hidden
-					!getBackspaceEscapes(patternNode, sourceCode).length,
+					!getBackspaceEscapes(patternNode, sourceCode).ranges.length,
 			};
 }
 

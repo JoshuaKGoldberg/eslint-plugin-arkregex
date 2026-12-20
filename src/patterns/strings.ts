@@ -60,6 +60,7 @@ export function getBackspaceEscapes(
 	sourceCode: TSESLint.SourceCode,
 ) {
 	const ranges: TSESTree.Range[] = [];
+	let fixable = true;
 	let inClass = false;
 	let inEscape = false;
 
@@ -89,6 +90,11 @@ export function getBackspaceEscapes(
 			case AST_NODE_TYPES.TSNonNullExpression:
 			case AST_NODE_TYPES.TSSatisfiesExpression:
 			case AST_NODE_TYPES.TSTypeAssertion:
+				// An edit to "\\ba" satisfies "\\ba" would be a type error
+				if (unwrapLooseTypes(node) === node) {
+					fixable = false;
+				}
+
 				visit(node.expression);
 				break;
 		}
@@ -116,7 +122,7 @@ export function getBackspaceEscapes(
 
 	visit(node);
 
-	return ranges;
+	return { fixable, ranges };
 }
 
 /** Finds the value that a `const` variable was created with. */
@@ -205,4 +211,33 @@ export function getTemplateElementRange(
 			: [1, tail ? 1 : 2];
 
 	return [range[0] + before, range[1] - after];
+}
+
+/**
+ * Unwraps TypeScript wrappers that don't need a string to stay the same, as in "a" as const,
+ * but not "a" satisfies "a", which an edit to the string would make a type error.
+ */
+export function unwrapLooseTypes(node: TSESTree.Node): TSESTree.Node {
+	if (node.type === AST_NODE_TYPES.TSNonNullExpression) {
+		return unwrapLooseTypes(node.expression);
+	}
+
+	if (
+		node.type !== AST_NODE_TYPES.TSAsExpression &&
+		node.type !== AST_NODE_TYPES.TSSatisfiesExpression &&
+		node.type !== AST_NODE_TYPES.TSTypeAssertion
+	) {
+		return node;
+	}
+
+	const type = node.typeAnnotation;
+	const loose =
+		type.type === AST_NODE_TYPES.TSAnyKeyword ||
+		type.type === AST_NODE_TYPES.TSStringKeyword ||
+		type.type === AST_NODE_TYPES.TSUnknownKeyword ||
+		(type.type === AST_NODE_TYPES.TSTypeReference &&
+			type.typeName.type === AST_NODE_TYPES.Identifier &&
+			type.typeName.name === "const");
+
+	return loose ? unwrapLooseTypes(node.expression) : node;
 }

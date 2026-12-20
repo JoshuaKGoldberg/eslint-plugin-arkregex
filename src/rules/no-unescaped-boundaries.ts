@@ -14,21 +14,23 @@ export const rule = createRule<[], "escapeBoundary" | "unescaped">({
 					return;
 				}
 
-				const escapes = getBackspaceEscapes(pattern, sourceCode);
+				const { fixable, ranges } = getBackspaceEscapes(pattern, sourceCode);
 
-				if (escapes.length) {
+				if (ranges.length) {
 					context.report({
 						messageId: "unescaped",
 						node: pattern,
-						suggest: [
-							{
-								fix: (fixer) =>
-									escapes.map((range) =>
-										fixer.insertTextBeforeRange(range, "\\"),
-									),
-								messageId: "escapeBoundary",
-							},
-						],
+						suggest: fixable
+							? [
+									{
+										fix: (fixer) =>
+											ranges.map((range) =>
+												fixer.insertTextBeforeRange(range, "\\"),
+											),
+										messageId: "escapeBoundary",
+									},
+								]
+							: [],
 					});
 				}
 			},

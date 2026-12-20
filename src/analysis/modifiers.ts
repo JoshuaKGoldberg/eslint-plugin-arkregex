@@ -26,7 +26,7 @@ interface LocalFlags {
  * for analysis libraries that only know the pattern's flags, such as refa and scslre.
  * For example, (?i:a)b becomes [Aa]b without the i flag.
  * Backreferences under (?i:) are the one approximation: they're written as copies of
- * their groups under i, which match at least what they do.
+ * their groups that match every case of what the groups match, and nothing around them.
  */
 export function getModifierFreePattern(
 	context: PatternContext,
@@ -64,6 +64,7 @@ export function getModifierFreePattern(
 	const rewriteCharacters = rewriteIgnoreCase || rewriteDotAll;
 	const quantifiers = new Map<string, AST.Quantifier>();
 	const copying = new Set<AST.CapturingGroup>();
+	const maxLength = Math.max(10_000, patternAst.raw.length * 20);
 	let output = "";
 
 	function writeCharacters(
@@ -80,9 +81,11 @@ export function getModifierFreePattern(
 		}
 
 		const set = toUnicodeSet(node, { ...flags, ...local });
+		// Copies for backreferences under i match every case of what their groups match
+		const close = (chars: CharSet) => (copying.size ? closeCase(chars) : chars);
 
 		if (set.accept.isEmpty) {
-			writeSet(set.chars);
+			writeSet(close(set.chars));
 			return;
 		}
 
@@ -90,10 +93,10 @@ export function getModifierFreePattern(
 		const words = set.accept.wordSets.filter((word) => word.length > 1);
 		const alternatives = words
 			.toReversed()
-			.map((word) => word.map((chars) => toSetSource(chars)).join(""));
+			.map((word) => word.map((chars) => toSetSource(close(chars))).join(""));
 
 		if (!set.chars.isEmpty) {
-			alternatives.push(toSetSource(set.chars));
+			alternatives.push(toSetSource(close(set.chars)));
 		}
 
 		if (set.accept.hasEmptyWord) {
@@ -101,6 +104,19 @@ export function getModifierFreePattern(
 		}
 
 		output += `(?:${alternatives.join("|")})`;
+	}
+
+	/** Adds every case of each character, as a class does with the i flag. */
+	function closeCase(chars: CharSet) {
+		const pattern = parsePattern(
+			toSetSource(chars),
+			flags.unicodeSets ? "iv" : flags.unicode ? "iu" : "i",
+		);
+		const [element] = pattern?.alternatives[0]?.elements ?? [];
+
+		return element?.type === "CharacterClass"
+			? toUnicodeSet(element, { ...flags, ignoreCase: true }).chars
+			: chars;
 	}
 
 	/** Writes a class with escapes, which are valid in any mode, even v. */
@@ -139,7 +155,10 @@ export function getModifierFreePattern(
 	function write(node: AST.Element, local: LocalFlags): void {
 		switch (node.type) {
 			case "Assertion":
-				if (node.kind === "lookahead" || node.kind === "lookbehind") {
+				if (copying.size) {
+					// A backreference only compares text, so what's around it doesn't matter
+					output += "(?:)";
+				} else if (node.kind === "lookahead" || node.kind === "lookbehind") {
 					output += `(?${node.kind === "lookbehind" ? "<" : ""}${node.negate ? "!" : "="}`;
 					writeAlternatives(node.alternatives, local);
 					output += ")";
@@ -178,14 +197,20 @@ export function getModifierFreePattern(
 				return;
 
 			case "Backreference": {
-				if (!rewriteIgnoreCase || !local.ignoreCase) {
+				// Copies are only needed for i, and are limited, as nested ones can grow
+				// exponentially, as in (a)(\1\1)(\2\2)(\3\3)
+				if (
+					!rewriteIgnoreCase ||
+					(!local.ignoreCase && !copying.size) ||
+					output.length > maxLength
+				) {
 					output += node.raw;
 					return;
 				}
 
 				// Under i, it matches what its group captured in any case, which the
 				// analysis can't see once i is dropped, so it's written as a copy of the
-				// group under i, which matches at least as much
+				// group with every case of what it matches
 				const groups = [node.resolved].flat();
 
 				// A backreference in its own group only matches the empty string
@@ -209,7 +234,7 @@ export function getModifierFreePattern(
 					output += "(?:";
 					writeAlternatives(group.alternatives, {
 						dotAll: !!groupFlags.dotAll,
-						ignoreCase: true,
+						ignoreCase: !!groupFlags.ignoreCase,
 						multiline: !!groupFlags.multiline,
 					});
 					output += ")";

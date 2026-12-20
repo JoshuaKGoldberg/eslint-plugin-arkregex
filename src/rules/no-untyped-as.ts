@@ -41,7 +41,7 @@ export const rule = createRule<[], "untyped" | "useRegex">({
 
 				const converted =
 					isWrittenString(patternNode) &&
-					!getBackspaceEscapes(patternNode, sourceCode).length
+					!getBackspaceEscapes(patternNode, sourceCode).ranges.length
 						? convertPattern(pattern, flags)
 						: undefined;
 
@@ -64,11 +64,13 @@ export const rule = createRule<[], "untyped" | "useRegex">({
 					patternNode: TSESTree.Node,
 					converted: string,
 				) {
-					yield fixer.replaceText(
-						node.callee,
-						// eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- Checked above
-						sourceCode.getText(call!.regex),
-					);
+					// regex.as becomes regex, keeping parentheses, as in (regex as typeof regex).as
+					const callee = node.callee as TSESTree.MemberExpression;
+					const dot = sourceCode.getTokenBefore(callee.property);
+
+					if (dot) {
+						yield fixer.removeRange([dot.range[0], callee.range[1]]);
+					}
 
 					// String.raw's type is string, which regex() can't infer from
 					if (

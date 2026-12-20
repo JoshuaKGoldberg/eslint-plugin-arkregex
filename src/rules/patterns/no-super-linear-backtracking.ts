@@ -100,7 +100,13 @@ export const rule = createPatternRule({
 				);
 
 				if (report.type === "Self") {
+					// Copies of groups, written for backreferences, can put a group's
+					// quantifier in a loop it isn't in
 					if (
+						!isInside(
+							getOriginal(report.quant),
+							getOriginal(report.parentQuant),
+						) ||
 						isRepeated(
 							report.type,
 							getOriginal(report.quant),
@@ -122,7 +128,9 @@ export const rule = createPatternRule({
 						suggest: canSuggest ? [{ fix, messageId: "replace" }] : [],
 					});
 				} else if (report.type === "Trade") {
+					// or trade with its own copy, though a backreference doesn't backtrack
 					if (
+						getOriginal(report.startQuant) === getOriginal(report.endQuant) ||
 						isRepeated(
 							report.type,
 							getOriginal(report.startQuant),
@@ -193,3 +201,13 @@ export const rule = createPatternRule({
 	},
 	name: "no-super-linear-backtracking",
 });
+
+function isInside(node: AST.Node, ancestor: AST.Node) {
+	for (let parent = node.parent; parent; parent = parent.parent) {
+		if (parent === ancestor) {
+			return true;
+		}
+	}
+
+	return false;
+}

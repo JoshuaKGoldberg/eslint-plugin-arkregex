@@ -1,12 +1,8 @@
 import type { AST as RegExpAST } from "@eslint-community/regexpp";
+import type { TSESLint } from "@typescript-eslint/utils";
 import type { AST, Rule, SourceCode } from "eslint";
 import type { Expression, Literal } from "estree";
 
-import {
-	AST_NODE_TYPES,
-	type TSESLint,
-	type TSESTree,
-} from "@typescript-eslint/utils";
 import { hasSomeDescendant } from "regexp-ast-analysis";
 
 import type { RegexCall } from "../arkregex/calls.ts";
@@ -17,6 +13,7 @@ import { parsePattern } from "../patterns/parse.ts";
 import {
 	getStaticString,
 	getTemplateElementRange,
+	unwrapLooseTypes,
 } from "../patterns/strings.ts";
 import { getUnsupportedSyntax } from "../patterns/unsupported.ts";
 import {
@@ -272,7 +269,9 @@ export class PatternSource {
 		const segments = this.#getSegments(range);
 		const [segment] = segments;
 		// as in "a" as const, but not "a" satisfies "a", which a fix would make an error
-		const node = segment && unwrapLooseTypes(segment.node);
+		const node =
+			segment &&
+			(unwrapLooseTypes(segment.node as never) as unknown as Expression);
 
 		if (
 			segments.length !== 1 ||
@@ -310,24 +309,31 @@ export class PatternSource {
 			return undefined;
 		}
 
-		const pieces = this.#getTextPieces(segment.node, 0);
-		const piece = pieces?.find(
-			({ value, valueStart }) =>
-				segment.start + valueStart <= range.start &&
-				range.end <= segment.start + valueStart + value.length &&
-				this.value.slice(
-					segment.start + valueStart,
-					segment.start + valueStart + value.length,
-				) === value,
-		);
+		// An empty range can be at the end of one piece and the start of the next
+		for (const { toSource, value, valueStart } of this.#getTextPieces(
+			segment.node,
+			0,
+		) ?? []) {
+			const start = segment.start + valueStart;
 
-		return (
-			piece?.toSource(
-				range.start - segment.start - piece.valueStart,
-				range.end - segment.start - piece.valueStart,
-				exact,
-			) ?? undefined
-		);
+			if (
+				start <= range.start &&
+				range.end <= start + value.length &&
+				this.value.slice(start, start + value.length) === value
+			) {
+				const astRange = toSource(
+					range.start - start,
+					range.end - start,
+					exact,
+				);
+
+				if (astRange) {
+					return astRange;
+				}
+			}
+		}
+
+		return undefined;
 	}
 
 	/**
@@ -473,7 +479,7 @@ function flattenPlus(
 	wrapped: Expression,
 ): Expression[] {
 	// as in ("a" + "b") as string
-	const node = unwrapLooseTypes(wrapped);
+	const node = unwrapLooseTypes(wrapped as never) as unknown as Expression;
 
 	if (
 		node.type === "BinaryExpression" &&
@@ -552,8 +558,11 @@ function getRawTemplateRange(
 		}
 	}
 
+	// The end of the text, for an empty range there
+	indices.push(raw.length);
+
 	let rawRangeStart = indices[start];
-	let rawRangeEnd = indices[end - 1] + 1;
+	let rawRangeEnd = start === end ? rawRangeStart : indices[end - 1] + 1;
 
 	// \r\n is one character, and so is a surrogate pair
 	if (raw[rawRangeStart - 1] === "\r" && raw[rawRangeStart] === "\n") {
@@ -562,6 +571,10 @@ function getRawTemplateRange(
 
 	if (isSurrogatePair(raw, rawRangeStart - 1)) {
 		rawRangeStart--;
+	}
+
+	if (start === end) {
+		return [rawStart + rawRangeStart, rawStart + rawRangeStart];
 	}
 
 	if (isSurrogatePair(raw, rawRangeEnd - 1)) {
@@ -576,34 +589,4 @@ function isSurrogatePair(text: string, index: number) {
 		/[\ud800-\udbff]/.test(text[index] ?? "") &&
 		/[\udc00-\udfff]/.test(text[index + 1] ?? "")
 	);
-}
-
-/** Unwraps TypeScript wrappers that don't need the string to stay the same, as in "a" as const. */
-function unwrapLooseTypes(node: Expression): Expression {
-	const wrapper = node as unknown as TSESTree.Node;
-
-	if (wrapper.type === AST_NODE_TYPES.TSNonNullExpression) {
-		return unwrapLooseTypes(wrapper.expression as unknown as Expression);
-	}
-
-	if (
-		wrapper.type !== AST_NODE_TYPES.TSAsExpression &&
-		wrapper.type !== AST_NODE_TYPES.TSSatisfiesExpression &&
-		wrapper.type !== AST_NODE_TYPES.TSTypeAssertion
-	) {
-		return node;
-	}
-
-	const type = wrapper.typeAnnotation;
-	const loose =
-		type.type === AST_NODE_TYPES.TSAnyKeyword ||
-		type.type === AST_NODE_TYPES.TSStringKeyword ||
-		type.type === AST_NODE_TYPES.TSUnknownKeyword ||
-		(type.type === AST_NODE_TYPES.TSTypeReference &&
-			type.typeName.type === AST_NODE_TYPES.Identifier &&
-			type.typeName.name === "const");
-
-	return loose
-		? unwrapLooseTypes(wrapper.expression as unknown as Expression)
-		: node;
 }

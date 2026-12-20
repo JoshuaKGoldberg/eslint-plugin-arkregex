@@ -57,3 +57,53 @@ describe(getModifierFreePattern, () => {
 		);
 	});
 });
+
+describe("backreferences under i", () => {
+	// Their copies match at least what they do
+	it.each([
+		["^(a)(?i:\\1)$", "", ["aA", "aa"]],
+		["^(a)(?i:\\1\\1)$", "", ["aAa", "aaA"]],
+		["^([^a])(?i:\\1)$", "", ["Aa", "bB"]],
+		["^((?-i:a))(?i:\\1)$", "", ["aA"]],
+		["^(^a)(?i:\\1)$", "", ["aA"]],
+		["^((?!a)\\w)(?i:\\1)$", "", ["Aa"]],
+		["^(?s:(.))(?i:\\1)$", "", ["\n\n", "aA"]],
+		["^(?:(?<n>a)|(?<n>b))(?i:\\k<n>)$", "v", ["aA", "bB"]],
+		["^(a)(?-i:\\1)$", "i", ["aa", "AA"]],
+	])("%s with %j", (pattern, flags, strings) => {
+		const original = new RegExp(pattern, flags);
+		const rewritten = rewrite(pattern, flags);
+
+		expect(strings.filter((string) => original.test(string))).toEqual(strings);
+		expect(strings.filter((string) => rewritten.test(string))).toEqual(strings);
+	});
+
+	it("keeps the pattern's groups", () => {
+		const groups = (regex: RegExp) =>
+			new RegExp(`${regex.source}|`, regex.flags).exec("")!.length;
+
+		expect(groups(rewrite("(?i:((a)b)\\1)", ""))).toBe(3);
+	});
+
+	it("keeps backreferences that aren't under i", () => {
+		expect(rewrite("(a)(?-i:\\1)", "i").source).toContain("\\1");
+	});
+
+	it("doesn't copy groups into their own copies", () => {
+		expect(rewrite("(a(?i:\\2))(b(?i:\\1))", "").source.length).toBeLessThan(
+			500,
+		);
+	});
+
+	it("limits how large copies of copies get", () => {
+		const pattern = Array.from(
+			{ length: 11 },
+			(_, index) =>
+				`(\\${String(index + 1)}\\${String(index + 1)}\\${String(index + 1)}\\${String(index + 1)})`,
+		).join("");
+
+		expect(rewrite(`(?i:(a)${pattern})`, "").source.length).toBeLessThan(
+			100_000,
+		);
+	});
+});

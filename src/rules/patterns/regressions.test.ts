@@ -6,6 +6,7 @@ import { rule as noDupeDisjunctions } from "./no-dupe-disjunctions.ts";
 import { rule as noEmptyCharacterClass } from "./no-empty-character-class.ts";
 import { rule as noEmptyGroup } from "./no-empty-group.ts";
 import { rule as noInvisibleCharacter } from "./no-invisible-character.ts";
+import { rule as noMisleadingUnicodeCharacter } from "./no-misleading-unicode-character.ts";
 import { rule as noPotentiallyUselessBackreference } from "./no-potentially-useless-backreference.ts";
 import { rule as noRegexSpaces } from "./no-regex-spaces.ts";
 import { rule as noSuperLinearBacktracking } from "./no-super-linear-backtracking.ts";
@@ -875,4 +876,125 @@ ruleTester.run("invisible characters in expressions", noInvisibleCharacter, {
 		},
 	],
 	valid: [],
+});
+
+/* Sixth review round */
+
+ruleTester.run(
+	"empty ranges at the end of String.raw text",
+	noDupeDisjunctions,
+	{
+		invalid: [
+			{
+				code: call('String.raw`(?:|${"|"})`'),
+				errors: [
+					{ column: 56, endColumn: 56, messageId: "duplicate" },
+					{ column: 60, endColumn: 60, messageId: "duplicate" },
+				],
+			},
+		],
+		valid: [],
+	},
+);
+
+const lineSeparator = "\u2028";
+
+ruleTester.run("locations in String.raw and line separators", noRegexSpaces, {
+	invalid: [
+		{
+			code: call("String.raw`a\r\nb  c`"),
+			errors: [{ column: 2, endColumn: 4, line: 2, messageId: "spaces" }],
+			output: null,
+		},
+		{
+			code: call(`"a${lineSeparator}b  c"`),
+			errors: [{ column: 2, endColumn: 4, line: 2, messageId: "spaces" }],
+			output: call(`"a${lineSeparator}b {2}c"`),
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("surrogate pairs in String.raw", noMisleadingUnicodeCharacter, {
+	invalid: [
+		{
+			code: call("String.raw`[🇯🇵]`"),
+			errors: [{ column: 53, endColumn: 57, messageId: "characterClass" }],
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("fixes through TypeScript wrappers", noRegexSpaces, {
+	invalid: [
+		...[
+			['"a  b" as any', '"a {2}b" as any'],
+			['"a  b" as unknown as string', '"a {2}b" as unknown as string'],
+			['<string>"a  b"', '<string>"a {2}b"'],
+			['"a  b"!', '"a {2}b"!'],
+		].map(([args, output]) => ({
+			code: call(args),
+			errors: [{ messageId: "spaces" as const }],
+			output: call(output),
+		})),
+		{
+			code: `import { regex } from "arkregex"; type Spaces = string; regex("a  b" as Spaces);`,
+			errors: [{ messageId: "spaces" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+const noBreakSpace = "\u00a0";
+
+ruleTester.run(
+	"invisible characters in owned wrapped variables",
+	noInvisibleCharacter,
+	{
+		invalid: [
+			{
+				code: `import { regex } from "arkregex"; const x = "${noBreakSpace}" as const; regex(\`a\${x}b\`);`,
+				errors: [{ messageId: "unexpected" }],
+				output: `import { regex } from "arkregex"; const x = "\\xa0" as const; regex(\`a\${x}b\`);`,
+			},
+			{
+				code: `import { regex } from "arkregex"; const x = "${noBreakSpace}" as const; regex("a" + x);`,
+				errors: [{ messageId: "unexpected" }],
+				output: `import { regex } from "arkregex"; const x = "\\xa0" as const; regex("a" + x);`,
+			},
+		],
+		valid: [],
+	},
+);
+
+// Copies of groups for backreferences don't backtrack, so these are only reported once
+ruleTester.run("backreference copies", noSuperLinearBacktracking, {
+	invalid: [
+		...[
+			'"^(.+)(?i:\\\\1)+$"',
+			'"^([^a])(?i:\\\\1)*A*$"',
+			'"^((?-i:a))(?i:\\\\1)*A*$"',
+			'"^(^a)(?i:\\\\1)*A*$"',
+		].map((args) => ({
+			code: call(args),
+			errors: [{ messageId: "trade" as const }],
+		})),
+		// Trades are the same either way around
+		{
+			code: call(
+				'"(?:\\\\p{RGI_Emoji_Flag_Sequence}+?\\\\p{RGI_Emoji_Flag_Sequence}+?)*$", "v"',
+			),
+			errors: [
+				{ messageId: "trade" },
+				{ messageId: "self" },
+				{ messageId: "self" },
+			],
+		},
+	],
+	valid: [
+		call('"^(?:(\\\\w+)\\\\s(?i:\\\\1)\\\\s?)+$"'),
+		call('"\\\\b(\\\\w+)\\\\s+(?i:\\\\1)\\\\b"'),
+		call('"^(\\\\w+)(?:,(?i:\\\\1))*$"'),
+	],
 });

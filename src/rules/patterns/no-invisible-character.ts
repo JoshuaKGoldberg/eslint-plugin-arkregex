@@ -110,10 +110,13 @@ function getTextRanges(
 	wrapped: Expression,
 ): [number, number, boolean][] {
 	// as in "a" as const
-	const node = dereferenceOwnedVariable(
-		context,
-		unwrapTypes(wrapped as never) as unknown as Expression,
-	);
+	// and in const a = "a" as const
+	const node = unwrapTypes(
+		dereferenceOwnedVariable(
+			context,
+			unwrapTypes(wrapped as never) as unknown as Expression,
+		) as never,
+	) as unknown as Expression;
 	const [start, end] = node.range!;
 
 	switch (node.type) {

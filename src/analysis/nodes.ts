@@ -369,6 +369,23 @@ export function getRawValueRange(
 			return null;
 		}
 
+		// An empty range is between tokens, or at the end
+		if (startOffset === endOffset) {
+			let index = 0;
+
+			for (const t of tokens) {
+				if (index === startOffset) {
+					return [rawStart + t.range[0], rawStart + t.range[0]];
+				}
+
+				index += t.value.length;
+			}
+
+			return index === startOffset
+				? [rawStart + raw.length, rawStart + raw.length]
+				: null;
+		}
+
 		let valueIndex = 0;
 		let start: null | number = null;
 		for (const t of tokens) {
