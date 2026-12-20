@@ -25,8 +25,8 @@ interface LocalFlags {
  * Writes a pattern with groups such as (?i:a) as an equivalent one without them,
  * for analysis libraries that only know the pattern's flags, such as refa and scslre.
  * For example, (?i:a)b becomes [Aa]b without the i flag.
- * Backreferences under (?i:) are the one approximation: they're written as they are,
- * so they only match what their group captured in the same case.
+ * Backreferences under (?i:) are the one approximation: they're written as copies of
+ * their groups under i, which match at least what they do.
  */
 export function getModifierFreePattern(
 	context: PatternContext,
@@ -63,6 +63,7 @@ export function getModifierFreePattern(
 	};
 	const rewriteCharacters = rewriteIgnoreCase || rewriteDotAll;
 	const quantifiers = new Map<string, AST.Quantifier>();
+	const copying = new Set<AST.CapturingGroup>();
 	let output = "";
 
 	function writeCharacters(
@@ -176,13 +177,52 @@ export function getModifierFreePattern(
 
 				return;
 
-			case "Backreference":
-				// refa approximates backreferences anyway
-				output += node.raw;
+			case "Backreference": {
+				if (!rewriteIgnoreCase || !local.ignoreCase) {
+					output += node.raw;
+					return;
+				}
+
+				// Under i, it matches what its group captured in any case, which the
+				// analysis can't see once i is dropped, so it's written as a copy of the
+				// group under i, which matches at least as much
+				const groups = [node.resolved].flat();
+
+				// A backreference in its own group only matches the empty string
+				if (
+					groups.some((group) => copying.has(group) || isInside(node, group))
+				) {
+					output += "(?:)";
+					return;
+				}
+
+				output += "(?:";
+
+				groups.forEach((group, index) => {
+					const groupFlags = getLocalFlags(group, flags);
+
+					if (index) {
+						output += "|";
+					}
+
+					copying.add(group);
+					output += "(?:";
+					writeAlternatives(group.alternatives, {
+						dotAll: !!groupFlags.dotAll,
+						ignoreCase: true,
+						multiline: !!groupFlags.multiline,
+					});
+					output += ")";
+					copying.delete(group);
+				});
+
+				output += ")";
 				return;
+			}
 
 			case "CapturingGroup":
-				output += node.name ? `(?<${node.name}>` : "(";
+				// copies of groups don't capture, so their names aren't repeated
+				output += copying.size ? "(?:" : node.name ? `(?<${node.name}>` : "(";
 				writeAlternatives(node.alternatives, local);
 				output += ")";
 				return;
@@ -299,4 +339,14 @@ export function getLocalFlags(
 	}
 
 	return local;
+}
+
+function isInside(node: AST.Node, ancestor: AST.Node) {
+	for (let parent = node.parent; parent; parent = parent.parent) {
+		if (parent === ancestor) {
+			return true;
+		}
+	}
+
+	return false;
 }

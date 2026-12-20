@@ -4,6 +4,7 @@ import { rule as noControlCharacter } from "./no-control-character.ts";
 import { rule as noDupeCharactersCharacterClass } from "./no-dupe-characters-character-class.ts";
 import { rule as noDupeDisjunctions } from "./no-dupe-disjunctions.ts";
 import { rule as noEmptyCharacterClass } from "./no-empty-character-class.ts";
+import { rule as noEmptyGroup } from "./no-empty-group.ts";
 import { rule as noInvisibleCharacter } from "./no-invisible-character.ts";
 import { rule as noPotentiallyUselessBackreference } from "./no-potentially-useless-backreference.ts";
 import { rule as noRegexSpaces } from "./no-regex-spaces.ts";
@@ -13,6 +14,7 @@ import { rule as noTriviallyNestedAssertion } from "./no-trivially-nested-assert
 import { rule as noTriviallyNestedQuantifier } from "./no-trivially-nested-quantifier.ts";
 import { rule as noUselessAssertions } from "./no-useless-assertions.ts";
 import { rule as noUselessCharacterClass } from "./no-useless-character-class.ts";
+import { rule as noUselessEscape } from "./no-useless-escape.ts";
 import { rule as noUselessFlag } from "./no-useless-flag.ts";
 import { rule as noUselessNonCapturingGroup } from "./no-useless-non-capturing-group.ts";
 import { rule as noUselessQuantifier } from "./no-useless-quantifier.ts";
@@ -750,6 +752,126 @@ ruleTester.run("empty quantifiers without captures", noUselessQuantifier, {
 					suggestions: [{ messageId: "remove", output: call('"(?:)a"') }],
 				},
 			],
+		},
+	],
+	valid: [],
+});
+
+/* Fifth review round */
+
+// Under i, a backreference matches what its group captured in any case
+ruleTester.run(
+	"backreferences under i in modifiers",
+	noSuperLinearBacktracking,
+	{
+		invalid: [
+			'"(a)(?i:\\\\1+)A*$"',
+			'"(?-i:(a))\\\\1+(?-i:A*)$", "i"',
+			'"(?<a>a)(?i:\\\\k<a>+)A*$"',
+			'"(?:(?<n>a)|(?<n>b))(?i:\\\\k<n>+)[AB]*$", "v"',
+		].map((args) => ({
+			code: call(args),
+			errors: [{ messageId: "trade" as const }],
+		})),
+		valid: [call('"(?i:(a\\\\1)+x)"')],
+	},
+);
+
+// Callees in TypeScript wrappers
+ruleTester.run("wrapped callees", noEmptyGroup, {
+	invalid: [
+		'import * as ark from "arkregex"; ark!.regex("()");',
+		'import { regex } from "arkregex"; regex!("()");',
+		'import { regex } from "arkregex"; (regex as typeof regex)("()");',
+		'import { regex } from "arkregex"; regex!.as<string>("()");',
+	].map((code) => ({ code, errors: [{ messageId: "unexpected" as const }] })),
+	valid: [],
+});
+
+ruleTester.run("wrapped callees with flags", sortFlags, {
+	invalid: [
+		{
+			code: 'import * as ark from "arkregex"; ark!.regex("a", "mi");',
+			errors: [{ messageId: "unsorted" }],
+			output: 'import * as ark from "arkregex"; ark!.regex("a", "im");',
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("spaces in more kinds of strings", noRegexSpaces, {
+	invalid: [
+		...[
+			"`a  b\nc`",
+			"`a  b\r\nc`",
+			"String.raw`a\r\nb  c`",
+			'`a${"  "}b`',
+			"`a${`  `}b`",
+		].map((args) => ({
+			code: call(args),
+			errors: [{ messageId: "spaces" as const }],
+			output: null,
+		})),
+		{
+			code: call('("a  b" + "c") as string'),
+			errors: [{ messageId: "spaces" }],
+			output: call('("a {2}b" + "c") as string'),
+		},
+		// A fix would make this a type error
+		{
+			code: call('"a  b" satisfies "a  b"'),
+			errors: [{ messageId: "spaces" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("escapes in literal types", noUselessEscape, {
+	invalid: [
+		{
+			code: call('"a\\\\-b" satisfies "a\\\\-b"'),
+			errors: [{ messageId: "unnecessary" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+const zeroWidthSpace = "\u200b";
+
+// arkregex accepts a pattern that ends with one, but not one in a class
+ruleTester.run("trailing zero-width spaces", preferCharacterClass, {
+	invalid: [
+		{
+			code: call(`"b|c|${zeroWidthSpace}"`),
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run(
+	"control characters in template expressions",
+	noControlCharacter,
+	{
+		invalid: [],
+		valid: [call('`a${"\\n"}`'), call('`a${"\\\\n"}`')],
+	},
+);
+
+ruleTester.run("invisible characters in expressions", noInvisibleCharacter, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; const q = "${zeroWidthSpace}"; regex(q + "a");`,
+			errors: [{ messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; const q = "\\u200b"; regex(q + "a");`,
+		},
+		{
+			code: call(`\`a\${"${zeroWidthSpace}"}\``),
+			errors: [{ messageId: "unexpected" }],
+			output: call('`a${"\\u200b"}`'),
 		},
 	],
 	valid: [],

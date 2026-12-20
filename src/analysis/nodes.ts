@@ -339,6 +339,7 @@ export function getStringValueRange(
 		startOffset,
 		endOffset,
 		exact,
+		node.type === "TemplateLiteral",
 	);
 }
 
@@ -354,15 +355,16 @@ export function getRawValueRange(
 	startOffset: number,
 	endOffset: number,
 	exact = false,
+	template = false,
 ): AST.Range | null {
 	if (value.length < endOffset) {
 		return null;
 	}
 
 	try {
-		const tokens = [...parseStringTokens(raw)];
+		const tokens = [...parseStringTokens(raw, { template })];
 
-		// Templates can have characters that strings can't, such as raw line breaks
+		// The value doesn't match what's written, as with templates that have expressions
 		if (tokens.map((t) => t.value).join("") !== value) {
 			return null;
 		}

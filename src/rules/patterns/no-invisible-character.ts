@@ -1,10 +1,12 @@
-import type { AST } from "eslint";
+import type { AST, Rule } from "eslint";
 import type { Expression } from "estree";
 
 import { definePatternVisitor } from "../../analysis/context.ts";
+import { dereferenceOwnedVariable } from "../../analysis/nodes.ts";
 import { toCharSetSource } from "../../analysis/refa.ts";
 import { isInvisible } from "../../analysis/unicode.ts";
 import { unwrapTypes } from "../../arkregex/calls.ts";
+import { getTemplateElementRange } from "../../patterns/strings.ts";
 import { createPatternRule } from "../../utils.ts";
 
 export const rule = createPatternRule({
@@ -14,6 +16,7 @@ export const rule = createPatternRule({
 		return definePatternVisitor(context, {
 			createVisitor({ flags, node, patternSource }) {
 				for (const [start, end, template] of getTextRanges(
+					context,
 					patternSource.node,
 				)) {
 					// Escapes such as "\u200b" are visible, so this checks source code
@@ -99,17 +102,27 @@ function isEscaped(text: string, index: number) {
 
 /**
  * Finds where the text of strings and templates in a pattern is, between their quotes,
- * including ones joined with +. String.raw templates are left out, as escapes would change them.
+ * including ones joined with +, in ${} and in variables only the pattern uses.
+ * String.raw templates are left out, as escapes would change them.
  */
-function getTextRanges(wrapped: Expression): [number, number, boolean][] {
+function getTextRanges(
+	context: Rule.RuleContext,
+	wrapped: Expression,
+): [number, number, boolean][] {
 	// as in "a" as const
-	const node = unwrapTypes(wrapped as never) as unknown as Expression;
+	const node = dereferenceOwnedVariable(
+		context,
+		unwrapTypes(wrapped as never) as unknown as Expression,
+	);
 	const [start, end] = node.range!;
 
 	switch (node.type) {
 		case "BinaryExpression":
 			return node.operator === "+" && node.left.type !== "PrivateIdentifier"
-				? [...getTextRanges(node.left), ...getTextRanges(node.right)]
+				? [
+						...getTextRanges(context, node.left),
+						...getTextRanges(context, node.right),
+					]
 				: [];
 
 		case "Literal":
@@ -118,11 +131,18 @@ function getTextRanges(wrapped: Expression): [number, number, boolean][] {
 				: [];
 
 		case "TemplateLiteral":
-			return node.quasis.map((quasi) => [
-				quasi.range![0] + 1,
-				quasi.range![1] - (quasi.tail ? 1 : 2),
-				true,
-			]);
+			return [
+				...node.quasis.map((quasi): [number, number, boolean] => [
+					...getTemplateElementRange(
+						quasi as never,
+						context.sourceCode as never,
+					),
+					true,
+				]),
+				...node.expressions.flatMap((expression) =>
+					getTextRanges(context, expression),
+				),
+			];
 
 		default:
 			return [];

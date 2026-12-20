@@ -1,8 +1,12 @@
 import type { AST as RegExpAST } from "@eslint-community/regexpp";
-import type { TSESLint } from "@typescript-eslint/utils";
 import type { AST, Rule, SourceCode } from "eslint";
 import type { Expression, Literal } from "estree";
 
+import {
+	AST_NODE_TYPES,
+	type TSESLint,
+	type TSESTree,
+} from "@typescript-eslint/utils";
 import { hasSomeDescendant } from "regexp-ast-analysis";
 
 import type { RegexCall } from "../arkregex/calls.ts";
@@ -10,7 +14,10 @@ import type { RegexCall } from "../arkregex/calls.ts";
 import { unwrapTypes } from "../arkregex/calls.ts";
 import { convertPattern, toStringContents } from "../patterns/convert.ts";
 import { parsePattern } from "../patterns/parse.ts";
-import { getStaticString } from "../patterns/strings.ts";
+import {
+	getStaticString,
+	getTemplateElementRange,
+} from "../patterns/strings.ts";
 import { getUnsupportedSyntax } from "../patterns/unsupported.ts";
 import {
 	astRangeToLocation,
@@ -24,6 +31,15 @@ import {
 export interface PatternRange {
 	readonly end: number;
 	readonly start: number;
+}
+
+/** Text in a string or template, rather than in an expression. */
+interface TextPiece {
+	/** Finds where part of the value is written in the source code. */
+	toSource: (start: number, end: number, exact: boolean) => AST.Range | null;
+	value: string;
+	/** Where the value starts in the value of the segment it's in. */
+	valueStart: number;
 }
 
 /** A part of a pattern, such as one side of a `+`. */
@@ -255,9 +271,8 @@ export class PatternSource {
 	#getLiteralRange(range: PatternRange, exact: boolean) {
 		const segments = this.#getSegments(range);
 		const [segment] = segments;
-		// as in "a" as const
-		const node =
-			segment && (unwrapTypes(segment.node as never) as unknown as Expression);
+		// as in "a" as const, but not "a" satisfies "a", which a fix would make an error
+		const node = segment && unwrapLooseTypes(segment.node);
 
 		if (
 			segments.length !== 1 ||
@@ -295,53 +310,56 @@ export class PatternSource {
 			return undefined;
 		}
 
-		const node = unwrapTypes(segment.node as never) as unknown as Expression;
-		const pieces = this.#getTextPieces(node);
+		const pieces = this.#getTextPieces(segment.node, 0);
 		const piece = pieces?.find(
 			({ value, valueStart }) =>
 				segment.start + valueStart <= range.start &&
-				range.end <= segment.start + valueStart + value.length,
+				range.end <= segment.start + valueStart + value.length &&
+				this.value.slice(
+					segment.start + valueStart,
+					segment.start + valueStart + value.length,
+				) === value,
 		);
 
-		if (!piece) {
-			return undefined;
-		}
-
-		const start = range.start - segment.start - piece.valueStart;
-		const end = range.end - segment.start - piece.valueStart;
-
-		return piece.cooked
-			? (getRawValueRange(
-					piece.raw,
-					piece.rawStart,
-					piece.value,
-					start,
-					end,
-					exact,
-				) ?? undefined)
-			: ([piece.rawStart + start, piece.rawStart + end] as AST.Range);
+		return (
+			piece?.toSource(
+				range.start - segment.start - piece.valueStart,
+				range.end - segment.start - piece.valueStart,
+				exact,
+			) ?? undefined
+		);
 	}
 
-	/** The parts of a string or template written as text, rather than as expressions. */
-	#getTextPieces(node: Expression) {
+	/**
+	 * Finds the parts of a string or template that are written as text, rather than as
+	 * expressions, and how to find where part of their values is written.
+	 */
+	#getTextPieces(
+		wrapped: Expression,
+		valueStart: number,
+	): TextPiece[] | undefined {
 		const { text } = this.#sourceCode;
+		// as in "a" as const
+		const node = unwrapTypes(wrapped as never) as unknown as Expression;
 
 		if (isStringLiteral(node)) {
 			const [start, end] = getRange(node);
+			const raw = text.slice(start + 1, end - 1);
+
 			return [
 				{
-					cooked: true,
-					raw: text.slice(start + 1, end - 1),
-					rawStart: start + 1,
+					toSource: (from, to, exact) =>
+						getRawValueRange(raw, start + 1, node.value, from, to, exact),
 					value: node.value,
-					valueStart: 0,
+					valueStart,
 				},
 			];
 		}
 
 		const cooked = node.type === "TemplateLiteral";
 		const template =
-			node.type === "TaggedTemplateExpression"
+			node.type === "TaggedTemplateExpression" &&
+			getStaticString(node as never, this.#sourceCode as never) !== undefined
 				? node.quasi
 				: cooked
 					? node
@@ -351,23 +369,30 @@ export class PatternSource {
 			return undefined;
 		}
 
-		const pieces = [];
-		let valueStart = 0;
+		const pieces: TextPiece[] = [];
 
 		for (const [index, quasi] of template.quasis.entries()) {
-			const rawStart = getRange(quasi as never)[0] + 1;
-			const { raw } = quasi.value;
-			const value = cooked ? quasi.value.cooked : raw;
+			const [rawStart, rawEnd] = getTemplateElementRange(
+				quasi as never,
+				this.#sourceCode as unknown as TSESLint.SourceCode,
+			);
+			const raw = text.slice(rawStart, rawEnd);
+			const value = cooked
+				? quasi.value.cooked
+				: raw.replaceAll(/\r\n?/g, "\n");
 
-			// Raw line breaks can be written differently than their values
-			if (
-				value == null ||
-				text.slice(rawStart, rawStart + raw.length) !== raw
-			) {
+			if (value == null) {
 				return undefined;
 			}
 
-			pieces.push({ cooked, raw, rawStart, value, valueStart });
+			pieces.push({
+				toSource: cooked
+					? (from, to, exact) =>
+							getRawValueRange(raw, rawStart, value, from, to, exact, true)
+					: (from, to) => getRawTemplateRange(raw, rawStart, from, to),
+				value,
+				valueStart,
+			});
 			valueStart += value.length;
 
 			const expression = template.expressions.at(index);
@@ -382,6 +407,8 @@ export class PatternSource {
 					return undefined;
 				}
 
+				// as in `a${"b"}`
+				pieces.push(...(this.#getTextPieces(expression, valueStart) ?? []));
 				valueStart += expressionValue.length;
 			}
 		}
@@ -420,11 +447,12 @@ export class PatternSource {
 			!ast && "invalid",
 			ast && getUnsupportedSyntax(ast, this.#flags),
 			convertPattern(pattern, this.#flags) !== pattern && "escapes",
-			// arkregex's error messages end with one, so it thinks the pattern is an error,
+			// arkregex's error messages end with one, so it thinks such a pattern is an error
+			pattern.endsWith("\u200b") && "trailing zero-width space",
 			// and it rejects one in a character class
-			(pattern.endsWith("\u200b") ||
-				(ast && hasZeroWidthSpaceInClass(ast, this.#flags))) &&
-				"zero-width space",
+			ast &&
+				hasZeroWidthSpaceInClass(ast, this.#flags) &&
+				"zero-width space in a class",
 		].filter(Boolean);
 	}
 
@@ -442,8 +470,11 @@ export class PatternSource {
  */
 function flattenPlus(
 	context: Rule.RuleContext,
-	node: Expression,
+	wrapped: Expression,
 ): Expression[] {
+	// as in ("a" + "b") as string
+	const node = unwrapLooseTypes(wrapped);
+
 	if (
 		node.type === "BinaryExpression" &&
 		node.operator === "+" &&
@@ -466,7 +497,8 @@ function getRange(node: Expression) {
 
 function hasZeroWidthSpaceInClass(pattern: RegExpAST.Pattern, flags: string) {
 	return hasSomeDescendant(pattern, (node) => {
-		if (node.type !== "Character" || node.raw !== "\u200b") {
+		// as in [\u200b] or [\\\u200b], but not [\\u200b]
+		if (node.type !== "Character" || !/^\\?\u200b$/.test(node.raw)) {
 			return false;
 		}
 
@@ -496,6 +528,82 @@ function hasZeroWidthSpaceInClass(pattern: RegExpAST.Pattern, flags: string) {
 		// arkregex only reads a negated class without v if it has ranges, or escapes with u
 		const body = outer.raw.slice(2, -1);
 
-		return body.includes("-") || (flags.includes("u") && body.includes("\\"));
+		// arkregex accepts \] there, as in [^\u200b\]] with u
+		return body.includes("-") || (flags.includes("u") && /\\(?!\])/.test(body));
 	});
+}
+
+/**
+ * Finds where part of a String.raw template's value is written. Its value is what's
+ * written, apart from line breaks, which are always \n.
+ */
+function getRawTemplateRange(
+	raw: string,
+	rawStart: number,
+	start: number,
+	end: number,
+): AST.Range {
+	// Where each character of the value is written
+	const indices: number[] = [];
+
+	for (let index = 0; index < raw.length; index++) {
+		if (!(raw[index] === "\r" && raw[index + 1] === "\n")) {
+			indices.push(index);
+		}
+	}
+
+	let rawRangeStart = indices[start];
+	let rawRangeEnd = indices[end - 1] + 1;
+
+	// \r\n is one character, and so is a surrogate pair
+	if (raw[rawRangeStart - 1] === "\r" && raw[rawRangeStart] === "\n") {
+		rawRangeStart--;
+	}
+
+	if (isSurrogatePair(raw, rawRangeStart - 1)) {
+		rawRangeStart--;
+	}
+
+	if (isSurrogatePair(raw, rawRangeEnd - 1)) {
+		rawRangeEnd++;
+	}
+
+	return [rawStart + rawRangeStart, rawStart + rawRangeEnd];
+}
+
+function isSurrogatePair(text: string, index: number) {
+	return (
+		/[\ud800-\udbff]/.test(text[index] ?? "") &&
+		/[\udc00-\udfff]/.test(text[index + 1] ?? "")
+	);
+}
+
+/** Unwraps TypeScript wrappers that don't need the string to stay the same, as in "a" as const. */
+function unwrapLooseTypes(node: Expression): Expression {
+	const wrapper = node as unknown as TSESTree.Node;
+
+	if (wrapper.type === AST_NODE_TYPES.TSNonNullExpression) {
+		return unwrapLooseTypes(wrapper.expression as unknown as Expression);
+	}
+
+	if (
+		wrapper.type !== AST_NODE_TYPES.TSAsExpression &&
+		wrapper.type !== AST_NODE_TYPES.TSSatisfiesExpression &&
+		wrapper.type !== AST_NODE_TYPES.TSTypeAssertion
+	) {
+		return node;
+	}
+
+	const type = wrapper.typeAnnotation;
+	const loose =
+		type.type === AST_NODE_TYPES.TSAnyKeyword ||
+		type.type === AST_NODE_TYPES.TSStringKeyword ||
+		type.type === AST_NODE_TYPES.TSUnknownKeyword ||
+		(type.type === AST_NODE_TYPES.TSTypeReference &&
+			type.typeName.type === AST_NODE_TYPES.Identifier &&
+			type.typeName.name === "const");
+
+	return loose
+		? unwrapLooseTypes(wrapper.expression as unknown as Expression)
+		: node;
 }

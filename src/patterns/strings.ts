@@ -78,17 +78,18 @@ export function getBackspaceEscapes(
 				break;
 
 			case AST_NODE_TYPES.TemplateLiteral:
-				for (const { range, tail, value } of node.quasis) {
-					// Only some parsers include the delimiters in the range
-					const [before, after] =
-						sourceCode.text.slice(...range).replaceAll("\r\n", "\n") ===
-						value.raw
-							? [0, 0]
-							: [1, tail ? 1 : 2];
-
-					visitText(range[0] + before, range[1] - after);
+				for (const quasi of node.quasis) {
+					visitText(...getTemplateElementRange(quasi, sourceCode));
 				}
 
+				break;
+
+			// as in "\\ba" as const
+			case AST_NODE_TYPES.TSAsExpression:
+			case AST_NODE_TYPES.TSNonNullExpression:
+			case AST_NODE_TYPES.TSSatisfiesExpression:
+			case AST_NODE_TYPES.TSTypeAssertion:
+				visit(node.expression);
 				break;
 		}
 	}
@@ -164,7 +165,14 @@ function getTemplateString(
 	return values.includes(undefined)
 		? undefined
 		: String.raw(
-				{ raw: quasis.map(({ value }) => value[kind] ?? "") },
+				{
+					// Some parsers keep \r\n in raw values, but they're \n at runtime
+					raw: quasis.map(({ value }) =>
+						kind === "raw"
+							? value.raw.replaceAll(/\r\n?/g, "\n")
+							: (value.cooked ?? ""),
+					),
+				},
 				...values,
 			);
 }
@@ -182,4 +190,19 @@ function isStringRaw(
 		!node.computed &&
 		!ASTUtils.findVariable(sourceCode.getScope(node), "String")?.defs.length
 	);
+}
+
+/** Finds where a template's text is, without the `, ${ and } around it. */
+export function getTemplateElementRange(
+	{ range, tail, value }: TSESTree.TemplateElement,
+	sourceCode: TSESLint.SourceCode,
+): TSESTree.Range {
+	// Only some parsers include them in the range, and some keep \r\n in raw values
+	const normalize = (text: string) => text.replaceAll(/\r\n?/g, "\n");
+	const [before, after] =
+		normalize(sourceCode.text.slice(...range)) === normalize(value.raw)
+			? [0, 0]
+			: [1, tail ? 1 : 2];
+
+	return [range[0] + before, range[1] - after];
 }

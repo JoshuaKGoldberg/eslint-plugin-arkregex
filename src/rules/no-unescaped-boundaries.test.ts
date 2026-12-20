@@ -37,6 +37,7 @@ regex("\\\\bfoo\\\\b");
 			["regex('\\\\[\\b');", "regex('\\\\[\\\\b');"],
 			["regex('a' + '\\b');", "regex('a' + '\\\\b');"],
 			["regex(`${a}\\b`);", "regex(`${a}\\\\b`);"],
+			["regex('\\ba' as const);", "regex('\\\\ba' as const);"],
 		].map(([code, output]) => ({
 			code: importRegex + code,
 			errors: [

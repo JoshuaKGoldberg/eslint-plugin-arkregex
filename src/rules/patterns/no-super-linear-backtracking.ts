@@ -1,3 +1,4 @@
+import type { AST } from "@eslint-community/regexpp";
 import type { Position, SourceLocation } from "estree";
 
 import { hasSomeDescendant } from "regexp-ast-analysis";
@@ -67,6 +68,21 @@ export const rule = createPatternRule({
 						descendant.type === "Quantifier" && !descendant.greedy,
 				);
 
+			// Copies of groups, written for backreferences, can repeat a report
+			const reported = new Set<string>();
+			const isRepeated = (type: string, ...quantifiers: AST.Quantifier[]) => {
+				const ranges = quantifiers.map(
+					({ end, start }) => `${String(start)}-${String(end)}`,
+				);
+				// A trade between two quantifiers is the same either way around
+				const key = [
+					type,
+					...(type === "Trade" ? ranges.toSorted() : ranges),
+				].join(" ");
+
+				return reported.has(key) || !reported.add(key);
+			};
+
 			for (const report of result.reports) {
 				const exp = report.exponential
 					? " This is going to cause exponential backtracking resulting in exponential worst-case runtime behavior."
@@ -84,6 +100,16 @@ export const rule = createPatternRule({
 				);
 
 				if (report.type === "Self") {
+					if (
+						isRepeated(
+							report.type,
+							getOriginal(report.quant),
+							getOriginal(report.parentQuant),
+						)
+					) {
+						continue;
+					}
+
 					context.report({
 						data: {
 							attack,
@@ -96,6 +122,16 @@ export const rule = createPatternRule({
 						suggest: canSuggest ? [{ fix, messageId: "replace" }] : [],
 					});
 				} else if (report.type === "Trade") {
+					if (
+						isRepeated(
+							report.type,
+							getOriginal(report.startQuant),
+							getOriginal(report.endQuant),
+						)
+					) {
+						continue;
+					}
+
 					context.report({
 						data: {
 							attack,

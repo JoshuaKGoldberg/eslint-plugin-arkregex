@@ -82,7 +82,8 @@ export class Tokenizer {
 				}
 			} else {
 				if (
-					this.ecmaVersion >= 2019 &&
+					// strings can have these since ES2019
+					this.ecmaVersion < 2019 &&
 					(cp === 0x2028 || cp === 0x2029) &&
 					!inTemplate
 				) {

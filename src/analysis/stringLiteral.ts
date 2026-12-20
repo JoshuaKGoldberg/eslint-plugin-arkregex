@@ -58,6 +58,8 @@ export function* parseStringTokens(
 		ecmaVersion?: EcmaVersion;
 		end?: number;
 		start?: number;
+		/** Whether the source is from a template, which can have raw line breaks. */
+		template?: boolean;
 	},
 ): Generator<Token> {
 	const startIndex = option?.start ?? 0;
@@ -68,5 +70,5 @@ export function* parseStringTokens(
 		end: option?.end,
 		start: startIndex,
 	});
-	yield* tokenizer.parseTokens();
+	yield* tokenizer.parseTokens(option?.template ? 0x60 : undefined);
 }

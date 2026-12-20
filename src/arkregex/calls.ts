@@ -47,9 +47,11 @@ export function getRegexCalls(sourceCode: TSESLint.SourceCode) {
 		.map(({ identifier }) => {
 			let callee: TSESTree.Expression | TSESTree.JSXIdentifier = identifier;
 
+			// as in ark.regex, ark!.regex or (regex as typeof regex)
 			while (
-				callee.parent.type === AST_NODE_TYPES.MemberExpression &&
-				callee.parent.object === callee
+				(callee.parent.type === AST_NODE_TYPES.MemberExpression &&
+					callee.parent.object === callee) ||
+				(isTypeWrapper(callee.parent) && callee.parent.expression === callee)
 			) {
 				callee = callee.parent;
 			}
@@ -158,14 +160,20 @@ export function isRegexFunction(
 
 /** Finds the expression inside TypeScript wrappers such as `value!` and `value as T`. */
 export function unwrapTypes(node: TSESTree.Node): TSESTree.Node {
-	switch (node.type) {
-		case AST_NODE_TYPES.TSAsExpression:
-		case AST_NODE_TYPES.TSNonNullExpression:
-		case AST_NODE_TYPES.TSSatisfiesExpression:
-		case AST_NODE_TYPES.TSTypeAssertion:
-			return unwrapTypes(node.expression);
+	return isTypeWrapper(node) ? unwrapTypes(node.expression) : node;
+}
 
-		default:
-			return node;
-	}
+function isTypeWrapper(
+	node: TSESTree.Node,
+): node is
+	| TSESTree.TSAsExpression
+	| TSESTree.TSNonNullExpression
+	| TSESTree.TSSatisfiesExpression
+	| TSESTree.TSTypeAssertion {
+	return (
+		node.type === AST_NODE_TYPES.TSAsExpression ||
+		node.type === AST_NODE_TYPES.TSNonNullExpression ||
+		node.type === AST_NODE_TYPES.TSSatisfiesExpression ||
+		node.type === AST_NODE_TYPES.TSTypeAssertion
+	);
 }

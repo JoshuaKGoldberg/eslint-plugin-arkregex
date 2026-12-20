@@ -39,7 +39,7 @@ describe(getModifierFreePattern, () => {
 		// strings in classes are tried longest first
 		// (not under i, as V8 doesn't match /[\q{a}]/iv on "A")
 		["(?-i:x)[\\q{ab|c|}]", "v", ["xab", "xc", "xa", "x"]],
-		["(?i:-)[\\q{abc|ab}]", "v", ["-abc", "-ab"]],
+		["(?i:-)[\\q{abc|ab}]", "v", ["-abc", "-ab", "-x"]],
 
 		// other modifiers
 		["(?s:.)", "", ["\n", "a"]],
