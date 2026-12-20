@@ -17,6 +17,8 @@ ruleTester.run("no-legacy-features", rule, {
 			`RegExp.$9;`,
 			`RegExp["$&"];`,
 			`RegExp.lastMatch;`,
+			`(RegExp as any).$1;`,
+			`RegExp!.lastMatch;`,
 			`globalThis.RegExp.input;`,
 			"RegExp[`$1`];",
 			`const key = "$1"; RegExp[key];`,

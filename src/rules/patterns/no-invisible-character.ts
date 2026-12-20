@@ -1,8 +1,10 @@
 import type { AST } from "eslint";
+import type { Expression } from "estree";
 
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { toCharSetSource } from "../../analysis/refa.ts";
 import { isInvisible } from "../../analysis/unicode.ts";
+import { unwrapTypes } from "../../arkregex/calls.ts";
 import { createPatternRule } from "../../utils.ts";
 
 export const rule = createPatternRule({
@@ -10,20 +12,29 @@ export const rule = createPatternRule({
 		const { sourceCode } = context;
 
 		return definePatternVisitor(context, {
-			createVisitor({ flags, node }) {
-				if (node.type !== "Literal") {
-					return {};
+			createVisitor({ flags, node, patternSource }) {
+				for (const [start, end, template] of getTextRanges(
+					patternSource.node,
+				)) {
+					// Escapes such as "\u200b" are visible, so this checks source code
+					checkText(sourceCode.text.slice(start, end), start, template);
 				}
 
-				const [nodeStart] = node.range as AST.Range;
+				function checkText(text: string, textStart: number, template: boolean) {
+					for (const { 0: character, index } of text.matchAll(/[^ ]/gu)) {
+						const codePoint = character.codePointAt(0)!;
 
-				// Escapes such as "\u200b" are visible, so this checks source code
-				const text = sourceCode.getText(node);
+						if (!isInvisible(codePoint)) {
+							continue;
+						}
 
-				for (const { 0: character, index } of text.matchAll(/[^ ]/gu)) {
-					const codePoint = character.codePointAt(0)!;
+						const lineBreak = /[\n\r\u2028\u2029]/.test(character);
 
-					if (isInvisible(codePoint)) {
+						// Templates can have line breaks, and \r\n in one is just \n
+						if (template && /[\n\r]/.test(character)) {
+							continue;
+						}
+
 						// A backslash before it, as in "a\<NBSP>b", is part of the same escape
 						const escaped = isEscaped(
 							text,
@@ -32,15 +43,14 @@ export const rule = createPatternRule({
 								: index,
 						);
 
-						if (escaped && /[\n\r\u2028\u2029]/.test(character)) {
+						if (escaped && lineBreak) {
 							// a line continuation, which isn't part of the string
 							continue;
 						}
 
-						const start = nodeStart + index - (escaped ? 1 : 0);
 						const range: AST.Range = [
-							start,
-							nodeStart + index + character.length,
+							textStart + index - (escaped ? 1 : 0),
+							textStart + index + character.length,
 						];
 						const instead = toCharSetSource(codePoint, flags);
 
@@ -85,4 +95,36 @@ function isEscaped(text: string, index: number) {
 	}
 
 	return backslashes % 2 === 1;
+}
+
+/**
+ * Finds where the text of strings and templates in a pattern is, between their quotes,
+ * including ones joined with +. String.raw templates are left out, as escapes would change them.
+ */
+function getTextRanges(wrapped: Expression): [number, number, boolean][] {
+	// as in "a" as const
+	const node = unwrapTypes(wrapped as never) as unknown as Expression;
+	const [start, end] = node.range!;
+
+	switch (node.type) {
+		case "BinaryExpression":
+			return node.operator === "+" && node.left.type !== "PrivateIdentifier"
+				? [...getTextRanges(node.left), ...getTextRanges(node.right)]
+				: [];
+
+		case "Literal":
+			return typeof node.value === "string"
+				? [[start + 1, end - 1, false]]
+				: [];
+
+		case "TemplateLiteral":
+			return node.quasis.map((quasi) => [
+				quasi.range![0] + 1,
+				quasi.range![1] - (quasi.tail ? 1 : 2),
+				true,
+			]);
+
+		default:
+			return [];
+	}
 }

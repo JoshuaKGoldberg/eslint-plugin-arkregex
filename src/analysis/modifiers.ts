@@ -21,15 +21,12 @@ interface LocalFlags {
 	multiline: boolean;
 }
 
-/** Thrown for patterns that can't be written without modifiers. */
-class Unsupported extends Error {}
-
 /**
  * Writes a pattern with groups such as (?i:a) as an equivalent one without them,
  * for analysis libraries that only know the pattern's flags, such as refa and scslre.
  * For example, (?i:a)b becomes [Aa]b without the i flag.
- * Patterns that can't be written that way, as with backreferences under (?i:),
- * are returned as they are, so the analysis uses only the pattern's flags.
+ * Backreferences under (?i:) are the one approximation: they're written as they are,
+ * so they only match what their group captured in the same case.
  */
 export function getModifierFreePattern(
 	context: PatternContext,
@@ -83,22 +80,40 @@ export function getModifierFreePattern(
 
 		const set = toUnicodeSet(node, { ...flags, ...local });
 
-		if (!set.accept.isEmpty) {
-			// strings such as \q{ab}
-			throw new Unsupported();
+		if (set.accept.isEmpty) {
+			writeSet(set.chars);
+			return;
 		}
 
-		writeSet(set.chars);
+		// Strings such as \q{ab}, longest first, as classes match them
+		const words = set.accept.wordSets.filter((word) => word.length > 1);
+		const alternatives = words
+			.toReversed()
+			.map((word) => word.map((chars) => toSetSource(chars)).join(""));
+
+		if (!set.chars.isEmpty) {
+			alternatives.push(toSetSource(set.chars));
+		}
+
+		if (set.accept.hasEmptyWord) {
+			alternatives.push("");
+		}
+
+		output += `(?:${alternatives.join("|")})`;
 	}
 
 	/** Writes a class with escapes, which are valid in any mode, even v. */
 	function writeSet(chars: CharSet) {
+		output += toSetSource(chars);
+	}
+
+	function toSetSource(chars: CharSet) {
 		const escape = (char: number) =>
 			flags.unicode || flags.unicodeSets
 				? `\\u{${char.toString(16)}}`
 				: `\\u${char.toString(16).padStart(4, "0")}`;
 
-		output += `[${chars.ranges
+		return `[${chars.ranges
 			.map(({ max, min }) =>
 				min === max ? escape(min) : `${escape(min)}-${escape(max)}`,
 			)
@@ -162,11 +177,7 @@ export function getModifierFreePattern(
 				return;
 
 			case "Backreference":
-				if (rewriteIgnoreCase && local.ignoreCase) {
-					// it would match what its group captured in another case
-					throw new Unsupported();
-				}
-
+				// refa approximates backreferences anyway
 				output += node.raw;
 				return;
 
@@ -212,25 +223,18 @@ export function getModifierFreePattern(
 		}
 	}
 
-	try {
-		writeAlternatives(patternAst.alternatives, {
-			dotAll: flags.dotAll,
-			ignoreCase: flags.ignoreCase,
-			multiline: flags.multiline,
-		});
-	} catch (error) {
-		if (error instanceof Unsupported) {
-			return unchanged;
-		}
-
-		throw error;
-	}
+	writeAlternatives(patternAst.alternatives, {
+		dotAll: flags.dotAll,
+		ignoreCase: flags.ignoreCase,
+		multiline: flags.multiline,
+	});
 
 	const pattern = parsePattern(
 		output,
 		flags.unicodeSets ? "v" : flags.unicode ? "u" : "",
 	);
 
+	// This shouldn't happen, but the original is better than nothing
 	if (!pattern) {
 		return unchanged;
 	}

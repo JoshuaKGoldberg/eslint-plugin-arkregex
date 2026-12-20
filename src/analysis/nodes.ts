@@ -328,12 +328,38 @@ export function getStringValueRange(
 	const value =
 		node.type === "Literal" ? node.value : node.quasis[0].value.cooked;
 
-	if (typeof value !== "string" || value.length < endOffset) {
+	if (typeof value !== "string") {
+		return null;
+	}
+
+	return getRawValueRange(
+		sourceCode.text.slice(node.range[0] + 1, node.range[1] - 1),
+		node.range[0] + 1,
+		value,
+		startOffset,
+		endOffset,
+		exact,
+	);
+}
+
+/**
+ * Finds where part of a string's value is written, from the string's text between quotes.
+ * @param raw The text between the quotes.
+ * @param rawStart Where that text starts in the source code.
+ */
+export function getRawValueRange(
+	raw: string,
+	rawStart: number,
+	value: string,
+	startOffset: number,
+	endOffset: number,
+	exact = false,
+): AST.Range | null {
+	if (value.length < endOffset) {
 		return null;
 	}
 
 	try {
-		const raw = sourceCode.text.slice(node.range[0] + 1, node.range[1] - 1);
 		const tokens = [...parseStringTokens(raw)];
 
 		// Templates can have characters that strings can't, such as raw line breaks
@@ -365,9 +391,7 @@ export function getStringValueRange(
 					return null;
 				}
 
-				const end = t.range[1];
-				const nodeStart = node.range[0] + 1;
-				return [nodeStart + start, nodeStart + end];
+				return [rawStart + start, rawStart + t.range[1]];
 			}
 
 			valueIndex = endIndex;

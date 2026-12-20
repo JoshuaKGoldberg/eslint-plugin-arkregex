@@ -3,6 +3,13 @@ import { rule } from "./no-invisible-character.ts";
 
 ruleTester.run("no-invisible-character", rule, {
 	invalid: [
+		// Strings held in variables are checked too
+		{
+			code: "\nimport { regex } from \"arkregex\";\nconst a = '' + '\t';\nregex(a)\n",
+			errors: [{ column: 17, line: 3, messageId: "unexpected" }],
+			output:
+				"\nimport { regex } from \"arkregex\";\nconst a = '' + '\\t';\nregex(a)\n",
+		},
 		{
 			code: '\nimport { regex } from "arkregex";\nregex("\u00a0")\n',
 			errors: [{ column: 8, endColumn: 9, line: 3, messageId: "unexpected" }],
@@ -121,7 +128,6 @@ regex("\\t")
 import { regex } from "arkregex";
 regex('\t')
 `,
-		"\nimport { regex } from \"arkregex\";\nconst a = '' + '\t';\nregex(a)\n",
 		`
 import { regex } from "arkregex";
 regex(' ')

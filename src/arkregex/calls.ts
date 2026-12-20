@@ -142,10 +142,16 @@ export function isRegexFunction(
 		);
 	}
 
+	if (!isMemberNamed(node, "regex")) {
+		return false;
+	}
+
+	// as in ark.regex or ark!.regex
+	const object = unwrapTypes(node.object);
+
 	return (
-		isMemberNamed(node, "regex") &&
-		node.object.type === AST_NODE_TYPES.Identifier &&
-		getArkregexImport(node.object, sourceCode)?.type ===
+		object.type === AST_NODE_TYPES.Identifier &&
+		getArkregexImport(object, sourceCode)?.type ===
 			AST_NODE_TYPES.ImportNamespaceSpecifier
 	);
 }

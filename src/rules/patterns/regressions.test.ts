@@ -606,3 +606,151 @@ ruleTester.run("backspaces without known source", noControlCharacter, {
 	invalid: [],
 	valid: [call("String.raw`[\\b]`")],
 });
+
+/* Fourth review round */
+
+// arkregex reads a zero-width space in a class as an error, unless it's in \q{}
+ruleTester.run("zero-width spaces made by fixes", noUselessStringLiteral, {
+	invalid: [
+		'"[\\\\q{\u200b}--a]", "v"',
+		'"[^\\\\q{\u200b}]", "v"',
+		'"[\\\\q{\u200b}]", "v"',
+	].map((args) => ({
+		code: call(args),
+		errors: [{ messageId: "unexpected" as const }],
+		output: null,
+	})),
+	valid: [],
+});
+
+ruleTester.run("zero-width spaces made by suggestions", preferSetOperation, {
+	invalid: [
+		{
+			code: call('"(?!\u200b)[^a]", "v"'),
+			errors: [{ messageId: "unexpected", suggestions: [] }],
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run(
+	"backtracking with backreferences in modifiers",
+	noSuperLinearBacktracking,
+	{
+		invalid: [
+			{
+				code: call('"(x)(?i:\\\\1a+A+)$"'),
+				errors: [{ messageId: "trade" }],
+			},
+		],
+		valid: [
+			call(`"^(['\\"])(?-i:[a-z]+[A-Z]+)\\\\1$", "i"`),
+			call('"(x)\\\\1(?-i:a+A+)$", "i"'),
+			call('"[\\\\q{ab}]x(?-i:a+A+)$", "iv"'),
+		],
+	},
+);
+
+ruleTester.run("spaces in templates and wrappers", noRegexSpaces, {
+	invalid: [
+		{
+			code: call('"a  b" as const'),
+			errors: [{ messageId: "spaces" }],
+			output: call('"a {2}b" as const'),
+		},
+		{
+			code: call('`a  ${"x"}  b`'),
+			errors: [{ messageId: "spaces" }, { messageId: "spaces" }],
+			output: null,
+		},
+		{
+			code: call('"a " + "  b"'),
+			errors: [{ column: 49, messageId: "spaces" }],
+			output: call('"a " + " {2}b"'),
+		},
+		{
+			code: call('"a  " + "  b"'),
+			errors: [{ messageId: "spaces" }, { messageId: "spaces" }],
+			output: call('"a {2}" + " {2}b"'),
+		},
+	],
+	valid: [
+		call('"a\\x20\\x20b" as const'),
+		call('"a\\x20\\x20b" satisfies string'),
+		call('`a\\x20\\x20${"b"}`'),
+		'import { regex } from "arkregex"; const sep = "\\x20\\x20"; regex("a" + sep + "b");',
+		call("String.raw`a ` + String.raw` b`"),
+	],
+});
+
+ruleTester.run("invisible characters in templates", noInvisibleCharacter, {
+	invalid: [
+		{
+			code: call("`a\u200bb`"),
+			errors: [{ messageId: "unexpected" }],
+			output: call("`a\\u200bb`"),
+		},
+		{
+			code: call('`a\u00a0${"x"}\u200bb`'),
+			errors: [{ messageId: "unexpected" }, { messageId: "unexpected" }],
+			output: call('`a\\xa0${"x"}\\u200bb`'),
+		},
+		{
+			code: call('"a" + "\u200b"'),
+			errors: [{ messageId: "unexpected" }],
+			output: call('"a" + "\\u200b"'),
+		},
+		{
+			code: call('"a\u200bb" as const'),
+			errors: [{ messageId: "unexpected" }],
+			output: call('"a\\u200bb" as const'),
+		},
+	],
+	valid: [
+		call("String.raw`a\u200bb`"),
+		call("`a\nb`"),
+		call("`a\r\nb`"),
+		call("`a\\\u2028b`"),
+	],
+});
+
+ruleTester.run("character classes in nested modifiers", noEmptyCharacterClass, {
+	invalid: [
+		{
+			code: call('"(?-i:[[a&&A]])", "iv"'),
+			errors: [
+				{ messageId: "cannotMatchAny" },
+				{ messageId: "cannotMatchAny" },
+			],
+		},
+		{
+			code: call('"(?i:(?-i:[a&&A]))", "v"'),
+			errors: [{ messageId: "cannotMatchAny" }],
+		},
+	],
+	valid: [call('"(?-i:(?i:[a&&A]))", "v"')],
+});
+
+ruleTester.run("empty quantifiers without captures", noUselessQuantifier, {
+	invalid: [
+		{
+			code: call('"((?:)){1,2}"'),
+			errors: [
+				{
+					messageId: "empty",
+					suggestions: [{ messageId: "remove", output: call('"((?:))"') }],
+				},
+			],
+		},
+		{
+			code: call('"(?:)*a"'),
+			errors: [
+				{
+					messageId: "empty",
+					suggestions: [{ messageId: "remove", output: call('"(?:)a"') }],
+				},
+			],
+		},
+	],
+	valid: [],
+});

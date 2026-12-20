@@ -15,9 +15,15 @@ export const rule = createPatternRule({
 			/** Whether an element is a space, written as one rather than an escape such as \x20. */
 			function isWrittenSpace(element: Element) {
 				return (
-					element.raw === " " &&
-					// The source isn't known for templates with expressions, or String.raw
-					[" ", undefined].includes(patternSource.getSourceText(element))
+					element.raw === " " && patternSource.getSourceText(element) === " "
+				);
+			}
+
+			/** Whether spaces are written next to each other, as opposed to in "a " + " b". */
+			function isWrittenTogether(start: Element, end: Element) {
+				return (
+					patternSource.getSourceText({ end: end.end, start: start.start }) ===
+					" ".repeat(end.end - start.start)
 				);
 			}
 
@@ -26,7 +32,11 @@ export const rule = createPatternRule({
 					for (let start = 0; start < elements.length; start++) {
 						let end = start;
 
-						while (end < elements.length && isWrittenSpace(elements[end])) {
+						while (
+							end < elements.length &&
+							isWrittenSpace(elements[end]) &&
+							isWrittenTogether(elements[start], elements[end])
+						) {
 							end++;
 						}
 
@@ -40,15 +50,6 @@ export const rule = createPatternRule({
 						const last = spaces[count - 1];
 						const range = { ...last, end: last.end, start: spaces[0].start };
 
-						// Spaces in different strings, as in "a " + " b", aren't next to each other
-						if (
-							patternSource.getSourceText(range) === undefined &&
-							spaces.some((space) => patternSource.getSourceText(space))
-						) {
-							start = end;
-							continue;
-						}
-
 						context.report({
 							data: { count: String(count) },
 							// The spaces before a quantifier aren't part of it
@@ -58,7 +59,8 @@ export const rule = createPatternRule({
 							node,
 						});
 
-						start = end;
+						// The next run can start right after this one, in another string
+						start = end - 1;
 					}
 				},
 			};

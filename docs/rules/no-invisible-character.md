@@ -8,6 +8,7 @@
 
 Invisible characters, such as non-breaking spaces, can't be told apart from spaces or from nothing at all.
 The fix writes them as escapes.
+It checks strings and templates, but not `String.raw` templates, where an escape would change the pattern, or line breaks in templates.
 
 ## Invalid Code
 

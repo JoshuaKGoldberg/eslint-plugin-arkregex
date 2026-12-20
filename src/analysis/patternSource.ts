@@ -7,6 +7,7 @@ import { hasSomeDescendant } from "regexp-ast-analysis";
 
 import type { RegexCall } from "../arkregex/calls.ts";
 
+import { unwrapTypes } from "../arkregex/calls.ts";
 import { convertPattern, toStringContents } from "../patterns/convert.ts";
 import { parsePattern } from "../patterns/parse.ts";
 import { getStaticString } from "../patterns/strings.ts";
@@ -14,6 +15,7 @@ import { getUnsupportedSyntax } from "../patterns/unsupported.ts";
 import {
 	astRangeToLocation,
 	dereferenceOwnedVariable,
+	getRawValueRange,
 	getStringValueRange,
 	isStringLiteral,
 } from "./nodes.ts";
@@ -179,9 +181,9 @@ export class PatternSource {
 	}
 
 	getAstRange(range: PatternRange): AST.Range {
-		const literalRange = this.#getLiteralRange(range, false, true);
-		if (literalRange) {
-			return literalRange.astRange;
+		const writtenRange = this.#getWrittenRange(range, false);
+		if (writtenRange) {
+			return writtenRange;
 		}
 
 		const ranges = this.#getSegments(range).map(({ node }) => getRange(node));
@@ -214,11 +216,9 @@ export class PatternSource {
 	}
 
 	getSourceText(range: PatternRange) {
-		const literalRange = this.#getLiteralRange(range, true, true);
+		const writtenRange = this.#getWrittenRange(range, true);
 
-		return (
-			literalRange && this.#sourceCode.text.slice(...literalRange.astRange)
-		);
+		return writtenRange && this.#sourceCode.text.slice(...writtenRange);
 	}
 
 	/** @returns The fixes, or null if `regex()` wouldn't accept the changed pattern. */
@@ -252,22 +252,16 @@ export class PatternSource {
 			: null;
 	}
 
-	#getLiteralRange(
-		range: PatternRange,
-		exact: boolean,
-		allowTemplates = false,
-	) {
+	#getLiteralRange(range: PatternRange, exact: boolean) {
 		const segments = this.#getSegments(range);
 		const [segment] = segments;
+		// as in "a" as const
+		const node =
+			segment && (unwrapTypes(segment.node as never) as unknown as Expression);
 
 		if (
 			segments.length !== 1 ||
-			!(
-				isStringLiteral(segment.node) ||
-				(allowTemplates &&
-					segment.node.type === "TemplateLiteral" &&
-					!segment.node.expressions.length)
-			) ||
+			!isStringLiteral(node) ||
 			segment.start > range.start ||
 			segment.end < range.end
 		) {
@@ -276,13 +270,123 @@ export class PatternSource {
 
 		const astRange = getStringValueRange(
 			this.#sourceCode,
-			segment.node,
+			node,
 			range.start - segment.start,
 			range.end - segment.start,
 			exact,
 		);
 
-		return astRange ? { astRange, node: segment.node } : undefined;
+		return astRange ? { astRange, node } : undefined;
+	}
+
+	/**
+	 * Finds where part of the pattern is written: in a string, a template, even with
+	 * expressions, a String.raw template, or one in a TypeScript wrapper such as "a" as const.
+	 */
+	#getWrittenRange(range: PatternRange, exact: boolean) {
+		const segments = this.#getSegments(range);
+		const [segment] = segments;
+
+		if (
+			segments.length !== 1 ||
+			segment.start > range.start ||
+			segment.end < range.end
+		) {
+			return undefined;
+		}
+
+		const node = unwrapTypes(segment.node as never) as unknown as Expression;
+		const pieces = this.#getTextPieces(node);
+		const piece = pieces?.find(
+			({ value, valueStart }) =>
+				segment.start + valueStart <= range.start &&
+				range.end <= segment.start + valueStart + value.length,
+		);
+
+		if (!piece) {
+			return undefined;
+		}
+
+		const start = range.start - segment.start - piece.valueStart;
+		const end = range.end - segment.start - piece.valueStart;
+
+		return piece.cooked
+			? (getRawValueRange(
+					piece.raw,
+					piece.rawStart,
+					piece.value,
+					start,
+					end,
+					exact,
+				) ?? undefined)
+			: ([piece.rawStart + start, piece.rawStart + end] as AST.Range);
+	}
+
+	/** The parts of a string or template written as text, rather than as expressions. */
+	#getTextPieces(node: Expression) {
+		const { text } = this.#sourceCode;
+
+		if (isStringLiteral(node)) {
+			const [start, end] = getRange(node);
+			return [
+				{
+					cooked: true,
+					raw: text.slice(start + 1, end - 1),
+					rawStart: start + 1,
+					value: node.value,
+					valueStart: 0,
+				},
+			];
+		}
+
+		const cooked = node.type === "TemplateLiteral";
+		const template =
+			node.type === "TaggedTemplateExpression"
+				? node.quasi
+				: cooked
+					? node
+					: undefined;
+
+		if (!template) {
+			return undefined;
+		}
+
+		const pieces = [];
+		let valueStart = 0;
+
+		for (const [index, quasi] of template.quasis.entries()) {
+			const rawStart = getRange(quasi as never)[0] + 1;
+			const { raw } = quasi.value;
+			const value = cooked ? quasi.value.cooked : raw;
+
+			// Raw line breaks can be written differently than their values
+			if (
+				value == null ||
+				text.slice(rawStart, rawStart + raw.length) !== raw
+			) {
+				return undefined;
+			}
+
+			pieces.push({ cooked, raw, rawStart, value, valueStart });
+			valueStart += value.length;
+
+			const expression = template.expressions.at(index);
+
+			if (expression) {
+				const expressionValue = getStaticString(
+					expression as never,
+					this.#sourceCode as unknown as TSESLint.SourceCode,
+				);
+
+				if (expressionValue === undefined) {
+					return undefined;
+				}
+
+				valueStart += expressionValue.length;
+			}
+		}
+
+		return pieces;
 	}
 
 	/**
@@ -318,7 +422,8 @@ export class PatternSource {
 			convertPattern(pattern, this.#flags) !== pattern && "escapes",
 			// arkregex's error messages end with one, so it thinks the pattern is an error,
 			// and it rejects one in a character class
-			(pattern.endsWith("\u200b") || (ast && hasZeroWidthSpaceInClass(ast))) &&
+			(pattern.endsWith("\u200b") ||
+				(ast && hasZeroWidthSpaceInClass(ast, this.#flags))) &&
 				"zero-width space",
 		].filter(Boolean);
 	}
@@ -359,12 +464,38 @@ function getRange(node: Expression) {
 	return node.range as AST.Range;
 }
 
-function hasZeroWidthSpaceInClass(pattern: RegExpAST.Pattern) {
-	return hasSomeDescendant(
-		pattern,
-		(node) =>
-			node.type === "CharacterClass" &&
-			!node.negate &&
-			node.raw.includes("\u200b"),
-	);
+function hasZeroWidthSpaceInClass(pattern: RegExpAST.Pattern, flags: string) {
+	return hasSomeDescendant(pattern, (node) => {
+		if (node.type !== "Character" || node.raw !== "\u200b") {
+			return false;
+		}
+
+		let outer:
+			RegExpAST.CharacterClass | RegExpAST.ExpressionCharacterClass | undefined;
+
+		for (
+			let parent: null | RegExpAST.Node = node.parent;
+			parent;
+			parent = parent.parent
+		) {
+			switch (parent.type) {
+				case "CharacterClass":
+				case "ExpressionCharacterClass":
+					outer = parent;
+					break;
+				// arkregex doesn't check what's in \q{}
+				case "ClassStringDisjunction":
+					return false;
+			}
+		}
+
+		if (!outer?.negate || flags.includes("v")) {
+			return !!outer;
+		}
+
+		// arkregex only reads a negated class without v if it has ranges, or escapes with u
+		const body = outer.raw.slice(2, -1);
+
+		return body.includes("-") || (flags.includes("u") && body.includes("\\"));
+	});
 }
