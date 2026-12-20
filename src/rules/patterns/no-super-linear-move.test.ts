@@ -4,6 +4,18 @@ import { rule } from "./no-super-linear-move.ts";
 ruleTester.run("no-super-linear-move", rule, {
 	invalid: [
 		{
+			code: `import { regex } from "arkregex"; regex("(?-i:a*b)", "i");`,
+			errors: [{ messageId: "unexpectedWithoutAttack" as const }],
+		},
+		...[
+			[`"a*b", "i"`, "/A+/i"],
+			[`"(?i:a*b)"`, "/a+/"],
+			[String.raw`"\\s*:"`, String.raw`/\s+/`],
+		].map(([args, attack]) => ({
+			code: `import { regex } from "arkregex"; regex(${args});`,
+			errors: [{ data: { attack }, messageId: "unexpected" as const }],
+		})),
+		{
 			code: `
 import { regex } from "arkregex";
 regex("a*:")

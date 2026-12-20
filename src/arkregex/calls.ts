@@ -125,8 +125,9 @@ export function resolveRegexCall(
 	return init ? getRegexCall(unwrapTypes(init), sourceCode) : undefined;
 }
 
-function isRegexFunction(
-	node: TSESTree.Expression,
+/** Whether a node refers to arkregex's `regex` function. */
+export function isRegexFunction(
+	node: TSESTree.Node,
 	sourceCode: TSESLint.SourceCode,
 ) {
 	if (node.type === AST_NODE_TYPES.Identifier) {

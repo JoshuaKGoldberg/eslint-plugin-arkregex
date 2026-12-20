@@ -25,15 +25,15 @@ export const rule = createPatternRule({
 		}: PatternContext): PatternVisitor {
 			return {
 				onCharacterEnter(character) {
-					const range = patternSource.getReplaceRange(character)?.range;
-					const written = range
-						? context.sourceCode.text.slice(...range)
-						: character.raw;
+					const written =
+						patternSource.getSourceText(character) ?? character.raw;
 					const escape = escapes.get(character.value);
 
 					if (
 						character.value > 0x1f ||
-						(escape && [`\\${escape}`, escape].includes(written))
+						(escape && [`\\${escape}`, escape].includes(written)) ||
+						// [\b] is a backspace in a character class
+						(character.value === 0x08 && written === "\\\\b")
 					) {
 						return;
 					}

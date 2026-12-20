@@ -9,7 +9,8 @@
 It's hard to see how many spaces there are when they're next to each other.
 A quantifier makes it clear, and arkregex infers the same type for it.
 
-This is the same as ESLint's [`no-regex-spaces`](https://eslint.org/docs/latest/rules/no-regex-spaces), which doesn't check patterns given to `regex()`.
+Like ESLint's [`no-regex-spaces`](https://eslint.org/docs/latest/rules/no-regex-spaces), it doesn't report spaces written as escapes such as `\x20`, which are easy to count.
+ESLint's rule doesn't check patterns given to `regex()`.
 
 ## Invalid Code
 

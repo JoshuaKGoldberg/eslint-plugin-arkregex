@@ -10,6 +10,7 @@ export const rule = createPatternRule({
 			fixReplaceNode,
 			getPatternLocation,
 			node,
+			patternSource,
 		}: PatternContext): PatternVisitor {
 			return {
 				onAlternativeEnter({ elements }) {
@@ -29,6 +30,12 @@ export const rule = createPatternRule({
 						const spaces = elements.slice(start, end) as Character[];
 						const last = spaces[count - 1];
 						const range = { ...last, end: last.end, start: spaces[0].start };
+
+						// Escapes such as \x20 are easy to count
+						if (patternSource.getSourceText(range) !== " ".repeat(count)) {
+							start = end;
+							continue;
+						}
 
 						context.report({
 							data: { count: String(count) },

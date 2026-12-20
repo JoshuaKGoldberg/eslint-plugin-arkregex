@@ -1,10 +1,10 @@
 import {
-	AST_NODE_TYPES,
+	ASTUtils,
 	ParserServicesWithTypeInformation,
 	TSESTree,
 } from "@typescript-eslint/utils";
 
-import { isMemberNamed, resolveRegexCall } from "../arkregex/calls.ts";
+import { resolveRegexCall } from "../arkregex/calls.ts";
 import { isRegexType } from "../arkregex/types.ts";
 import { isGlobal } from "../nodes.ts";
 import { createRule } from "../utils.ts";
@@ -41,21 +41,46 @@ export const rule = createRule<[], "compile" | "static">({
 			);
 		}
 
+		function getName(node: TSESTree.MemberExpression | TSESTree.Property) {
+			return ASTUtils.getPropertyName(node, sourceCode.getScope(node));
+		}
+
+		function checkStatic(
+			node: TSESTree.MemberExpression | TSESTree.Property,
+			object: TSESTree.Node,
+		) {
+			const name = getName(node);
+
+			if (
+				name !== null &&
+				staticProperties.has(name) &&
+				isGlobal(object, "RegExp", sourceCode)
+			) {
+				context.report({ data: { name }, messageId: "static", node });
+			}
+		}
+
 		return {
 			MemberExpression(node) {
-				if (isMemberNamed(node, "compile") && isRegex(node.object)) {
+				if (getName(node) === "compile" && isRegex(node.object)) {
 					context.report({ messageId: "compile", node: node.property });
 					return;
 				}
 
-				const name = getPropertyName(node);
+				checkStatic(node, node.object);
+			},
+			// const { $1 } = RegExp
+			"VariableDeclarator > ObjectPattern > Property"(
+				node: TSESTree.Property & {
+					parent: TSESTree.ObjectPattern & {
+						parent: TSESTree.VariableDeclarator;
+					};
+				},
+			) {
+				const { init } = node.parent.parent;
 
-				if (
-					name !== undefined &&
-					staticProperties.has(name) &&
-					isGlobal(node.object, "RegExp", sourceCode)
-				) {
-					context.report({ data: { name }, messageId: "static", node });
+				if (init) {
+					checkStatic(node, init);
 				}
 			},
 		};
@@ -76,16 +101,3 @@ export const rule = createRule<[], "compile" | "static">({
 	},
 	name: "no-legacy-features",
 });
-
-function getPropertyName(node: TSESTree.MemberExpression) {
-	if (!node.computed) {
-		return node.property.type === AST_NODE_TYPES.Identifier
-			? node.property.name
-			: undefined;
-	}
-
-	return node.property.type === AST_NODE_TYPES.Literal &&
-		typeof node.property.value === "string"
-		? node.property.value
-		: undefined;
-}

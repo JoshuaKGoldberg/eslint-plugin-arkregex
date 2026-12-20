@@ -172,7 +172,7 @@ export class PatternSource {
 	}
 
 	getAstRange(range: PatternRange): AST.Range {
-		const literalRange = this.#getLiteralRange(range, false);
+		const literalRange = this.#getLiteralRange(range, false, true);
 		if (literalRange) {
 			return literalRange.astRange;
 		}
@@ -188,17 +188,29 @@ export class PatternSource {
 			: getRange(this.node);
 	}
 
+	/**
+	 * Returns the source code that writes exactly the given pattern range, such as `\\t` for a tab,
+	 * if it comes from one string literal or template literal without expressions.
+	 */
 	getReplaceRange(range: PatternRange) {
 		const literalRange = this.#getLiteralRange(range, true);
 
+		// Fixes only write string literals
+		return literalRange?.node.type === "Literal"
+			? new PatternReplaceRange(
+					this,
+					literalRange.node,
+					literalRange.astRange,
+					range,
+				)
+			: undefined;
+	}
+
+	getSourceText(range: PatternRange) {
+		const literalRange = this.#getLiteralRange(range, true, true);
+
 		return (
-			literalRange &&
-			new PatternReplaceRange(
-				this,
-				literalRange.node,
-				literalRange.astRange,
-				range,
-			)
+			literalRange && this.#sourceCode.text.slice(...literalRange.astRange)
 		);
 	}
 
@@ -225,13 +237,22 @@ export class PatternSource {
 			: null;
 	}
 
-	#getLiteralRange(range: PatternRange, exact: boolean) {
+	#getLiteralRange(
+		range: PatternRange,
+		exact: boolean,
+		allowTemplates = false,
+	) {
 		const segments = this.#getSegments(range);
 		const [segment] = segments;
 
 		if (
 			segments.length !== 1 ||
-			!isStringLiteral(segment.node) ||
+			!(
+				isStringLiteral(segment.node) ||
+				(allowTemplates &&
+					segment.node.type === "TemplateLiteral" &&
+					!segment.node.expressions.length)
+			) ||
 			segment.start > range.start ||
 			segment.end < range.end
 		) {

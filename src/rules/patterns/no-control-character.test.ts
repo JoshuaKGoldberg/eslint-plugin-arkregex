@@ -1,8 +1,55 @@
 import { ruleTester } from "../ruleTester.ts";
 import { rule } from "./no-control-character.ts";
 
+// Each is source code between regex( and ), so String.raw`"\t"` is the string escape \t
+const validPatterns = [
+	String.raw`"\0"`,
+	String.raw`"\\0"`,
+	String.raw`"\t"`,
+	String.raw`"\\t"`,
+	String.raw`"\v"`,
+	String.raw`"\\v"`,
+	String.raw`"\f"`,
+	String.raw`"\\f"`,
+	String.raw`"\r"`,
+	String.raw`"\\r"`,
+	String.raw`"[\\b]"`,
+	String.raw`'\t'`,
+	"`\\t`",
+	"`a\\n`",
+	"`\\\\t`",
+	"`[\\\\b]`",
+];
+
 ruleTester.run("no-control-character", rule, {
 	invalid: [
+		...[
+			String.raw`import { regex } from "arkregex"; regex("\\cA");`,
+			String.raw`import { regex } from "arkregex"; regex("\\01");`,
+			String.raw`import { regex } from "arkregex"; regex("\\x08");`,
+			String.raw`import { regex } from "arkregex"; regex("\b");`,
+			'import { regex } from "arkregex"; regex(`\\x1f`);',
+		].map((code) => ({ code, errors: [{ messageId: "unexpected" as const }] })),
+		...[
+			[String.raw`"\\cJ"`, String.raw`"\n"`],
+			[String.raw`"\\x09"`, String.raw`"\t"`],
+			[String.raw`"\\u000b"`, String.raw`"\v"`],
+			[String.raw`"\\x0c"`, String.raw`"\f"`],
+			[String.raw`"\\x0d"`, String.raw`"\r"`],
+		].map(([pattern, fixed]) => ({
+			code: `import { regex } from "arkregex"; regex(${pattern});`,
+			errors: [
+				{
+					messageId: "unexpected" as const,
+					suggestions: [
+						{
+							messageId: "escape" as const,
+							output: `import { regex } from "arkregex"; regex(${fixed});`,
+						},
+					],
+				},
+			],
+		})),
 		{
 			code: String.raw`
 import { regex } from "arkregex";
@@ -160,6 +207,9 @@ regex("[\\q{\\x1f}]", "v")
 		},
 	],
 	valid: [
+		...validPatterns.map(
+			(pattern) => `import { regex } from "arkregex"; regex(${pattern});`,
+		),
 		`
 import { regex } from "arkregex";
 regex("x1f")

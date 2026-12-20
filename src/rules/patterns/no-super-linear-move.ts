@@ -127,8 +127,6 @@ export const rule = createPatternRule({
 			patternContext: PatternContext,
 			assumeRejectingSuffix: boolean,
 		): Iterable<Report> {
-			const { flags } = patternContext;
-
 			const result = analyse(getJSRegexppAst(patternContext, true), {
 				assumeRejectingSuffix,
 				reportTypes: { Move: true, Self: false, Trade: false },
@@ -141,7 +139,7 @@ export const rule = createPatternRule({
 
 				return {
 					attack: `/${r.character.literal.source}+/${
-						flags.ignoreCase ? "i" : ""
+						patternContext.flags.ignoreCase ? "i" : ""
 					}`,
 					quant: r.quant,
 				};
@@ -240,7 +238,7 @@ export const rule = createPatternRule({
 						min: 1,
 						type: "Quantifier",
 					}).source
-				}/${flags.ignoreCase ? "i" : ""}`;
+				}/${patternContext.flags.ignoreCase ? "i" : ""}`;
 
 				yield { attack, quant: q };
 			}
@@ -270,7 +268,12 @@ export const rule = createPatternRule({
 				context.report({
 					data: { attack: report.attack },
 					loc: getPatternLocation(report.quant),
-					messageId: "unexpected",
+					// The attack string is for the pattern's flags,
+					// so it can be wrong where a group such as (?-i:a*b) changes them
+					messageId:
+						flags.ignoreCase && patternContext.hasModifiers()
+							? "unexpectedWithoutAttack"
+							: "unexpected",
 					node,
 				});
 			}
@@ -295,6 +298,8 @@ export const rule = createPatternRule({
 		messages: {
 			unexpected:
 				"Any attack string {{attack}} plus some rejecting suffix will cause quadratic runtime because of this quantifier.",
+			unexpectedWithoutAttack:
+				"Some attack strings plus a rejecting suffix will cause quadratic runtime because of this quantifier.",
 		},
 		schema: [
 			{

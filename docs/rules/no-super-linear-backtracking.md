@@ -12,7 +12,7 @@ If others can choose the string, they can use that to make your program hang, wh
 The rule suggests an equivalent pattern if it can find one.
 Check that suggestion if your pattern has lazy quantifiers, because it could match less than before.
 
-Patterns such as `\\s+$` are slow for another reason, which [`no-super-linear-move`](./no-super-linear-move.md) reports.
+Patterns such as `\s+$` are slow for another reason, which [`no-super-linear-move`](./no-super-linear-move.md) reports.
 
 ## Invalid Code
 

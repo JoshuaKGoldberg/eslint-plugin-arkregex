@@ -8,6 +8,8 @@
 
 Control characters are invisible and rarely intended.
 This rule reports those that don't have their own escape, such as `\x1f`, and those that aren't written with it, such as `\x0a` instead of `\n`.
+That includes escapes in the pattern such as `\\cA` and, without the `u` or `v` flag, octal escapes such as `\\01`.
+A backspace written as `[\\b]` is fine.
 
 Some patterns do need them, such as ones that match ANSI escape codes, so you can disable the rule for those.
 
@@ -18,6 +20,7 @@ import { regex } from "arkregex";
 
 regex("\x1f");
 regex("\x0a");
+regex("\\cA");
 ```
 
 ## Valid Code
@@ -27,4 +30,5 @@ import { regex } from "arkregex";
 
 regex("\n");
 regex("\t");
+regex("[\\b]");
 ```

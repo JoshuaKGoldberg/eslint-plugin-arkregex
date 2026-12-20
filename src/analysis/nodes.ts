@@ -9,6 +9,7 @@ import type {
 	Literal,
 	MemberExpression,
 	Node,
+	TemplateLiteral,
 } from "estree";
 
 import { ASTUtils } from "@typescript-eslint/utils";
@@ -314,7 +315,7 @@ export function parseReplacements(
  */
 export function getStringValueRange(
 	sourceCode: SourceCode,
-	node: Literal & { value: string },
+	node: Literal | TemplateLiteral,
 	startOffset: number,
 	endOffset: number,
 	exact = false,
@@ -324,15 +325,25 @@ export function getStringValueRange(
 		return null;
 	}
 
-	if (node.value.length < endOffset) {
+	const value =
+		node.type === "Literal" ? node.value : node.quasis[0].value.cooked;
+
+	if (typeof value !== "string" || value.length < endOffset) {
 		return null;
 	}
 
 	try {
 		const raw = sourceCode.text.slice(node.range[0] + 1, node.range[1] - 1);
+		const tokens = [...parseStringTokens(raw)];
+
+		// Templates can have characters that strings can't, such as raw line breaks
+		if (tokens.map((t) => t.value).join("") !== value) {
+			return null;
+		}
+
 		let valueIndex = 0;
 		let start: null | number = null;
-		for (const t of parseStringTokens(raw)) {
+		for (const t of tokens) {
 			const endIndex = valueIndex + t.value.length;
 
 			// find start

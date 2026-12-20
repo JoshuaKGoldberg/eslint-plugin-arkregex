@@ -6,7 +6,7 @@
 
 Reports quantifiers that make a pattern take quadratic time to find out that it doesn't match.
 That happens because the pattern is tried again from each position in the string, and the quantifier scans the rest of the string each time.
-For example, `\\s+$` is slow for a string with many spaces in the middle.
+For example, the pattern `\s+$` is slow for a string with many spaces in the middle.
 
 If others can choose the string and it can be long, they can use that to slow down your program.
 [`no-super-linear-backtracking`](./no-super-linear-backtracking.md) reports quantifiers that are slow at a single position, which is often much worse.
