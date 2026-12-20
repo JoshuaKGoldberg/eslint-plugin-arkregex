@@ -1,12 +1,16 @@
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
-import { getFirstConsumedChar } from "regexp-ast-analysis";
+import {
+	getFirstConsumedChar,
+	isPotentiallyZeroLength,
+} from "regexp-ast-analysis";
 
 import type { Group, Quantifier } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 import type { Quant } from "../../analysis/quantifier.ts";
 
+import { hasCapturingGroup } from "../../analysis/common.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { quantToString } from "../../analysis/quantifier.ts";
 import { createPatternRule } from "../../utils.ts";
@@ -195,6 +199,13 @@ export const rule = createPatternRule({
 							continue;
 						}
 
+						if (
+							isPotentiallyZeroLength(child.element, flags) ||
+							(child.min === 0 && hasCapturingGroup(child.element))
+						) {
+							continue;
+						}
+
 						if (element.alternatives.length === 1) {
 							// only one alternative
 							// let's see whether we can rewrite the quantifier
@@ -218,7 +229,11 @@ export const rule = createPatternRule({
 							// this isn't the only child of the parent quantifier
 
 							const quant = getSimplifiedChildQuant(qNode, child);
-							if (!quant || !canTakeTurns(element, child, flags)) {
+							if (
+								!quant ||
+								qNode.min > 1 ||
+								!canTakeTurns(element, child, flags)
+							) {
 								continue;
 							}
 

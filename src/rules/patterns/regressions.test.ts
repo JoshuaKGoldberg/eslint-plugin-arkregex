@@ -27,6 +27,7 @@ import { rule as preferPredefinedAssertion } from "./prefer-predefined-assertion
 import { rule as preferQuestionQuantifier } from "./prefer-question-quantifier.ts";
 import { rule as preferSetOperation } from "./prefer-set-operation.ts";
 import { rule as preferW } from "./prefer-w.ts";
+import { rule as requireUnicodeRegexp } from "./require-unicode-regexp.ts";
 import { rule as sortFlags } from "./sort-flags.ts";
 import { rule as strict } from "./strict.ts";
 import { rule as useIgnoreCase } from "./use-ignore-case.ts";
@@ -1016,6 +1017,23 @@ ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 			code: call('"(?i:(\\\\w+)=(?:\\\\1|\\\\w)+;)"'),
 			errors: [{ messageId: "self" }],
 		},
+		// unless what they start with tells the ways apart
+		{
+			code: call('"^(\\\\S+)(?:,(?i:\\\\1)|;(?i:\\\\1))*$"'),
+			errors: [{ messageId: "trade" }],
+		},
+		{
+			code: call('"^(.+)(?:,\\\\s*(?i:\\\\1)|;\\\\s*(?i:\\\\1))*$"'),
+			errors: [{ messageId: "trade" }],
+		},
+		{
+			code: call('"^(.+)(?:,(?i:\\\\1)(?:;(?i:\\\\1))?)*$"'),
+			errors: [{ messageId: "trade" }],
+		},
+		{
+			code: call('"^(\\\\w+)(?:_(?i:\\\\1)?)*$"'),
+			errors: [{ messageId: "trade" }, { messageId: "self" }],
+		},
 		// Copies that can be skipped or swapped move what's around them
 		{
 			code: call('"^(\\\\w+)=(?:(?i:\\\\1)?\\\\w)*$"'),
@@ -1041,6 +1059,12 @@ ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 	],
 	valid: [
 		// Backreferences match fixed text, which doesn't trade
+		// Copies that can't be skipped or swapped ambiguously
+		call('"^(\\\\S+)\\\\s(\\\\d+)(?:,(?i:\\\\1)(?:-(?i:\\\\2))?)*$"'),
+		call('"^([^;]+)=(\\\\w+);(?:,(?i:\\\\1)|;(?i:\\\\2))*$"'),
+		call('"^([a-z]+)=(\\\\d+);(?:(?i:\\\\1)(?i:\\\\2)?a)*$"'),
+		call('"^(\\\\w+)=(?:(?i:\\\\1){2}\\\\w)*$"'),
+		call('"^(\\\\w+)=(?:(?i:\\\\1)a|;)*$"'),
 		// Loops in copies match fixed text too
 		call('"^([a-z]+)=((?:\\\\1|[A-Z])+);(?i:\\\\2)$"'),
 		call('"^(?i:(\\\\s*)[a-z]+(?:\\\\n\\\\1\\\\s*[a-z]+)*)$"'),
@@ -1123,3 +1147,82 @@ ruleTester.run(
 		valid: [],
 	},
 );
+
+/* Tenth review round */
+
+// These would find other matches
+ruleTester.run("assertions next to assertions", preferPredefinedAssertion, {
+	invalid: [],
+	valid: [
+		call('"(?<=\\\\w)(?=\\\\w)", "g"'),
+		call('"\\\\b(?!\\\\w)"'),
+		call('"(?<!\\\\w)\\\\b"'),
+		call('"\\\\B(?=\\\\w)"'),
+		call('"(?<=\\\\w)\\\\B"'),
+	],
+});
+
+ruleTester.run(
+	"nested quantifiers that find other matches",
+	noTriviallyNestedQuantifier,
+	{
+		invalid: [],
+		valid: [
+			call('"(?:(a)?){2}"'),
+			call('"(?:(a)?){2}b\\\\1"'),
+			call('"(?:(a)*|b){2,}"'),
+			call('"(?:(?:|a){1,2})?"'),
+			call('"(?:(?:a??){1,2}){2}\\\\b"'),
+			call('"(?:(?:a??){0,2}|b)?"'),
+			call('"(?:(a?)+|b){2,}"'),
+			call('"(?:(?:ab|a)+|(b)){2,}\\\\1"'),
+		],
+	},
+);
+
+ruleTester.run("empty backreferences", preferQuestionQuantifier, {
+	invalid: [],
+	valid: [call('"(a?)(?:\\\\1|b|)"'), call('"(?:(a)|b)(?:\\\\1|c|)"')],
+});
+
+// u stops empty matches inside surrogate pairs
+ruleTester.run("empty matches", requireUnicodeRegexp, {
+	invalid: [
+		{
+			code: call('"a*", "g"'),
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
+		{ code: call('"\\\\B"'), errors: [{ messageId: "require" }], output: null },
+	],
+	valid: [],
+});
+
+// The result's type would have to change too
+const typed = (code: string) =>
+	`import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; ${code}`;
+
+ruleTester.run("checked types", noUselessFlag, {
+	invalid: [
+		...[
+			'const f: () => T = () => regex("0", "i");',
+			'const o: { f(): T } = { f() { return regex("0", "i"); } };',
+			'const o: { f: () => T } = { f: () => regex("0", "i") };',
+			'async function f(): Promise<T> { return await regex("0", "i"); }',
+			'function* g(): Generator<T> { yield regex("0", "i"); }',
+			'const a: T[] = [...[regex("0", "i")]];',
+			'let r: T; r = (0, regex("0", "i"));',
+			'const xs: T[] = ["a"].map(() => regex("0", "i"));',
+		].map((code) => ({
+			code: typed(code),
+			errors: [{ messageId: "uselessIgnoreCaseFlag" as const }],
+			output: null,
+		})),
+		{
+			code: typed('function f() { return regex("0", "i"); }'),
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: typed('function f() { return regex("0", ""); }'),
+		},
+	],
+	valid: [],
+});

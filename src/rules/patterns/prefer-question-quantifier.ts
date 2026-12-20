@@ -1,4 +1,7 @@
-import { isPotentiallyZeroLength } from "regexp-ast-analysis";
+import {
+	hasSomeDescendant,
+	isPotentiallyZeroLength,
+} from "regexp-ast-analysis";
 
 import type { Group, Quantifier } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
@@ -42,8 +45,13 @@ export const rule = createPatternRule({
 						// A quantifier tries the next alternative after one that matches an
 						// empty string, so (?:a||b|) isn't the same as (?:a||b)?, and (?:a??|) isn't as (?:a??)?, or (?:(?=b)|b|) as (?:(?=b)|b)?
 						if (
-							alternatives.some((alternative) =>
-								isPotentiallyZeroLength(alternative, flags),
+							alternatives.some(
+								(alternative) =>
+									isPotentiallyZeroLength(alternative, flags) ||
+									hasSomeDescendant(
+										alternative,
+										(d) => d.type === "Backreference",
+									),
 							)
 						) {
 							return;

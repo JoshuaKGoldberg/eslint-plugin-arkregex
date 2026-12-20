@@ -4,6 +4,8 @@ import type { CharSet } from "refa";
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
 import {
+	getFirstCharAfter,
+	getFirstConsumedChar,
 	hasSomeDescendant,
 	isPotentiallyZeroLength,
 	toUnicodeSet,
@@ -241,7 +243,17 @@ function canMatchOtherwise(
 	flags: ReadonlyFlags,
 ) {
 	// A backreference that can be skipped or matched instead of something else moves
-	// the fixed characters around it, as in (?:\1?\w)* or (?:\1\w|\1)*
+	// the fixed characters around it, as in (?:\1?\w)* or (?:\1\w|\1)*, unless what
+	// comes first tells the ways apart, as in (?:,\1|;\1)* or (?:,\1(?:;\1)?)*
+	const loose = { ...flags, ignoreCase: true };
+	const first = (node: AST.Alternative | AST.Element) =>
+		getFirstConsumedChar(node, "ltr", loose);
+	const startsLike = (a: AST.Alternative, b: AST.Alternative) => {
+		const x = first(a);
+		const y = first(b);
+		return x.empty || y.empty || !x.char.isDisjointWith(y.char);
+	};
+
 	const movesOthers = hasSomeDescendant(
 		loop.element,
 		(node) =>
@@ -249,17 +261,21 @@ function canMatchOtherwise(
 			hasSomeAncestor(
 				node,
 				(ancestor) =>
-					(ancestor.type === "Quantifier" && ancestor.min !== ancestor.max) ||
+					(ancestor.type === "Quantifier" &&
+						ancestor.min !== ancestor.max &&
+						(first(ancestor.element).empty ||
+							!first(ancestor.element).char.isDisjointWith(
+								getFirstCharAfter(ancestor, "ltr", loose).char,
+							))) ||
 					(ancestor.type === "Alternative" &&
 						ancestor.parent.alternatives.some(
 							(other) =>
 								other !== ancestor &&
+								startsLike(other, ancestor) &&
 								(isPotentiallyZeroLength(other, flags) ||
 									hasSomeDescendant(
 										other,
-										(child) =>
-											child.type === "Backreference" ||
-											(isCharacters(child) && overlaps(child, chars, flags)),
+										(child) => child.type === "Backreference",
 										(child) =>
 											!isCharacters(child) && child.type !== "Assertion",
 									)),
@@ -284,7 +300,6 @@ function canMatchOtherwise(
 	);
 }
 
-/** Whether a node is in a quantifier or an alternative without backreferences. */
 function hasSomeAncestor(
 	node: AST.Node,
 	test: (ancestor: AST.Node) => boolean,
@@ -318,6 +333,7 @@ function isCharacters(
 	);
 }
 
+/** Whether a node is in a quantifier or an alternative without backreferences. */
 function isVariable(node: AST.Node, loop: AST.Quantifier) {
 	for (
 		let parent = node.parent;

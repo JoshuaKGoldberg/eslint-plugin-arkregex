@@ -651,22 +651,33 @@ export function canUnwrapped(node: Element, text: string): boolean {
  * a function's return type. Arguments aren't included, as their types are rarely that
  * specific.
  */
+function isFunction(
+	node: TSESTree.Node,
+): node is
+	| TSESTree.ArrowFunctionExpression
+	| TSESTree.FunctionDeclaration
+	| TSESTree.FunctionExpression {
+	return (
+		node.type === AST_NODE_TYPES.ArrowFunctionExpression ||
+		node.type === AST_NODE_TYPES.FunctionDeclaration ||
+		node.type === AST_NODE_TYPES.FunctionExpression
+	);
+}
+
 function isTypeChecked(node: TSESTree.Node): boolean {
 	const { parent } = node;
 
 	switch (parent?.type) {
 		case AST_NODE_TYPES.ArrayExpression:
+		case AST_NODE_TYPES.AwaitExpression:
 		case AST_NODE_TYPES.ChainExpression:
-		case AST_NODE_TYPES.ConditionalExpression:
 		case AST_NODE_TYPES.LogicalExpression:
+		case AST_NODE_TYPES.SpreadElement:
 		case AST_NODE_TYPES.TSNonNullExpression:
-			return parent.type !== AST_NODE_TYPES.ConditionalExpression ||
-				parent.test !== node
-				? isTypeChecked(parent)
-				: false;
+			return isTypeChecked(parent);
 
 		case AST_NODE_TYPES.ArrowFunctionExpression:
-			return parent.body === node && !!parent.returnType;
+			return parent.body === node && isReturnChecked(parent);
 
 		case AST_NODE_TYPES.AssignmentExpression:
 		case AST_NODE_TYPES.AssignmentPattern:
@@ -675,26 +686,33 @@ function isTypeChecked(node: TSESTree.Node): boolean {
 		case AST_NODE_TYPES.TSTypeAssertion:
 			return true;
 
+		// Callbacks' results, as in ["a"].map(() => regex("a")), might be checked
+		case AST_NODE_TYPES.CallExpression:
+		case AST_NODE_TYPES.NewExpression:
+			return parent.callee !== node && isFunction(node);
+
+		case AST_NODE_TYPES.ConditionalExpression:
+			return parent.test !== node && isTypeChecked(parent);
+
 		case AST_NODE_TYPES.Property:
 			return parent.value === node && isTypeChecked(parent.parent);
 
 		case AST_NODE_TYPES.PropertyDefinition:
 			return !!parent.typeAnnotation;
 
-		case AST_NODE_TYPES.ReturnStatement: {
+		case AST_NODE_TYPES.ReturnStatement:
+		case AST_NODE_TYPES.YieldExpression: {
 			let fn: TSESTree.Node | undefined = parent;
 
-			while (
-				fn &&
-				fn.type !== AST_NODE_TYPES.ArrowFunctionExpression &&
-				fn.type !== AST_NODE_TYPES.FunctionDeclaration &&
-				fn.type !== AST_NODE_TYPES.FunctionExpression
-			) {
+			while (fn && !isFunction(fn)) {
 				fn = fn.parent;
 			}
 
-			return !!fn?.returnType;
+			return !!fn && isReturnChecked(fn);
 		}
+
+		case AST_NODE_TYPES.SequenceExpression:
+			return parent.expressions.at(-1) === node && isTypeChecked(parent);
 
 		case AST_NODE_TYPES.VariableDeclarator:
 			return !!parent.id.typeAnnotation;
@@ -702,4 +720,13 @@ function isTypeChecked(node: TSESTree.Node): boolean {
 		default:
 			return false;
 	}
+}
+
+/** Whether a function's results are checked, by its own type or where it's written. */
+function isReturnChecked(fn: TSESTree.Node): boolean {
+	return (
+		!isFunction(fn) ||
+		!!fn.returnType ||
+		(fn.type !== AST_NODE_TYPES.FunctionDeclaration && isTypeChecked(fn))
+	);
 }

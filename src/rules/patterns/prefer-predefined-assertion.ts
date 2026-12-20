@@ -42,6 +42,30 @@ function getCharacters(
 	return null;
 }
 
+/** Whether the element next to a node, in a direction, is or may be an assertion. */
+function nextToAssertion(node: LookaroundAssertion, direction: "ltr" | "rtl") {
+	const alternative = node.parent;
+	if (alternative.type !== "Alternative") {
+		return true;
+	}
+
+	const next =
+		alternative.elements[
+			alternative.elements.indexOf(node) + (direction === "ltr" ? 1 : -1)
+		];
+	if (!next) {
+		return alternative.parent.type !== "Pattern";
+	}
+
+	const consuming = (n: typeof next): boolean =>
+		n.type === "Character" ||
+		n.type === "CharacterSet" ||
+		n.type === "CharacterClass" ||
+		n.type === "ExpressionCharacterClass" ||
+		(n.type === "Quantifier" && n.min >= 1 && consuming(n.element));
+	return !consuming(next);
+}
+
 export const rule = createPatternRule({
 	create(context) {
 		function createVisitor(patternContext: PatternContext): PatternVisitor {
@@ -91,6 +115,13 @@ export const rule = createPatternRule({
 						// predefined assertion
 						return;
 					}
+				}
+
+				if (
+					nextToAssertion(aNode, invertMatchingDirection(direction)) ||
+					(wordNegated && nextToAssertion(aNode, direction))
+				) {
+					return;
 				}
 
 				const before = getFirstCharAfter(

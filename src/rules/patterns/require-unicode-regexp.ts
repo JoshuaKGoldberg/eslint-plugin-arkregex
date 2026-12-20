@@ -5,6 +5,7 @@ import { RegExpParser, visitRegExpAST } from "@eslint-community/regexpp";
 import {
 	getFirstCharAfter,
 	hasSomeDescendant,
+	isPotentiallyZeroLength,
 	toCache,
 	toUnicodeSet,
 } from "regexp-ast-analysis";
@@ -306,6 +307,16 @@ function isSemanticallyCompatible(
  * added.
  */
 function isCompatible(patternContext: PatternContext): boolean {
+	// With u, empty matches aren't found in the middle of surrogate pairs, as in /a*/g
+	if (
+		isPotentiallyZeroLength(
+			patternContext.patternAst.alternatives,
+			patternContext.flags,
+		)
+	) {
+		return false;
+	}
+
 	const uPattern = isSyntacticallyCompatible(patternContext.patternAst);
 	if (!uPattern) {
 		return false;
