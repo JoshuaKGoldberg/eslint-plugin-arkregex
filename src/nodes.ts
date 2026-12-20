@@ -54,3 +54,31 @@ export function isGlobal(
 		!ASTUtils.findVariable(sourceCode.getScope(node), name)?.defs.length
 	);
 }
+
+/**
+ * Finds the value an object pattern's property is destructured from,
+ * as in `const { a } = value`, `({ a } = value)` or `function f({ a } = value) {}`.
+ */
+export function getDestructuredValue(
+	property: TSESTree.Property,
+): TSESTree.Node | undefined {
+	const pattern = property.parent;
+
+	if (pattern.type !== AST_NODE_TYPES.ObjectPattern) {
+		return undefined;
+	}
+
+	const { parent } = pattern;
+
+	switch (parent.type) {
+		case AST_NODE_TYPES.AssignmentExpression:
+		case AST_NODE_TYPES.AssignmentPattern:
+			return parent.left === pattern ? parent.right : undefined;
+
+		case AST_NODE_TYPES.VariableDeclarator:
+			return parent.init ?? undefined;
+
+		default:
+			return undefined;
+	}
+}

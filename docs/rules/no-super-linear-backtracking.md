@@ -10,7 +10,7 @@ Reports quantifiers that backtrack so much that they can take polynomial or expo
 If others can choose the string, they can use that to make your program hang, which is called _ReDoS_.
 
 The rule suggests an equivalent pattern if it can find one.
-Check that suggestion if your pattern has lazy quantifiers, because it could match less than before.
+It doesn't for patterns with lazy quantifiers or groups such as `(?i:a)`, because the suggestion could match something else.
 
 Patterns such as `\s+$` are slow for another reason, which [`no-super-linear-move`](./no-super-linear-move.md) reports.
 

@@ -99,23 +99,7 @@ regex("(?:|(?:))")
 import { regex } from "arkregex";
 regex("(?:|()()())*")
 `,
-			errors: [
-				{
-					column: 8,
-					endColumn: 20,
-					line: 3,
-					messageId: "empty",
-					suggestions: [
-						{
-							messageId: "remove",
-							output: `
-import { regex } from "arkregex";
-regex("(?:|()()())")
-`,
-						},
-					],
-				},
-			],
+			errors: [{ column: 8, endColumn: 20, line: 3, messageId: "empty" }],
 		},
 		{
 			code: `

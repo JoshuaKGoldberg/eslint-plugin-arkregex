@@ -3,6 +3,7 @@ import type { PatternContext } from "../../analysis/context.ts";
 
 import { matchesNothing } from "../../analysis/characterSets.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
+import { getLocalFlags } from "../../analysis/modifiers.ts";
 import { createPatternRule } from "../../utils.ts";
 
 export const rule = createPatternRule({
@@ -12,7 +13,7 @@ export const rule = createPatternRule({
 
 			return {
 				onCharacterClassEnter(ccNode) {
-					if (matchesNothing(ccNode, flags)) {
+					if (matchesNothing(ccNode, getLocalFlags(ccNode, flags))) {
 						context.report({
 							loc: getPatternLocation(ccNode),
 							messageId: ccNode.elements.length ? "cannotMatchAny" : "empty",
@@ -21,7 +22,7 @@ export const rule = createPatternRule({
 					}
 				},
 				onExpressionCharacterClassEnter(ccNode) {
-					if (matchesNothing(ccNode, flags)) {
+					if (matchesNothing(ccNode, getLocalFlags(ccNode, flags))) {
 						context.report({
 							loc: getPatternLocation(ccNode),
 							messageId: "cannotMatchAny",

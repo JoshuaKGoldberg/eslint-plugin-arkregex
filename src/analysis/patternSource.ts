@@ -1,6 +1,9 @@
+import type { AST as RegExpAST } from "@eslint-community/regexpp";
 import type { TSESLint } from "@typescript-eslint/utils";
 import type { AST, Rule, SourceCode } from "eslint";
 import type { Expression, Literal } from "estree";
+
+import { hasSomeDescendant } from "regexp-ast-analysis";
 
 import type { RegexCall } from "../arkregex/calls.ts";
 
@@ -313,8 +316,10 @@ export class PatternSource {
 			!ast && "invalid",
 			ast && getUnsupportedSyntax(ast, this.#flags),
 			convertPattern(pattern, this.#flags) !== pattern && "escapes",
-			// arkregex's error messages end with one, so it thinks the pattern is an error
-			pattern.endsWith("\u200b") && "zero-width space",
+			// arkregex's error messages end with one, so it thinks the pattern is an error,
+			// and it rejects one in a character class
+			(pattern.endsWith("\u200b") || (ast && hasZeroWidthSpaceInClass(ast))) &&
+				"zero-width space",
 		].filter(Boolean);
 	}
 
@@ -352,4 +357,14 @@ function flattenPlus(
 
 function getRange(node: Expression) {
 	return node.range as AST.Range;
+}
+
+function hasZeroWidthSpaceInClass(pattern: RegExpAST.Pattern) {
+	return hasSomeDescendant(
+		pattern,
+		(node) =>
+			node.type === "CharacterClass" &&
+			!node.negate &&
+			node.raw.includes("\u200b"),
+	);
 }

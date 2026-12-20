@@ -1,4 +1,4 @@
-import type { Character, PatternVisitor } from "../../analysis/ast.ts";
+import type { Character, Element, PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
 import { definePatternVisitor } from "../../analysis/context.ts";
@@ -12,12 +12,21 @@ export const rule = createPatternRule({
 			node,
 			patternSource,
 		}: PatternContext): PatternVisitor {
+			/** Whether an element is a space, written as one rather than an escape such as \x20. */
+			function isWrittenSpace(element: Element) {
+				return (
+					element.raw === " " &&
+					// The source isn't known for templates with expressions, or String.raw
+					[" ", undefined].includes(patternSource.getSourceText(element))
+				);
+			}
+
 			return {
 				onAlternativeEnter({ elements }) {
 					for (let start = 0; start < elements.length; start++) {
 						let end = start;
 
-						while (end < elements.length && elements[end].raw === " ") {
+						while (end < elements.length && isWrittenSpace(elements[end])) {
 							end++;
 						}
 
@@ -31,8 +40,11 @@ export const rule = createPatternRule({
 						const last = spaces[count - 1];
 						const range = { ...last, end: last.end, start: spaces[0].start };
 
-						// Escapes such as \x20 are easy to count
-						if (patternSource.getSourceText(range) !== " ".repeat(count)) {
+						// Spaces in different strings, as in "a " + " b", aren't next to each other
+						if (
+							patternSource.getSourceText(range) === undefined &&
+							spaces.some((space) => patternSource.getSourceText(space))
+						) {
 							start = end;
 							continue;
 						}

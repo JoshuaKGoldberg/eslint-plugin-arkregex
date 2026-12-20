@@ -33,7 +33,7 @@ export const rule = createPatternRule({
 						character.value > 0x1f ||
 						(escape && [`\\${escape}`, escape].includes(written)) ||
 						// [\b] is a backspace in a character class
-						(character.value === 0x08 && written === "\\\\b")
+						(character.value === 0x08 && character.raw === "\\b")
 					) {
 						return;
 					}

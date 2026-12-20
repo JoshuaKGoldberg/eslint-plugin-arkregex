@@ -1,6 +1,7 @@
 import { ASTUtils, TSESTree } from "@typescript-eslint/utils";
 
 import { isRegexFunction } from "../arkregex/calls.ts";
+import { getDestructuredValue } from "../nodes.ts";
 import { createRule } from "../utils.ts";
 
 export const rule = createRule<[], "as">({
@@ -24,17 +25,11 @@ export const rule = createRule<[], "as">({
 					context.report({ messageId: "as", node });
 				}
 			},
-			// const { as } = regex
-			"VariableDeclarator > ObjectPattern > Property"(
-				node: TSESTree.Property & {
-					parent: TSESTree.ObjectPattern & {
-						parent: TSESTree.VariableDeclarator;
-					};
-				},
-			) {
-				const { init } = node.parent.parent;
+			// const { as } = regex, and other destructuring
+			"ObjectPattern > Property"(node: TSESTree.Property) {
+				const value = getDestructuredValue(node);
 
-				if (init && isAs(node, init)) {
+				if (value && isAs(node, value)) {
 					context.report({ messageId: "as", node: node.key });
 				}
 			},

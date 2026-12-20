@@ -1,11 +1,14 @@
 import { ruleTester } from "../ruleTester.ts";
 import { rule as matchAny } from "./match-any.ts";
+import { rule as noControlCharacter } from "./no-control-character.ts";
 import { rule as noDupeCharactersCharacterClass } from "./no-dupe-characters-character-class.ts";
 import { rule as noDupeDisjunctions } from "./no-dupe-disjunctions.ts";
 import { rule as noEmptyCharacterClass } from "./no-empty-character-class.ts";
 import { rule as noInvisibleCharacter } from "./no-invisible-character.ts";
 import { rule as noPotentiallyUselessBackreference } from "./no-potentially-useless-backreference.ts";
+import { rule as noRegexSpaces } from "./no-regex-spaces.ts";
 import { rule as noSuperLinearBacktracking } from "./no-super-linear-backtracking.ts";
+import { rule as noSuperLinearMove } from "./no-super-linear-move.ts";
 import { rule as noTriviallyNestedAssertion } from "./no-trivially-nested-assertion.ts";
 import { rule as noTriviallyNestedQuantifier } from "./no-trivially-nested-quantifier.ts";
 import { rule as noUselessAssertions } from "./no-useless-assertions.ts";
@@ -464,4 +467,142 @@ ruleTester.run("backreferences to uncased groups", noUselessFlag, {
 		},
 	],
 	valid: [call(String.raw`"(a\\2)(\\d\\1)", "i"`)],
+});
+
+// Third review round
+
+ruleTester.run("captures of removed quantifiers", noUselessQuantifier, {
+	invalid: [
+		{
+			code: call(`"x(){0}"`),
+			errors: [{ messageId: "empty", suggestions: [] }],
+		},
+		{
+			code: call(`"x()?"`),
+			errors: [{ messageId: "empty", suggestions: [] }],
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("zero-width spaces in classes", preferCharacterClass, {
+	invalid: [
+		{
+			code: call('"(?:a|b|c|\\u200b)x"'),
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("classes in modifiers", noEmptyCharacterClass, {
+	invalid: [
+		{
+			code: call(String.raw`"x(?-i:[a&&A])", "iv"`),
+			errors: [{ messageId: "cannotMatchAny" }],
+		},
+	],
+	valid: [
+		call(String.raw`"x(?i:[a&&A])", "v"`),
+		call(String.raw`"x(?i:[\\p{Lu}&&[a-z]])", "v"`),
+	],
+});
+
+ruleTester.run(
+	"backslashes before invisible characters",
+	noInvisibleCharacter,
+	{
+		invalid: [
+			{
+				code: call('"a\\\u00a0b"'),
+				errors: [{ messageId: "unexpected" }],
+				output: call('"a\\xa0b"'),
+			},
+			{
+				code: call('"a\\\\\u00a0b"'),
+				errors: [{ messageId: "unexpected" }],
+				output: call('"a\\\\\\xa0b"'),
+			},
+		],
+		valid: [call('"a\\\nb"'), call('"a\\\r\nb"'), call('"a\\\u2028b"')],
+	},
+);
+
+ruleTester.run(
+	"modifiers in backtracking analysis",
+	noSuperLinearBacktracking,
+	{
+		invalid: [
+			...[
+				`"(?i:(a*)*b)"`,
+				`"(?i:(a*)*b\\\\1)"`,
+				`"(?i:x)(?=(a*)*b)"`,
+				`"(?i:[\\\\[x])(a*)*b", "v"`,
+				`"(?i:\\\\p{Lu})(a*)*b", "v"`,
+				`"(?i:x)[\\\\q{ab}](a*)*b", "v"`,
+			].map((args) => ({
+				code: call(args),
+				errors: [{ messageId: "self" as const }],
+			})),
+		],
+		valid: [],
+	},
+);
+
+ruleTester.run("modifiers in move analysis", noSuperLinearMove, {
+	invalid: [
+		...[
+			[`"(?i:\\\\p{Lu})|a*b", "v"`, "/a+/"],
+			[`"(?i:x)|[\\\\q{ab}]|a*b", "v"`, "/a+/"],
+		].map(([args, attack]) => ({
+			code: call(args),
+			errors: [{ data: { attack }, messageId: "unexpected" as const }],
+		})),
+	],
+	valid: [],
+});
+
+// Only ^ is multiline there, so $ can't match early before a line break
+ruleTester.run("anchors in move analysis", noSuperLinearMove, {
+	invalid: [
+		{
+			code: call(`"(?m:^)\\\\s*$"`),
+			errors: [
+				{
+					data: { attack: "/[\\n\\r\\u2028\\u2029]+/" },
+					messageId: "unexpected",
+				},
+			],
+		},
+		{
+			code: call(`"(?s:.*)x*y"`),
+			errors: [
+				{ data: { attack: "/[^]+/" }, messageId: "unexpected" },
+				{ data: { attack: "/x+/" }, messageId: "unexpected" },
+			],
+		},
+	],
+	valid: [call(`"^\\\\s*$", "m"`)],
+});
+
+ruleTester.run("spaces without known source", noRegexSpaces, {
+	invalid: [
+		{
+			code: call("String.raw`a  b`"),
+			errors: [{ messageId: "spaces" }],
+			output: null,
+		},
+		{
+			code: call(`'a  \\x20b'`),
+			errors: [{ messageId: "spaces" }],
+			output: call(`'a {2}\\x20b'`),
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("backspaces without known source", noControlCharacter, {
+	invalid: [],
+	valid: [call("String.raw`[\\b]`")],
 });

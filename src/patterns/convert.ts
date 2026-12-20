@@ -59,21 +59,34 @@ export function toStringLiteral(value: string) {
 
 /** Writes a string as the source code between the quotes of a string literal. */
 export function toStringContents(value: string, quote: string) {
-	return (
-		value
-			.replaceAll(/["'\\]/g, (character) =>
-				character === quote || character === "\\"
-					? `\\${character}`
-					: character,
-			)
-			// Anything that would be invisible, invalid, or combined with the character before it,
-			// other than the variation selector that makes an emoji such as ❤️ colored
-			.replaceAll(
-				/(?!(?<=\p{Extended_Pictographic})\p{Variation_Selector})(?:[\p{C}\p{DI}\p{Zl}\p{Zp}\u2800]|(?! )\p{Zs}|(?<![\p{L}\p{M}])\p{M})/gu,
-				(character) =>
-					stringEscapes.get(character) ?? toUnicodeEscape(character),
-			)
-	);
+	let result = "";
+	let previous = "";
+	let previousEscaped = false;
+
+	for (const character of value) {
+		// The variation selector that makes an emoji such as ❤️ colored stays as it is
+		const colorsEmoji: boolean =
+			/^\p{Variation_Selector}$/u.test(character) &&
+			/^\p{Extended_Pictographic}$/u.test(previous) &&
+			!previousEscaped;
+		const escaped: boolean =
+			!colorsEmoji &&
+			// Anything that would be invisible or invalid
+			(/^(?:[\p{C}\p{DI}\p{Zl}\p{Zp}\u2800]|(?! )\p{Zs})$/u.test(character) ||
+				// marks that would combine with something other than a letter, such as an escape
+				(/^\p{M}$/u.test(character) &&
+					(previousEscaped || !/^[\p{L}\p{M}]$/u.test(previous))));
+
+		result += escaped
+			? (stringEscapes.get(character) ?? toUnicodeEscape(character))
+			: character === quote || character === "\\"
+				? `\\${character}`
+				: character;
+		previous = character;
+		previousEscaped = escaped;
+	}
+
+	return result;
 }
 
 /** Finds escaped characters outside of classes, as arkregex accepts all escapes inside them. */

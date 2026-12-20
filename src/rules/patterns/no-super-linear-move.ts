@@ -264,10 +264,6 @@ export const rule = createPatternRule({
 
 			const modifierFree = getModifierFreePattern(patternContext, true);
 
-			if (!modifierFree) {
-				return {};
-			}
-
 			for (const report of dedupeReports([
 				...getSimpleReports(modifierFree, assumeRejectingSuffix),
 				...getScslreReports(modifierFree, assumeRejectingSuffix),

@@ -1,13 +1,13 @@
 import type { AST } from "@eslint-community/regexpp";
-import type { JS } from "refa";
+import type { CharSet, JS } from "refa";
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
-import { hasSomeDescendant, toUnicodeSet } from "regexp-ast-analysis";
+import { Chars, hasSomeDescendant, toUnicodeSet } from "regexp-ast-analysis";
 
 import type { PatternContext } from "./context.ts";
 
 import { parsePattern } from "../patterns/parse.ts";
-import { getJSRegexppAst, toCharSetSource } from "./refa.ts";
+import { getJSRegexppAst } from "./refa.ts";
 
 export interface ModifierFreePattern {
 	ast: JS.RegexppAst;
@@ -28,16 +28,21 @@ class Unsupported extends Error {}
  * Writes a pattern with groups such as (?i:a) as an equivalent one without them,
  * for analysis libraries that only know the pattern's flags, such as refa and scslre.
  * For example, (?i:a)b becomes [Aa]b without the i flag.
- * @returns undefined if the pattern can't be written that way.
+ * Patterns that can't be written that way, as with backreferences under (?i:),
+ * are returned as they are, so the analysis uses only the pattern's flags.
  */
 export function getModifierFreePattern(
 	context: PatternContext,
 	ignoreSticky = false,
-): ModifierFreePattern | undefined {
+): ModifierFreePattern {
 	const ast = getJSRegexppAst(context, ignoreSticky);
+	const unchanged = {
+		ast,
+		getOriginal: (quantifier: AST.Quantifier) => quantifier,
+	};
 
 	if (!context.hasModifiers()) {
-		return { ast, getOriginal: (quantifier) => quantifier };
+		return unchanged;
 	}
 
 	const { flags, patternAst } = context;
@@ -83,7 +88,21 @@ export function getModifierFreePattern(
 			throw new Unsupported();
 		}
 
-		output += toCharSetSource(set.chars, newFlags);
+		writeSet(set.chars);
+	}
+
+	/** Writes a class with escapes, which are valid in any mode, even v. */
+	function writeSet(chars: CharSet) {
+		const escape = (char: number) =>
+			flags.unicode || flags.unicodeSets
+				? `\\u{${char.toString(16)}}`
+				: `\\u${char.toString(16).padStart(4, "0")}`;
+
+		output += `[${chars.ranges
+			.map(({ max, min }) =>
+				min === max ? escape(min) : `${escape(min)}-${escape(max)}`,
+			)
+			.join("")}]`;
 	}
 
 	function writeAlternatives(
@@ -117,6 +136,25 @@ export function getModifierFreePattern(
 					output += local.multiline
 						? `(?${before}![^\\n\\r\\u2028\\u2029])`
 						: `(?${before}![\\s\\S])`;
+				} else if (node.kind === "word" && rewriteIgnoreCase) {
+					// \b depends on the i flag with u or v, as in /\b/iu, where ſ is a word character
+					const word = () => {
+						writeSet(Chars.word({ ...flags, ignoreCase: local.ignoreCase }));
+					};
+
+					const around = (behind: string, ahead: string) => {
+						output += `(?<${behind}`;
+						word();
+						output += `)(?${ahead}`;
+						word();
+						output += ")";
+					};
+
+					output += "(?:";
+					around("=", node.negate ? "=" : "!");
+					output += "|";
+					around("!", node.negate ? "!" : "=");
+					output += ")";
 				} else {
 					output += node.raw;
 				}
@@ -182,7 +220,7 @@ export function getModifierFreePattern(
 		});
 	} catch (error) {
 		if (error instanceof Unsupported) {
-			return undefined;
+			return unchanged;
 		}
 
 		throw error;
@@ -194,7 +232,7 @@ export function getModifierFreePattern(
 	);
 
 	if (!pattern) {
-		return undefined;
+		return unchanged;
 	}
 
 	return {
@@ -225,4 +263,36 @@ export function getModifierFreePattern(
 			return original;
 		},
 	};
+}
+
+/** Finds the flags that apply to a node, including those of groups around it such as (?i:a). */
+export function getLocalFlags(
+	node: AST.Node,
+	flags: ReadonlyFlags,
+): ReadonlyFlags {
+	const groups: AST.Group[] = [];
+
+	for (let parent = node.parent; parent; parent = parent.parent) {
+		if (parent.type === "Group" && parent.modifiers) {
+			groups.unshift(parent);
+		}
+	}
+
+	if (!groups.length) {
+		return flags;
+	}
+
+	let local = { ...flags };
+
+	for (const { modifiers } of groups) {
+		for (const flag of ["dotAll", "ignoreCase", "multiline"] as const) {
+			if (modifiers?.add[flag]) {
+				local = { ...local, [flag]: true };
+			} else if (modifiers?.remove?.[flag]) {
+				local = { ...local, [flag]: false };
+			}
+		}
+	}
+
+	return local;
 }

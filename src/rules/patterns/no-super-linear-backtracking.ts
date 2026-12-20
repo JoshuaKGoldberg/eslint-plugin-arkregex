@@ -51,10 +51,6 @@ export const rule = createPatternRule({
 
 			const modifierFree = getModifierFreePattern(patternContext);
 
-			if (!modifierFree) {
-				return {};
-			}
-
 			const { ast, getOriginal } = modifierFree;
 			const result = analyse(ast, {
 				assumeRejectingSuffix:

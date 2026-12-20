@@ -66,14 +66,16 @@ describe(toStringLiteral, () => {
 describe(toStringContents, () => {
 	// Expected values use \\ for a backslash the function writes
 	it.each([
-		["a‍b", '"', "a\\u200db"],
-		["\u{1f468}‍\u{1f469}", '"', "\u{1f468}\\u200d\u{1f469}"],
-		["❤️", '"', "❤️"],
-		["a️", '"', "a\\ufe0f"],
-		["❤️️", '"', "❤️\\ufe0f"],
-		["a⠀", '"', "a\\u2800"],
-		["禰\u{e0100}", '"', "禰\\u{e0100}"],
-		["é", '"', "é"],
+		["a\u200db", '"', "a\\u200db"],
+		["\u{1f468}\u200d\u{1f469}", '"', "\u{1f468}\\u200d\u{1f469}"],
+		["\u2764\ufe0f", '"', "\u2764\ufe0f"],
+		["a\ufe0f", '"', "a\\ufe0f"],
+		["\u2764\ufe0f\ufe0f", '"', "\u2764\ufe0f\\ufe0f"],
+		["a\u2800", '"', "a\\u2800"],
+		["\u79b0\u{e0100}", '"', "\u79b0\\u{e0100}"],
+		["e\u0301", '"', "e\u0301"],
+		["\u0301\u0301", '"', "\\u0301\\u0301"],
+		["1\ufe0f\u20e3", '"', "1\\ufe0f\\u20e3"],
 		[`'"`, "'", `\\'"`],
 		[`'"`, '"', `'\\"`],
 	])("%j in %s", (value, quote, expected) => {

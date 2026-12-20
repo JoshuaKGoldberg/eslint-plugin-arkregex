@@ -10,6 +10,7 @@ ruleTester.run("no-legacy-features", rule, {
 			`import { regex } from "arkregex"; regex.as<"a">("a").compile("b");`,
 			`import { regex } from "arkregex"; regex("a")["compile"]("b");`,
 			'import { regex } from "arkregex"; regex("a")[`compile`]("b");',
+			`import { regex } from "arkregex"; const { compile } = regex("a");`,
 		].map((code) => ({ code, errors: [{ messageId: "compile" as const }] })),
 		...[
 			`RegExp.$1;`,
@@ -20,6 +21,9 @@ ruleTester.run("no-legacy-features", rule, {
 			"RegExp[`$1`];",
 			`const key = "$1"; RegExp[key];`,
 			`const { $1 } = RegExp;`,
+			`let $1; ({ $1 } = RegExp);`,
+			`const { $1 } = RegExp!;`,
+			`function f({ $1 } = RegExp) {}`,
 			`RegExp.$_;`,
 			`RegExp["$'"];`,
 			"RegExp['$`'];",

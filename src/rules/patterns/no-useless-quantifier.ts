@@ -73,7 +73,11 @@ export const rule = createPatternRule({
 							loc: getPatternLocation(qNode),
 							messageId: "empty",
 							node,
-							suggest: [suggestRemoveQuant(qNode)],
+							// (){0} and () differ in whether the group is undefined, and in its type
+							suggest:
+								qNode.min === 0 && hasCapturingGroup(qNode.element)
+									? []
+									: [suggestRemoveQuant(qNode)],
 						});
 						return;
 					}

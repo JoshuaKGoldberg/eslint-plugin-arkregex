@@ -14,6 +14,11 @@ ruleTester.run("no-as", rule, {
 		`import { regex } from "arkregex"; const f = regex.as; f("a");`,
 		`import { regex } from "arkregex"; regex.as.call(null, "a");`,
 		`import { regex } from "arkregex"; const { as } = regex;`,
+		`import { regex } from "arkregex"; regex!.as("a");`,
+		`import { regex } from "arkregex"; (regex as typeof regex).as("a");`,
+		`import { regex } from "arkregex"; const { as } = regex!;`,
+		`import { regex } from "arkregex"; let as; ({ as } = regex);`,
+		`import { regex } from "arkregex"; function f({ as } = regex) {}`,
 	].map((code) => ({ code, errors: [{ messageId: "as" as const }] })),
 	valid: [
 		`import { regex } from "arkregex"; regex("a");`,

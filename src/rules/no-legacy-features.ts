@@ -4,9 +4,9 @@ import {
 	TSESTree,
 } from "@typescript-eslint/utils";
 
-import { resolveRegexCall } from "../arkregex/calls.ts";
+import { resolveRegexCall, unwrapTypes } from "../arkregex/calls.ts";
 import { isRegexType } from "../arkregex/types.ts";
-import { isGlobal } from "../nodes.ts";
+import { getDestructuredValue, isGlobal } from "../nodes.ts";
 import { createRule } from "../utils.ts";
 
 const staticProperties = new Set([
@@ -67,21 +67,25 @@ export const rule = createRule<[], "compile" | "static">({
 					return;
 				}
 
-				checkStatic(node, node.object);
+				checkStatic(node, unwrapTypes(node.object));
 			},
-			// const { $1 } = RegExp
-			"VariableDeclarator > ObjectPattern > Property"(
-				node: TSESTree.Property & {
-					parent: TSESTree.ObjectPattern & {
-						parent: TSESTree.VariableDeclarator;
-					};
-				},
-			) {
-				const { init } = node.parent.parent;
+			// const { $1 } = RegExp, and other destructuring
+			"ObjectPattern > Property"(node: TSESTree.Property) {
+				const value = getDestructuredValue(node);
 
-				if (init) {
-					checkStatic(node, init);
+				if (!value) {
+					return;
 				}
+
+				if (
+					getName(node) === "compile" &&
+					isRegex(value as TSESTree.Expression)
+				) {
+					context.report({ messageId: "compile", node: node.key });
+					return;
+				}
+
+				checkStatic(node, unwrapTypes(value));
 			},
 		};
 	},

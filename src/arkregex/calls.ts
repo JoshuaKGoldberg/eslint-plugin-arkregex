@@ -127,9 +127,12 @@ export function resolveRegexCall(
 
 /** Whether a node refers to arkregex's `regex` function. */
 export function isRegexFunction(
-	node: TSESTree.Node,
+	wrapped: TSESTree.Node,
 	sourceCode: TSESLint.SourceCode,
 ) {
+	// as in regex!.as or (regex as typeof regex).as
+	const node = unwrapTypes(wrapped);
+
 	if (node.type === AST_NODE_TYPES.Identifier) {
 		const specifier = getArkregexImport(node, sourceCode);
 
@@ -147,7 +150,8 @@ export function isRegexFunction(
 	);
 }
 
-function unwrapTypes(node: TSESTree.Node): TSESTree.Node {
+/** Finds the expression inside TypeScript wrappers such as `value!` and `value as T`. */
+export function unwrapTypes(node: TSESTree.Node): TSESTree.Node {
 	switch (node.type) {
 		case AST_NODE_TYPES.TSAsExpression:
 		case AST_NODE_TYPES.TSNonNullExpression:
