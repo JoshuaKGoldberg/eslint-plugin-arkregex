@@ -1,3 +1,7 @@
+import type { TSESTree } from "@typescript-eslint/utils";
+import type { Rule } from "eslint";
+
+import { dereferenceOwnedVariable } from "../analysis/nodes.ts";
 import { getRegexCall } from "../arkregex/calls.ts";
 import { getBackspaceEscapes } from "../patterns/strings.ts";
 import { createRule } from "../utils.ts";
@@ -16,7 +20,16 @@ export const rule = createRule<[], "escapeBoundary" | "unescaped">({
 					return;
 				}
 
-				const { fixable, ranges } = getBackspaceEscapes(pattern, sourceCode);
+				// as in const source = "\\ba"; regex(source)
+				const { fixable, ranges } = getBackspaceEscapes(
+					pattern,
+					sourceCode,
+					(identifier) =>
+						dereferenceOwnedVariable(
+							context as unknown as Rule.RuleContext,
+							identifier,
+						) as unknown as TSESTree.Node,
+				);
 
 				if (ranges.length) {
 					context.report({

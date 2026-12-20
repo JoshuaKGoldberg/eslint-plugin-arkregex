@@ -5,6 +5,21 @@ const importRegex = `import { regex } from "arkregex"; `;
 
 ruleTester.run("no-unescaped-boundaries", rule, {
 	invalid: [
+		// Owned variables
+		{
+			code: `${importRegex}const source = "\\ba"; regex(source);`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: `${importRegex}const source = "\\\\ba"; regex(source);`,
+						},
+					],
+				},
+			],
+		},
 		// Type arguments would need the same change
 		{
 			code: `${importRegex}regex<"\\ba">("\\ba");`,
@@ -81,6 +96,8 @@ regex("\\\\bfoo\\\\b");
 		})),
 	],
 	valid: [
+		// Variables used elsewhere aren't only patterns
+		`${importRegex}const text = "\\ba"; regex(text); console.log(text);`,
 		`regex("\\b");`,
 		...[
 			`regex();`,

@@ -33,7 +33,7 @@ regex("foo", "gimy")
 			errors: [{ column: 15, endColumn: 19, line: 3, messageId: "require" }],
 			output: `
 import { regex } from "arkregex";
-regex("foo", "gimyu")
+regex("foo", "gimuy")
 `,
 		},
 		{
@@ -66,7 +66,7 @@ regex('foo', 'gimy')
 			errors: [{ column: 15, endColumn: 19, line: 3, messageId: "require" }],
 			output: `
 import { regex } from "arkregex";
-regex('foo', 'gimyu')
+regex('foo', 'gimuy')
 `,
 		},
 		{
@@ -80,6 +80,15 @@ import { regex } from "arkregex";
 const flags = 'giu'; regex('foo', flags)
 `,
 		},
+		// regex.as() types need flags in order
+		...[
+			["y", "uy"],
+			["gimy", "gimuy"],
+		].map(([before, after]) => ({
+			code: `import { regex } from "arkregex"; regex.as("foo", "${before}");`,
+			errors: [{ messageId: "require" as const }],
+			output: `import { regex } from "arkregex"; regex.as("foo", "${after}");`,
+		})),
 		{
 			code: '\nimport { regex } from "arkregex";\nregex("\u2764\ufe0f")\n',
 			errors: [{ column: 1, endColumn: 12, line: 3, messageId: "require" }],

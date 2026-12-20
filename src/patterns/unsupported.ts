@@ -1,6 +1,7 @@
 import type { AST } from "@eslint-community/regexpp";
 
 import { visitRegExpAST } from "@eslint-community/regexpp";
+import { hasSomeDescendant } from "regexp-ast-analysis";
 
 /**
  * Finds why arkregex's `regex()` types may reject a valid pattern, if they would.
@@ -44,6 +45,10 @@ export function getUnsupportedSyntax(pattern: AST.Pattern, flags: string) {
 			}
 		},
 	});
+
+	if (!unsupported && hasZeroWidthSpaceInClass(pattern, flags)) {
+		unsupported = "zero-width spaces in classes";
+	}
 
 	return unsupported;
 }
@@ -207,4 +212,48 @@ function occupiesPattern(node: AST.Element): boolean {
 		default:
 			return true;
 	}
+}
+
+/** Finds whether arkregex rejects a zero-width space in a class, as in [\u200b]. */
+function getAncestors(node: AST.Node) {
+	const ancestors: AST.Node[] = [];
+
+	for (let parent = node.parent; parent; parent = parent.parent) {
+		ancestors.push(parent);
+	}
+
+	return ancestors;
+}
+
+function hasZeroWidthSpaceInClass(pattern: AST.Pattern, flags: string) {
+	return hasSomeDescendant(pattern, (node) => {
+		// as in [\u200b] or [\\\u200b], but not [\\u200b]
+		if (node.type !== "Character" || !/^\\?\u200b$/.test(node.raw)) {
+			return false;
+		}
+
+		let outer: AST.CharacterClass | AST.ExpressionCharacterClass | undefined;
+
+		for (const parent of getAncestors(node)) {
+			switch (parent.type) {
+				case "CharacterClass":
+				case "ExpressionCharacterClass":
+					outer = parent;
+					break;
+				// arkregex doesn't check what's in \q{}
+				case "ClassStringDisjunction":
+					return false;
+			}
+		}
+
+		if (!outer?.negate || flags.includes("v")) {
+			return !!outer;
+		}
+
+		// arkregex only reads a negated class without v if it has ranges, or escapes with u
+		const body = outer.raw.slice(2, -1);
+
+		// arkregex accepts \] there, as in [^\u200b\]] with u
+		return body.includes("-") || (flags.includes("u") && /\\(?!\])/.test(body));
+	});
 }

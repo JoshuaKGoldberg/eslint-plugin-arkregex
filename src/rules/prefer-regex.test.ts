@@ -38,6 +38,7 @@ function unsupported(code: string, syntax: string) {
 }
 
 const importRegex = `import { regex } from "arkregex";\n`;
+const zeroWidthSpace = "\u200b";
 
 ruleTester.run("prefer-regex", rule, {
 	invalid: [
@@ -211,6 +212,14 @@ value.match(regex("a+", "g"));
 		unsupported(`${importRegex}use(/a^b/);`, "^ in the middle of a pattern"),
 		unsupported(`${importRegex}use(/a$b/);`, "$ in the middle of a pattern"),
 		unsupported(`${importRegex}use(/[]/);`, "empty character classes"),
+		unsupported(
+			`${importRegex}use(new RegExp("[\\s${zeroWidthSpace}]+"));`,
+			"zero-width spaces in classes",
+		),
+		unsupported(
+			`${importRegex}use(/[${zeroWidthSpace}]/);`,
+			"zero-width spaces in classes",
+		),
 		unsupported(`${importRegex}use(/(?=a)*/);`, "quantified lookaheads"),
 		unsupported(`${importRegex}use(/\\1(a)/);`, "references to later groups"),
 		unsupported(

@@ -1,6 +1,8 @@
 import { rule } from "./no-untyped-as.ts";
 import { ruleTester } from "./ruleTester.ts";
 
+const zeroWidthSpace = "\u200b";
+
 function invalid(code: string, output?: string) {
 	return {
 		code: `import { regex, type Regex } from "arkregex"; ${code}`,
@@ -104,6 +106,8 @@ regex("a");
 		invalid(`regex.as("\\\\h");`),
 	],
 	valid: [
+		// regex() would reject these
+		`import { regex } from "arkregex"; regex.as("[${zeroWidthSpace}-\u200d]", "g");`,
 		`import { regex } from "./regex"; regex.as("a");`,
 		`regex.as("a");`,
 		...[

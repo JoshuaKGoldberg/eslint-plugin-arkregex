@@ -58,6 +58,8 @@ export function getStaticString(
 export function getBackspaceEscapes(
 	node: TSESTree.Node,
 	sourceCode: TSESLint.SourceCode,
+	/** Finds what a variable is, if it should be checked. */
+	dereference?: (node: TSESTree.Identifier) => TSESTree.Node,
 ) {
 	const ranges: TSESTree.Range[] = [];
 	let fixable = true;
@@ -70,6 +72,16 @@ export function getBackspaceEscapes(
 				visit(node.left);
 				visit(node.right);
 				break;
+
+			case AST_NODE_TYPES.Identifier: {
+				const value = dereference?.(node);
+
+				if (value && value !== node) {
+					visit(value);
+				}
+
+				break;
+			}
 
 			case AST_NODE_TYPES.Literal:
 				if (typeof node.value === "string") {

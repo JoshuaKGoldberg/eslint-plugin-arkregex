@@ -1,5 +1,7 @@
 import type { AST } from "@eslint-community/regexpp";
 import type { Position, SourceLocation } from "estree";
+import type { CharSet } from "refa";
+import type { ReadonlyFlags } from "regexp-ast-analysis";
 
 import { hasSomeDescendant, toUnicodeSet } from "regexp-ast-analysis";
 import { analyse } from "scslre";
@@ -9,7 +11,10 @@ import type { PatternContext } from "../../analysis/context.ts";
 
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { mention } from "../../analysis/mention.ts";
-import { getModifierFreePattern } from "../../analysis/modifiers.ts";
+import {
+	getLocalFlags,
+	getModifierFreePattern,
+} from "../../analysis/modifiers.ts";
 import { UsageOfPattern } from "../../analysis/usage.ts";
 import { createPatternRule } from "../../utils.ts";
 
@@ -52,7 +57,7 @@ export const rule = createPatternRule({
 
 			const modifierFree = getModifierFreePattern(patternContext);
 
-			const { ast, getOriginal } = modifierFree;
+			const { ast, getOriginal, isCopy } = modifierFree;
 			const result = analyse(ast, {
 				assumeRejectingSuffix:
 					reportUncertain && getUsageOfPattern() !== UsageOfPattern.whole,
@@ -101,27 +106,18 @@ export const rule = createPatternRule({
 
 				if (report.type === "Self") {
 					// Copies of groups, written for backreferences, can put a group's
-					// quantifier in a loop it isn't in
+					// quantifier in a loop it isn't in, which only matters if something
+					// else there can match a varying amount of the same characters
 					if (
-						(!isInside(
-							getOriginal(report.quant),
-							getOriginal(report.parentQuant),
-						) &&
-							!hasSomeDescendant(
-								getOriginal(report.parentQuant).element,
-								(descendant) =>
-									(descendant.type === "Character" ||
-										descendant.type === "CharacterClass" ||
-										descendant.type === "CharacterSet" ||
-										descendant.type === "ExpressionCharacterClass") &&
-									!toUnicodeSet(descendant, {
-										...patternContext.flags,
-										ignoreCase: true,
-									}).chars.isDisjointWith(report.character.set),
-								(descendant) =>
-									descendant.type !== "CharacterClass" &&
-									descendant.type !== "ExpressionCharacterClass" &&
-									descendant.type !== "Assertion",
+						(isCopy(report.quant) &&
+							!isInside(
+								getOriginal(report.quant),
+								getOriginal(report.parentQuant),
+							) &&
+							!canMatchOtherwise(
+								getOriginal(report.parentQuant),
+								report.character.set,
+								patternContext.flags,
 							)) ||
 						isRepeated(
 							report.type,
@@ -144,9 +140,10 @@ export const rule = createPatternRule({
 						suggest: canSuggest ? [{ fix, messageId: "replace" }] : [],
 					});
 				} else if (report.type === "Trade") {
-					// or trade with its own copy, though a backreference doesn't backtrack
+					// A backreference matches fixed text, so what's in a copy doesn't trade
 					if (
-						getOriginal(report.startQuant) === getOriginal(report.endQuant) ||
+						isCopy(report.startQuant) ||
+						isCopy(report.endQuant) ||
 						isRepeated(
 							report.type,
 							getOriginal(report.startQuant),
@@ -226,4 +223,71 @@ function isInside(node: AST.Node, ancestor: AST.Node) {
 	}
 
 	return false;
+}
+
+/**
+ * Finds whether a loop has characters that overlap a set outside of copies, which can
+ * match a varying amount of them, as in the . of (?:\1|.)* or the \w? of (?:\1\w?)*.
+ */
+function canMatchOtherwise(
+	loop: AST.Quantifier,
+	chars: CharSet,
+	flags: ReadonlyFlags,
+) {
+	return hasSomeDescendant(
+		loop.element,
+		(node) =>
+			(node.type === "Character" ||
+				node.type === "CharacterClass" ||
+				node.type === "CharacterSet" ||
+				node.type === "ExpressionCharacterClass") &&
+			overlaps(node, chars, flags) &&
+			isVariable(node, loop),
+		(node) =>
+			node.type !== "Assertion" &&
+			node.type !== "CharacterClass" &&
+			node.type !== "ExpressionCharacterClass",
+	);
+}
+
+/** Whether a node is in a quantifier or an alternative without backreferences. */
+function isVariable(node: AST.Node, loop: AST.Quantifier) {
+	for (
+		let parent = node.parent;
+		parent && parent !== loop;
+		parent = parent.parent
+	) {
+		if (
+			(parent.type === "Quantifier" && parent.min !== parent.max) ||
+			(parent.type === "Alternative" &&
+				parent.parent.alternatives.length > 1 &&
+				!hasSomeDescendant(parent, (child) => child.type === "Backreference"))
+		) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+function overlaps(
+	node:
+		| AST.Character
+		| AST.CharacterClass
+		| AST.CharacterSet
+		| AST.ExpressionCharacterClass,
+	chars: CharSet,
+	flags: ReadonlyFlags,
+) {
+	const set = toUnicodeSet(node, {
+		...getLocalFlags(node, flags),
+		ignoreCase: true,
+	});
+
+	return (
+		!set.chars.isDisjointWith(chars) ||
+		set.accept.wordSets.some(
+			(word) => word.length > 0 && !word[0].isDisjointWith(chars),
+		)
+	);
 }

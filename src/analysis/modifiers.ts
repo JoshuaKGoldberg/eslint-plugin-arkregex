@@ -19,6 +19,8 @@ export interface ModifierFreePattern {
 	ast: JS.RegexppAst;
 	/** Finds the quantifier in the original pattern that one in `ast` was written from. */
 	getOriginal: (quantifier: AST.Quantifier) => AST.Quantifier;
+	/** Whether a quantifier in `ast` is in a copy of a group, written for a backreference. */
+	isCopy: (quantifier: AST.Quantifier) => boolean;
 }
 
 interface LocalFlags {
@@ -42,6 +44,7 @@ export function getModifierFreePattern(
 	const unchanged = {
 		ast,
 		getOriginal: (quantifier: AST.Quantifier) => quantifier,
+		isCopy: () => false,
 	};
 
 	if (!context.hasModifiers()) {
@@ -69,11 +72,16 @@ export function getModifierFreePattern(
 	};
 	const rewriteCharacters = rewriteIgnoreCase || rewriteDotAll;
 	const quantifiers = new Map<string, AST.Quantifier>();
+	const copies = new Set<string>();
 	const copying = new Set<AST.CapturingGroup>();
-	const maxLength = Math.max(10_000, patternAst.raw.length * 20);
-	// How long copies are, so other large parts of the pattern don't stop them
+	// Copies are limited by how much of the pattern they copy, as nested ones can grow
+	// exponentially, as in (a)(\1\1)(\2\2)(\3\3), and by how long the output is, as
+	// classes such as \p{L} are written as long lists of ranges
+	const maxCopied = Math.max(1000, patternAst.raw.length * 10);
+	const maxLength = 1_000_000;
 	let copied = 0;
-	let copyBase = 0;
+	// How many negative lookarounds the output is in
+	let negated = 0;
 	let output = "";
 
 	function writeCharacters(
@@ -169,7 +177,9 @@ export function getModifierFreePattern(
 					output += "(?:)";
 				} else if (node.kind === "lookahead" || node.kind === "lookbehind") {
 					output += `(?${node.kind === "lookbehind" ? "<" : ""}${node.negate ? "!" : "="}`;
+					negated += node.negate ? 1 : 0;
 					writeAlternatives(node.alternatives, local);
+					negated -= node.negate ? 1 : 0;
 					output += ")";
 				} else if (
 					(node.kind === "start" || node.kind === "end") &&
@@ -206,13 +216,26 @@ export function getModifierFreePattern(
 				return;
 
 			case "Backreference": {
-				// Copies are only needed for i, and are limited, as nested ones can grow
-				// exponentially, as in (a)(\1\1)(\2\2)(\3\3)
-				if (
-					!rewriteIgnoreCase ||
-					(!local.ignoreCase && !copying.size) ||
-					copied + (copying.size ? output.length - copyBase : 0) > maxLength
-				) {
+				// Copies are only needed for i
+				if (!rewriteIgnoreCase || (!local.ignoreCase && !copying.size)) {
+					output += node.raw;
+					return;
+				}
+
+				// A copy matches more than the backreference, which would make a negative
+				// lookaround match less, so there it's written as matching nothing
+				if (negated % 2) {
+					output += "[]";
+					return;
+				}
+
+				const groups = [node.resolved].flat();
+				const size = groups.reduce(
+					(total, group) => total + group.raw.length,
+					0,
+				);
+
+				if (copied + size > maxCopied || output.length > maxLength) {
 					output += node.raw;
 					return;
 				}
@@ -220,22 +243,21 @@ export function getModifierFreePattern(
 				// Under i, it matches what its group captured in any case, which the
 				// analysis can't see once i is dropped, so it's written as a copy of the
 				// group with every case of what it matches
-				const groups = [node.resolved].flat();
 
-				// A backreference in its own group only matches the empty string
+				// A backreference in its own group only matches the empty string, and
+				// some others do, with whichever i flag their groups have
 				if (
 					(!Array.isArray(node.resolved) &&
-						isEmptyBackreference(node, flags)) ||
+						[false, true].every((ignoreCase) =>
+							isEmptyBackreference(node, { ...flags, ignoreCase }),
+						)) ||
 					groups.some((group) => copying.has(group) || isInside(node, group))
 				) {
 					output += "(?:)";
 					return;
 				}
 
-				if (!copying.size) {
-					copyBase = output.length;
-				}
-
+				copied += size;
 				output += "(?:";
 
 				groups.forEach((group, index) => {
@@ -261,10 +283,6 @@ export function getModifierFreePattern(
 					!Array.isArray(node.resolved) && isStrictBackreference(node)
 						? ")"
 						: "|)";
-
-				if (!copying.size) {
-					copied += output.length - copyBase;
-				}
 
 				return;
 			}
@@ -303,7 +321,13 @@ export function getModifierFreePattern(
 				const start = output.length;
 				write(node.element, local);
 				output += node.raw.slice(node.element.raw.length);
-				quantifiers.set(`${String(start)}-${String(output.length)}`, node);
+				const key = `${String(start)}-${String(output.length)}`;
+				quantifiers.set(key, node);
+
+				if (copying.size) {
+					copies.add(key);
+				}
+
 				return;
 			}
 
@@ -355,6 +379,8 @@ export function getModifierFreePattern(
 
 			return original;
 		},
+		isCopy: (quantifier) =>
+			copies.has(`${String(quantifier.start)}-${String(quantifier.end)}`),
 	};
 }
 

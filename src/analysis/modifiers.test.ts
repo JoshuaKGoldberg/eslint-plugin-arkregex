@@ -76,6 +76,13 @@ describe("backreferences under i", () => {
 		["^((a)(?-i:\\2))(?i:\\1)$", "", ["aaAA"]],
 		["^(s)(?i:\\1)$", "u", ["sS", "s\u017f"]],
 		["^\\p{L}(a)(?i:\\1)$", "u", ["xaA"]],
+		["^(?-i:([\\q{|a}--A]))\\1$", "vi", ["aa", "aA"]],
+		[
+			"^<(\\w+)>(?:(?!<\\/(?i:\\1)>)[^])*<\\/(?i:\\1)>$",
+			"",
+			["<div><b></b></DIV>"],
+		],
+		["^(\\p{L}+)-(?i:\\1)-(?i:\\1)$", "u", ["\u00e9-\u00c9-\u00e9"]],
 	])("%s with %j", (pattern, flags, strings) => {
 		const original = new RegExp(pattern, flags);
 		const rewritten = rewrite(pattern, flags);

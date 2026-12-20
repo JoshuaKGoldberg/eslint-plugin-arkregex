@@ -331,7 +331,10 @@ export const rule = createPatternRule({
 					context.report({
 						fix:
 							!hasModifiers() && isCompatible(patternContext)
-								? fixReplaceFlags(`${flagsString}u`)
+								? fixReplaceFlags(
+										// regex.as() types need flags in order, as in "uy"
+										flagsString.replace(/y?$/, "u$&"),
+									)
 								: null,
 						loc: getFlagsLocation(),
 						messageId: "require",

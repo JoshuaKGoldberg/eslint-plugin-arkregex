@@ -1,9 +1,6 @@
-import type { AST as RegExpAST } from "@eslint-community/regexpp";
 import type { TSESLint } from "@typescript-eslint/utils";
 import type { AST, Rule, SourceCode } from "eslint";
 import type { Expression, Literal } from "estree";
-
-import { hasSomeDescendant } from "regexp-ast-analysis";
 
 import type { RegexCall } from "../arkregex/calls.ts";
 
@@ -455,10 +452,6 @@ export class PatternSource {
 			convertPattern(pattern, this.#flags) !== pattern && "escapes",
 			// arkregex's error messages end with one, so it thinks such a pattern is an error
 			pattern.endsWith("\u200b") && "trailing zero-width space",
-			// and it rejects one in a character class
-			ast &&
-				hasZeroWidthSpaceInClass(ast, this.#flags) &&
-				"zero-width space in a class",
 		].filter(Boolean);
 	}
 
@@ -508,44 +501,6 @@ function flattenPlus(
 
 function getRange(node: Expression) {
 	return node.range as AST.Range;
-}
-
-function hasZeroWidthSpaceInClass(pattern: RegExpAST.Pattern, flags: string) {
-	return hasSomeDescendant(pattern, (node) => {
-		// as in [\u200b] or [\\\u200b], but not [\\u200b]
-		if (node.type !== "Character" || !/^\\?\u200b$/.test(node.raw)) {
-			return false;
-		}
-
-		let outer:
-			RegExpAST.CharacterClass | RegExpAST.ExpressionCharacterClass | undefined;
-
-		for (
-			let parent: null | RegExpAST.Node = node.parent;
-			parent;
-			parent = parent.parent
-		) {
-			switch (parent.type) {
-				case "CharacterClass":
-				case "ExpressionCharacterClass":
-					outer = parent;
-					break;
-				// arkregex doesn't check what's in \q{}
-				case "ClassStringDisjunction":
-					return false;
-			}
-		}
-
-		if (!outer?.negate || flags.includes("v")) {
-			return !!outer;
-		}
-
-		// arkregex only reads a negated class without v if it has ranges, or escapes with u
-		const body = outer.raw.slice(2, -1);
-
-		// arkregex accepts \] there, as in [^\u200b\]] with u
-		return body.includes("-") || (flags.includes("u") && /\\(?!\])/.test(body));
-	});
 }
 
 /**

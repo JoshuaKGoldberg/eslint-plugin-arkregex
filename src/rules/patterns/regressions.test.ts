@@ -996,6 +996,26 @@ ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 				{ messageId: "self" },
 			],
 		},
+		{
+			code: call('"^(.+)(?:,(?i:\\\\1))*$"'),
+			errors: [{ messageId: "trade" }],
+		},
+		{
+			code: call('"^(\\\\w+)(?:(?i:\\\\1)\\\\w?)*$"'),
+			errors: [{ messageId: "trade" }, { messageId: "self" }],
+		},
+		{
+			code: call('"^(\\\\p{L}+)-(?i:\\\\1)-(?:(?i:\\\\1)|\\\\p{L})+$", "u"'),
+			errors: [{ messageId: "self" }],
+		},
+		{
+			code: call('"^(a+)-(?:(?i:\\\\1)|[\\\\q{aa}])+$", "v"'),
+			errors: [{ messageId: "self" }],
+		},
+		{
+			code: call('"(?i:(\\\\w+)=(?:\\\\1|\\\\w)+;)"'),
+			errors: [{ messageId: "self" }],
+		},
 		// Loops with other ways to match what a copy does
 		{
 			code: call('"^(?i:(\\\\w+):(?:\\\\1|.)*)$"'),
@@ -1003,6 +1023,11 @@ ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 		},
 	],
 	valid: [
+		// Backreferences match fixed text, which doesn't trade
+		call('"^(?i:(\\\\s*)[a-z]+(?:\\\\n\\\\1\\\\s*[a-z]+)*)$"'),
+		call('"^(\\\\w+)(?:\\\\s(?i:\\\\1)\\\\w*)*$"'),
+		call('"^(\\\\w+)\\\\s+(?i:\\\\1)\\\\w*$"'),
+		call('"^([a-z]+)_(?i:\\\\1)[a-z0-9]*$"'),
 		call('"^(?:(\\\\w+)\\\\s(?i:\\\\1)\\\\s?)+$"'),
 		call('"\\\\b(\\\\w+)\\\\s+(?i:\\\\1)\\\\b"'),
 		call('"^(\\\\w+)(?:,(?i:\\\\1))*$"'),
