@@ -245,7 +245,8 @@ function canMatchOtherwise(
 	// A backreference that can be skipped or matched instead of something else moves
 	// the fixed characters around it, as in (?:\1?\w)* or (?:\1\w|\1)*, unless what
 	// comes first tells the ways apart, as in (?:,\1|;\1)* or (?:,\1(?:;\1)?)*
-	const loose = { ...flags, ignoreCase: true };
+	// Modifiers can add i and s, which regexp-ast-analysis doesn't see
+	const loose = { ...flags, dotAll: true, ignoreCase: true };
 	const first = (node: AST.Alternative | AST.Element) =>
 		getFirstConsumedChar(node, "ltr", loose);
 	const startsLike = (a: AST.Alternative, b: AST.Alternative) => {

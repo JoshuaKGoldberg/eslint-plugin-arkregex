@@ -2,6 +2,7 @@ import type { ReadonlyFlags } from "regexp-ast-analysis";
 
 import {
 	getFirstConsumedChar,
+	getLengthRange,
 	isPotentiallyZeroLength,
 } from "regexp-ast-analysis";
 
@@ -79,8 +80,11 @@ function getCombinedQuant(parent: Quantifier, child: Quantifier): null | Quant {
 		const b = child.max;
 		const c = parent.min;
 		const d = parent.max;
-		const condition =
-			b === Infinity && c === 0 ? a <= 1 : c === d || b * c + 1 >= a * (c + 1);
+		const condition = !(a <= 1 || c === d)
+			? false
+			: b === Infinity && c === 0
+				? a <= 1
+				: c === d || b * c + 1 >= a * (c + 1);
 
 		if (condition) {
 			return {
@@ -211,7 +215,13 @@ export const rule = createPatternRule({
 							// let's see whether we can rewrite the quantifier
 
 							const quant = getCombinedQuant(qNode, child);
-							if (!quant) {
+							const range = getLengthRange(child.element, flags);
+							if (
+								!quant ||
+								(qNode.min > 1 &&
+									child.min !== child.max &&
+									range.min !== range.max)
+							) {
 								continue;
 							}
 

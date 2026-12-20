@@ -382,10 +382,23 @@ export function compositingVisitors(
  * Returns whether the concatenation of the two string might create new escape
  * sequences or elements.
  */
-function mightCreateNewElement(before: string, after: string): boolean {
+function mightCreateNewElement(
+	before: string,
+	after: string,
+	inClass = false,
+): boolean {
 	// control
-	// \cA
-	if (before.endsWith("\\c") && /^[a-z]/iu.test(after)) {
+	// \cA, and in classes \c0 and \c_
+	if (
+		/(?:^|[^\\])(?:\\{2})*\\c$/u.test(before) &&
+		(inClass ? /^\w/iu : /^[a-z]/iu).test(after)
+	) {
+		return true;
+	}
+
+	// backreferences
+	// \1 followed by 8 is \18
+	if (/(?:^|[^\\])(?:\\{2})*\\[1-9]\d*$/u.test(before) && /^\d/u.test(after)) {
 		return true;
 	}
 
@@ -626,31 +639,39 @@ export function fixRemoveStringAlternative(
  * Check the siblings to see if the regex doesn't change when unwrapped.
  */
 export function canUnwrapped(node: Element, text: string): boolean {
-	let textAfter, textBefore;
+	let container: Node = node.parent;
 
-	const parent = node.parent;
-	if (parent.type === "Alternative") {
-		textBefore = parent.raw.slice(0, node.start - parent.start);
-		textAfter = parent.raw.slice(node.end - parent.start);
-	} else if (parent.type === "Quantifier") {
-		const alt = parent.parent;
-		textBefore = alt.raw.slice(0, node.start - alt.start);
-		textAfter = alt.raw.slice(node.end - alt.start);
-	} else {
-		return true;
+	// What's around a quantified element or a range is in what they're in
+	while (
+		container.type === "Quantifier" ||
+		container.type === "CharacterClassRange"
+	) {
+		container = container.parent;
 	}
 
+	const inClass =
+		container.type === "CharacterClass" ||
+		container.type === "ClassIntersection" ||
+		container.type === "ClassSubtraction";
+	const textBefore = container.raw.slice(0, node.start - container.start);
+	const textAfter = container.raw.slice(node.end - container.start);
+
+	// Each side, and both, as in \c{1}A, where \c and A meet
 	return (
-		!mightCreateNewElement(textBefore, text) &&
-		!mightCreateNewElement(text, textAfter)
+		!mightCreateNewElement(textBefore, text, inClass) &&
+		!mightCreateNewElement(text, textAfter, inClass) &&
+		!mightCreateNewElement(textBefore + text, textAfter, inClass)
 	);
 }
 
-/**
- * Whether a value is checked against a type that's written out, such as a variable's or
- * a function's return type. Arguments aren't included, as their types are rarely that
- * specific.
- */
+function hasHeritage(node: TSESTree.Node) {
+	return (
+		(node.type === AST_NODE_TYPES.ClassDeclaration ||
+			node.type === AST_NODE_TYPES.ClassExpression) &&
+		(!!node.superClass || node.implements.length > 0)
+	);
+}
+
 function isFunction(
 	node: TSESTree.Node,
 ): node is
@@ -664,10 +685,22 @@ function isFunction(
 	);
 }
 
+/**
+ * Whether a value is checked against a type that's written out, such as a variable's or
+ * a function's return type. Arguments aren't included, as their types are rarely that
+ * specific.
+ */
 function isTypeChecked(node: TSESTree.Node): boolean {
 	const { parent } = node;
 
 	switch (parent?.type) {
+		case AST_NODE_TYPES.AccessorProperty:
+		case AST_NODE_TYPES.PropertyDefinition:
+			return (
+				parent.value === node &&
+				(!!parent.typeAnnotation || hasHeritage(parent.parent.parent))
+			);
+
 		case AST_NODE_TYPES.ArrayExpression:
 		case AST_NODE_TYPES.AwaitExpression:
 		case AST_NODE_TYPES.ChainExpression:
@@ -686,19 +719,21 @@ function isTypeChecked(node: TSESTree.Node): boolean {
 		case AST_NODE_TYPES.TSTypeAssertion:
 			return true;
 
-		// Callbacks' results, as in ["a"].map(() => regex("a")), might be checked
+		// Functions' results are checked if the call's is, as in (() => regex("a"))()
+		// and, for callbacks, const xs: T[] = ["a"].map(() => regex("a"))
 		case AST_NODE_TYPES.CallExpression:
 		case AST_NODE_TYPES.NewExpression:
-			return parent.callee !== node && isFunction(node);
+			return isFunction(node) && isTypeChecked(parent);
 
 		case AST_NODE_TYPES.ConditionalExpression:
 			return parent.test !== node && isTypeChecked(parent);
 
+		// Class members can be checked against what the class implements or extends
+		case AST_NODE_TYPES.MethodDefinition:
+			return hasHeritage(parent.parent.parent);
+
 		case AST_NODE_TYPES.Property:
 			return parent.value === node && isTypeChecked(parent.parent);
-
-		case AST_NODE_TYPES.PropertyDefinition:
-			return !!parent.typeAnnotation;
 
 		case AST_NODE_TYPES.ReturnStatement:
 		case AST_NODE_TYPES.YieldExpression: {

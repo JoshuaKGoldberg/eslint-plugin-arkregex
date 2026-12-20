@@ -1017,6 +1017,15 @@ ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 			code: call('"(?i:(\\\\w+)=(?:\\\\1|\\\\w)+;)"'),
 			errors: [{ messageId: "self" }],
 		},
+		// whatever case or local flags they have
+		{
+			code: call('"^([a-z]+)=(?:(?i:\\\\1)?[A-Z])*$"'),
+			errors: [{ messageId: "self" }],
+		},
+		{
+			code: call('"^(\\\\w+)(?:\\\\n(?i:\\\\1)|(?s:.)(?i:\\\\1))*$"'),
+			errors: [{ messageId: "trade" }, { messageId: "self" }],
+		},
 		// unless what they start with tells the ways apart
 		{
 			code: call('"^(\\\\S+)(?:,(?i:\\\\1)|;(?i:\\\\1))*$"'),
@@ -1223,6 +1232,128 @@ ruleTester.run("checked types", noUselessFlag, {
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: typed('function f() { return regex("0", ""); }'),
 		},
+	],
+	valid: [],
+});
+
+/* Eleventh review round */
+
+// The merged quantifier would try lengths in another order
+ruleTester.run(
+	"merged quantifiers that find other matches",
+	noTriviallyNestedQuantifier,
+	{
+		invalid: [],
+		valid: [
+			`import { regex } from "arkregex"; regex("(?:\\\\d{2,3})+");`,
+			`import { regex } from "arkregex"; regex("(?:a{2,3}){1,3}");`,
+			`import { regex } from "arkregex"; regex("(?:(a{1,2})+){2}");`,
+			`import { regex } from "arkregex"; regex("^(?:(?:a|b){2,}?){1,2}?(?!a)");`,
+		],
+	},
+);
+
+// Removing these escapes would make new ones, as in \ca or \xa1
+ruleTester.run("escapes that would make new ones", noUselessEscape, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("[\\\\x\\\\a1]");`,
+			errors: [{ messageId: "unnecessary" }],
+			output: null,
+		},
+	],
+	valid: [
+		`import { regex } from "arkregex"; regex("[\\\\c\\\\a]");`,
+		`import { regex } from "arkregex"; regex("[\\\\c\\\\_]");`,
+	],
+});
+
+ruleTester.run("identity escapes that would make new ones", strict, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex.as("\\\\c\\\\a");`,
+			errors: [
+				{ messageId: "invalidControlEscape" },
+				{ messageId: "uselessEscape" },
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex.as("(a)\\\\1\\\\8");`,
+			errors: [{ messageId: "uselessEscape" }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex.as("\\\\x\\\\a1");`,
+			errors: [
+				{ messageId: "incompleteEscapeSequence" },
+				{ messageId: "uselessEscape" },
+			],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("quantifiers between escapes", noUselessQuantifier, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex.as("\\\\c{1}A");`,
+			errors: [{ messageId: "constOne" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+// \c0 is a control character only in a class
+ruleTester.run("class-only escapes", noUselessCharacterClass, {
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex.as("[\\\\c0]*\\\\c{0}");`],
+});
+
+// These fold together with u since Unicode 15.1, which refa doesn't know
+ruleTester.run("new case folding", requireUnicodeRegexp, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("ΐ", "i");`,
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+const implemented = (code: string) =>
+	`import { regex, type Regex } from "arkregex"; type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>; interface I { r(): T } interface J { r: T } ${code}`;
+
+ruleTester.run("more checked types", noUselessFlag, {
+	invalid: [
+		...[
+			'class C implements I { r() { return regex("0", "i"); } }',
+			'class C implements J { r = regex("0", "i"); }',
+			'const r: T = (() => regex("0", "i"))();',
+		].map((code) => ({
+			code: implemented(code),
+			errors: [{ messageId: "uselessIgnoreCaseFlag" as const }],
+			output: null,
+		})),
+		// Nothing checks these
+		...[
+			[
+				'setTimeout(() => regex("0", "i"));',
+				'setTimeout(() => regex("0", ""));',
+			],
+			[
+				'[1].forEach(() => regex("0", "i"));',
+				'[1].forEach(() => regex("0", ""));',
+			],
+			['class C { r = regex("0", "i"); }', 'class C { r = regex("0", ""); }'],
+		].map(([code, output]) => ({
+			code: implemented(code),
+			errors: [{ messageId: "uselessIgnoreCaseFlag" as const }],
+			output: implemented(output),
+		})),
 	],
 	valid: [],
 });

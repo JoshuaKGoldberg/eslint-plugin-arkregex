@@ -97,6 +97,11 @@ export const rule = createPatternRule({
 								return;
 							}
 
+							// \c0 and \c_ are control characters only in classes
+							if (/^\\c[\d_]$/u.test(element.raw)) {
+								return;
+							}
+
 							if (
 								ignores.length > 0 &&
 								ignores.includes(String.fromCodePoint(element.value))

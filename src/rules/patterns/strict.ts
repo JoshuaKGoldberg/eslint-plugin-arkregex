@@ -6,7 +6,7 @@ import type { CharacterClassElement, Element } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
-import { definePatternVisitor } from "../../analysis/context.ts";
+import { canUnwrapped, definePatternVisitor } from "../../analysis/context.ts";
 import { mention } from "../../analysis/mention.ts";
 import { isEscapeSequence, isOctalEscape } from "../../analysis/syntax.ts";
 import { createPatternRule } from "../../utils.ts";
@@ -184,8 +184,12 @@ export const rule = createPatternRule({
 							cNode.value === identity.charCodeAt(0) &&
 							!syntaxChars.has(identity)
 						) {
-							// e.g. \g or \;
-							report("uselessEscape", cNode, identity);
+							// e.g. \g or \;, but not the \a of \c\a, which would make \ca
+							report(
+								"uselessEscape",
+								cNode,
+								canUnwrapped(cNode, identity) ? identity : null,
+							);
 						}
 					}
 				},

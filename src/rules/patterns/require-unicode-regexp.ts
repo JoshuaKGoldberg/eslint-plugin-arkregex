@@ -302,11 +302,32 @@ function isSemanticallyCompatible(
 	);
 }
 
+/** ΐ and ΐ, ΰ and ΰ, and ﬅ and ﬆ, which fold together with u since Unicode 15.1. */
+const newCaseFolding = [0x390, 0x1fd3, 0x3b0, 0x1fe3, 0xfb05, 0xfb06];
+
 /**
  * Returns whether the regex would keep its behavior if the u flag were to be
  * added.
  */
 function isCompatible(patternContext: PatternContext): boolean {
+	// Unicode 15.1 added case folding pairs that refa doesn't know about, which u uses
+	if (
+		patternContext.flags.ignoreCase &&
+		hasSomeDescendant(
+			patternContext.patternAst,
+			(node) =>
+				(node.type === "Character" ||
+					node.type === "CharacterClass" ||
+					node.type === "CharacterSet" ||
+					node.type === "ExpressionCharacterClass") &&
+				newCaseFolding.some((char) =>
+					toUnicodeSet(node, patternContext.flags).chars.has(char),
+				),
+		)
+	) {
+		return false;
+	}
+
 	// With u, empty matches aren't found in the middle of surrogate pairs, as in /a*/g
 	if (
 		isPotentiallyZeroLength(
