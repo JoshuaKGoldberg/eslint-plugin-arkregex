@@ -1695,3 +1695,42 @@ ruleTester.run("cased ranges with i", noUselessCharacterClass, {
 	invalid: [],
 	valid: [`import { regex } from "arkregex"; regex("^[a-a]bcdefg$", "i");`],
 });
+
+/* Sixteenth review round */
+ruleTester.run("cased ranges in (?i:)", noUselessRange, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^(?i:[a-b]cdefgh)$");`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("cased ranges in (?i:)", noUselessCharacterClass, {
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex("^(?i:[a-a]bcdefg)$");`],
+});
+
+// arkregex's types repeat unions twice before widening them to string
+ruleTester.run("merging quantifiers of unions", noTriviallyNestedQuantifier, {
+	invalid: [
+		...['"^(?:[01]{2}){2}$"', '"^(?:a{2}){2}$", "i"'].map((args) => ({
+			code: `import { regex } from "arkregex"; regex(${args});`,
+			errors: [{ messageId: "nested" as const }],
+			output: null,
+		})),
+		{
+			code: `import { regex } from "arkregex"; regex("^(?:a{2}){2}$");`,
+			errors: [{ messageId: "nested" }],
+			output: `import { regex } from "arkregex"; regex("^a{4}$");`,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("^(?:[01]+)+$");`,
+			errors: [{ messageId: "nested" }],
+			output: `import { regex } from "arkregex"; regex("^[01]+$");`,
+		},
+	],
+	valid: [],
+});

@@ -65,6 +65,8 @@ export default defineConfig([
 ]);
 ```
 
+arkregex's types need TypeScript's [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks), which `strict` turns on.
+
 Some rules need [typed linting](https://typescript-eslint.io/getting-started/typed-linting).
 If you have that set up, use `recommendedTypeChecked` instead:
 

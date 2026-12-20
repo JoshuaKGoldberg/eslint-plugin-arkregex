@@ -1,7 +1,10 @@
 import type { AST } from "@eslint-community/regexpp";
+import type { ParserServicesWithTypeInformation } from "@typescript-eslint/utils";
 
+import { visitRegExpAST } from "@eslint-community/regexpp";
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 
+import { isCased } from "../analysis/caseVariation.ts";
 import {
 	getStaticFlagsArgument,
 	isMemberNamed,
@@ -26,7 +29,12 @@ export interface Options {
 }
 
 type MessageId =
-	"dynamic" | "preferRegex" | "unsupported" | "useRegex" | "useRegexComplex";
+	| "dynamic"
+	| "preferRegex"
+	| "unsupported"
+	| "useRegex"
+	| "useRegexComplex"
+	| "useRegexStrict";
 
 interface NativePattern {
 	flags: string;
@@ -39,18 +47,47 @@ interface NativePattern {
 // arkregex can infer around 40 to 60, depending on the rest of the pattern
 const maximumInsensitiveLetters = 30;
 
-// arkregex's types fail at around 100,000 strings, groups of 31 alternatives, groups
-// of about 30 that are referenced again, and about 1,000 repeats
-const maximumStrings = 20_000;
+// arkregex's types fail at around these sizes, as measured with TypeScript, so these
+// limits are lower:
+// - 16,000 strings in all
+const maximumStrings = 4000;
+// - 1,000 combinations of what groups capture, which .exec() lists
+const maximumCaptureCombinations = 250;
+// - 30 alternatives of plain text in one group, 22 with other elements, as in s?, and
+//   15 with groups, as in (?:day)?
 const maximumAlternatives = 25;
-const maximumReferencedAlternatives = 20;
+const maximumFlatAlternatives = 18;
+const maximumNestedAlternatives = 9;
+// - 35 strings from one group's alternatives, as in mon(?:day)?|fri(?:day)?|...
+const maximumAlternationStrings = 30;
+// - 42 strings from groups of alternatives next to each other, as in six groups of the
+//   seven days of the week, or groups of 25 and 22
+const maximumAdjacentAlternations = 40;
+// - groups of 30 strings that backreferences repeat
+const maximumReferencedStrings = 20;
+// - 1,000 repeats
 const maximumRepeats = 500;
+// - 16 wildcards between text, as in d.] repeated, or 30 parts such as \\w+
+const maximumVariableParts = 12;
+// - and in ways not worth modeling, as with long classes such as identifier characters,
+//   in long patterns, which only two in a hundred real patterns are
+const maximumLength = 150;
 
 export const rule = createRule<[Options?], MessageId>({
 	create(context) {
 		const { checkDynamic = false, importSource = "arkregex" } =
 			context.options[0] ?? {};
 		const { sourceCode } = context;
+		// arkregex's types need strictNullChecks, without which classes infer never,
+		// so the fix is only suggested when types show it's off
+		const program = (
+			sourceCode.parserServices as
+				Partial<ParserServicesWithTypeInformation> | undefined
+		)?.program;
+		const compilerOptions = program?.getCompilerOptions();
+		const lacksStrictNullChecks =
+			!!compilerOptions &&
+			!(compilerOptions.strictNullChecks ?? compilerOptions.strict);
 
 		function checkConstructor(
 			node: TSESTree.CallExpression | TSESTree.NewExpression,
@@ -86,11 +123,13 @@ export const rule = createRule<[Options?], MessageId>({
 				messageId: "preferRegex",
 				node,
 				...(fix &&
-					(!isSafeToFix(node, sourceCode)
-						? { suggest: [{ fix, messageId: "useRegex" }] }
+					(lacksStrictNullChecks
+						? { suggest: [{ fix, messageId: "useRegexStrict" }] }
 						: isComplex(native)
 							? { suggest: [{ fix, messageId: "useRegexComplex" }] }
-							: { fix })),
+							: !isSafeToFix(node, sourceCode)
+								? { suggest: [{ fix, messageId: "useRegex" }] }
+								: { fix })),
 			});
 		}
 
@@ -160,6 +199,8 @@ export const rule = createRule<[Options?], MessageId>({
 				"Use regex(). Its .test() may narrow values to never when they don't match.",
 			useRegexComplex:
 				"Use regex(). This pattern may be too complex for TypeScript to infer its types.",
+			useRegexStrict:
+				"Use regex(). Its types need TypeScript's strictNullChecks, which is off.",
 		},
 		schema: [
 			{
@@ -228,84 +269,261 @@ function getConstructorPattern(
 }
 
 /**
- * Whether TypeScript might not be able to infer a pattern, as `i` can match each
- * letter two ways, and arkregex's types list each string alternatives can make.
+ * Whether TypeScript might not be able to infer a pattern. arkregex's types list each
+ * string a pattern can match, and each combination of what its groups capture, and
+ * fail when there are too many or they're nested too deeply, so this only allows
+ * patterns well within the limits measured for them.
  */
 function isComplex({ flags, pattern }: NativePattern) {
 	const ast = parsePattern(pattern, flags);
 
-	return (
+	if (
+		!ast ||
+		pattern.length > maximumLength ||
 		(flags.includes("i") &&
-			pattern.replaceAll(/\\.|[^a-z]/gi, "").length >
-				maximumInsensitiveLetters) ||
-		(!!ast && countStrings(ast) > maximumStrings)
+			pattern.replaceAll(/\\.|[^a-z]/gi, "").length > maximumInsensitiveLetters)
+	) {
+		return true;
+	}
+
+	const counter = new StringCounter(flags.includes("i"));
+
+	return (
+		counter.count(ast) > maximumStrings ||
+		counter.exceeded ||
+		countVariableParts(ast) > maximumVariableParts ||
+		counter.captureCombinations > maximumCaptureCombinations
 	);
 }
 
-/**
- * Estimates how many strings arkregex's types list for a pattern, as in (?:a|b)(?:c|d),
- * which is infinite for shapes that are too deep for TypeScript.
- */
-function countStrings(node: AST.Node): number {
-	switch (node.type) {
-		case "Alternative":
-			return node.elements.reduce(
-				(count, element) => Math.min(count * countStrings(element), Infinity),
-				1,
+/** Estimates how many strings arkregex's types list for parts of a pattern. */
+class StringCounter {
+	captureCombinations = 1;
+	exceeded = false;
+	readonly #ignoreCase: boolean;
+
+	constructor(ignoreCase: boolean) {
+		this.#ignoreCase = ignoreCase;
+	}
+
+	count(node: AST.Node, ignoreCase = this.#ignoreCase): number {
+		switch (node.type) {
+			case "Alternative": {
+				let alternations = 0;
+				let count = 1;
+
+				for (const element of node.elements) {
+					const each = this.count(element, ignoreCase);
+
+					count = Math.min(count * each, Infinity);
+
+					// Groups of alternatives next to each other are deeper than classes
+					if (isAlternation(element)) {
+						alternations += plainCounter.count(element);
+					}
+				}
+
+				this.#limit(alternations > maximumAdjacentAlternations);
+
+				return count;
+			}
+
+			case "Assertion":
+				if (node.kind === "lookahead" || node.kind === "lookbehind") {
+					this.#countAlternatives(node.alternatives, ignoreCase);
+				}
+
+				return 1;
+
+			// Backreferences repeat what their groups match, which is deeper
+			case "Backreference":
+				this.#limit(
+					[node.resolved]
+						.flat()
+						.some(
+							(group) =>
+								this.count(group, ignoreCase) > maximumReferencedStrings,
+						),
+				);
+
+				return 1;
+
+			case "CapturingGroup": {
+				const count = this.#countAlternatives(node.alternatives, ignoreCase);
+
+				this.captureCombinations = Math.min(
+					this.captureCombinations * count,
+					Infinity,
+				);
+
+				return count;
+			}
+
+			case "Character":
+				return ignoreCase && isCased(node.value) ? 2 : 1;
+
+			case "CharacterClass":
+				return node.negate
+					? 1
+					: Math.max(
+							node.elements.reduce(
+								(count, element) =>
+									count +
+									(element.type === "Character"
+										? this.count(element, ignoreCase)
+										: 1),
+								0,
+							),
+							1,
+						);
+
+			case "Group":
+				return this.#countAlternatives(
+					node.alternatives,
+					node.modifiers?.add.ignoreCase
+						? true
+						: node.modifiers?.remove?.ignoreCase
+							? false
+							: ignoreCase,
+				);
+
+			case "Pattern":
+				return this.#countAlternatives(node.alternatives, ignoreCase);
+
+			// Each count of repeats is listed, as in a? for "" and "a"
+			case "Quantifier": {
+				const each = this.count(node.element, ignoreCase);
+				const max = Number.isFinite(node.max) ? node.max : node.min;
+
+				if (max > maximumRepeats) {
+					this.exceeded = true;
+					return Infinity;
+				}
+
+				let count = 0;
+
+				for (
+					let repeats = node.min;
+					repeats <= max && count <= maximumStrings;
+					repeats++
+				) {
+					count += each ** repeats;
+				}
+
+				return count;
+			}
+
+			default:
+				return 1;
+		}
+	}
+
+	/**
+	 * Counts alternatives, which arkregex's types build one at a time, so that
+	 * alternatives with groups, quantifiers or classes are deeper than plain text.
+	 */
+	#countAlternatives(
+		alternatives: readonly AST.Alternative[],
+		ignoreCase: boolean,
+	) {
+		const count = alternatives.reduce(
+			(total, alternative) => total + this.count(alternative, ignoreCase),
+			0,
+		);
+
+		if (alternatives.length > 1) {
+			// Case variants don't make alternatives deeper, as arkregex's types stop
+			// listing them after six letters
+			const plainCount = ignoreCase
+				? alternatives.reduce(
+						(total, alternative) => total + plainCounter.count(alternative),
+						0,
+					)
+				: count;
+			const plain = alternatives.every((alternative) =>
+				alternative.elements.every((element) => element.type === "Character"),
+			);
+			const flat = alternatives.every((alternative) =>
+				alternative.elements.every(
+					(element) =>
+						element.type !== "CapturingGroup" &&
+						element.type !== "Group" &&
+						!(
+							element.type === "Assertion" &&
+							(element.kind === "lookahead" || element.kind === "lookbehind")
+						) &&
+						!(
+							element.type === "Quantifier" &&
+							(element.element.type === "CapturingGroup" ||
+								element.element.type === "Group")
+						),
+				),
 			);
 
-		// Many alternatives are too deep, even when they're one string each, and more so
-		// when a backreference repeats them
-		case "Backreference":
-			return [node.resolved]
-				.flat()
-				.some(
-					(group) => group.alternatives.length > maximumReferencedAlternatives,
-				)
-				? Infinity
-				: 1;
-
-		case "CapturingGroup":
-		case "Group":
-		case "Pattern":
-			return node.alternatives.length > maximumAlternatives
-				? Infinity
-				: node.alternatives.reduce(
-						(count, alternative) => count + countStrings(alternative),
-						0,
-					);
-
-		case "CharacterClass":
-			return !node.negate &&
-				node.elements.every((element) => element.type === "Character")
-				? Math.max(node.elements.length, 1)
-				: 1;
-
-		// Each count of repeats is listed, as in a? for "" and "a"
-		case "Quantifier": {
-			const each = countStrings(node.element);
-			const max = Number.isFinite(node.max) ? node.max : node.min;
-
-			if (max > maximumRepeats) {
-				return Infinity;
-			}
-
-			let count = 0;
-
-			for (
-				let repeats = node.min;
-				repeats <= max && count <= maximumStrings;
-				repeats++
-			) {
-				count += each ** repeats;
-			}
-
-			return count;
+			this.#limit(
+				alternatives.length >
+					(plain
+						? maximumAlternatives
+						: flat
+							? maximumFlatAlternatives
+							: maximumNestedAlternatives) ||
+					plainCount > maximumAlternationStrings,
+			);
 		}
 
-		default:
-			return 1;
+		return count;
 	}
+
+	#limit(exceeded: boolean) {
+		this.exceeded ||= exceeded;
+	}
+}
+
+/**
+ * Counts parts that arkregex's types write as string or number, as in . or \\w+,
+ * which make template literal types deeper.
+ */
+function countVariableParts(ast: AST.Pattern) {
+	let count = 0;
+
+	visitRegExpAST(ast, {
+		onCharacterClassEnter(node) {
+			if (
+				node.negate ||
+				node.elements.some((element) => element.type !== "Character")
+			) {
+				count++;
+			}
+		},
+		onCharacterSetEnter(node) {
+			if (
+				node.parent.type !== "CharacterClass" &&
+				node.parent.type !== "ClassIntersection" &&
+				node.parent.type !== "ClassSubtraction"
+			) {
+				count++;
+			}
+		},
+		onQuantifierEnter(node) {
+			if (node.max !== node.min) {
+				count++;
+			}
+		},
+	});
+
+	return count;
+}
+
+/** Counts strings without case variants, for limits that only depend on depth. */
+const plainCounter = new StringCounter(false);
+
+function isAlternation(element: AST.Element) {
+	const group = element.type === "Quantifier" ? element.element : element;
+
+	return (
+		(group.type === "CapturingGroup" || group.type === "Group") &&
+		group.alternatives.length > 1
+	);
 }
 
 function isConstructorPattern(

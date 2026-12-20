@@ -50,8 +50,12 @@ Some patterns don't have a fix or suggestion, such as if they:
 - Are in a file without any imports or exports, as it might not be a module
 - Are somewhere that the name `regex` already refers to something else
 
-Long patterns with the `i` flag, and patterns that can match a great many strings, as in `(?:mon|tue|wed|thu|fri|sat|sun)` repeated six times, only have a suggestion, as they can be too complex for TypeScript to infer.
+Patterns that might be too complex for TypeScript to infer only have a suggestion.
+These are patterns over 150 characters long, and patterns that can match or capture a great many different strings, as in `(?:mon|tue|wed|thu|fri|sat|sun)` repeated six times.
 If you see `Type instantiation is excessively deep and possibly infinite`, use `regex.as()` with type arguments.
+
+arkregex's types need TypeScript's [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks).
+With [typed linting](https://typescript-eslint.io/getting-started/typed-linting), this rule only has a suggestion if it's off.
 
 ## Unsupported Patterns
 

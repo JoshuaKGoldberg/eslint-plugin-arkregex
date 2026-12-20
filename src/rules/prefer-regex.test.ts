@@ -1,3 +1,6 @@
+import { RuleTester } from "@typescript-eslint/rule-tester";
+import { fileURLToPath } from "node:url";
+
 import { rule } from "./prefer-regex.ts";
 import { ruleTester } from "./ruleTester.ts";
 
@@ -13,7 +16,7 @@ function reported(
 function suggested(
 	code: string,
 	output: string,
-	messageId: "useRegex" | "useRegexComplex" = "useRegex",
+	messageId: "useRegex" | "useRegexComplex" | "useRegexStrict" = "useRegex",
 ) {
 	return {
 		code,
@@ -154,6 +157,11 @@ value.match(regex("a+", "g"));
 		},
 		// Shapes that are too deep for arkregex's types
 		...[
+			String.raw`/^(\d+)(px|em|rem|%|vh|vw)\s+(\d+)(px|em|rem|%|vh|vw)\s+(\d+)(px|em|rem|%|vh|vw)\s+(\d+)(px|em|rem|%|vh|vw)$/`,
+			String.raw`/^(?!(?:break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|finally|for|function|if|import|in|instanceof|new|return|super|switch|this|throw|try)$)[A-Za-z_$][\\w$]*$/`,
+			// cspell:disable-next-line -- the ends of month names
+			String.raw`/^(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)$/`,
+			String.raw`/d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]/`,
 			String.raw`/\\b(?:x0|x1|x2|x3|x4|x5|x6|x7|x8|x9|x10|x11|x12|x13|x14|x15|x16|x17|x18|x19|x20|x21|x22|x23|x24|x25|x26|x27|x28|x29|x30)\\b/g`,
 			String.raw`/a?b?c?d?e?f?g?h?i?j?k?l?m?n?o?p?q?/`,
 			String.raw`/a{999}/`,
@@ -174,9 +182,9 @@ value.match(regex("a+", "g"));
 			"useRegexComplex",
 		),
 		{
-			code: `${importRegex}value.match(/^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$/);`,
+			code: `${importRegex}value.match(/^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$/);`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}value.match(regex("^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$"));`,
+			output: `${importRegex}value.match(regex("^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$"));`,
 		},
 		suggested(
 			`${importRegex}value.match(/first|second|third|fourth|fifth|sixth|seventh/i);`,
@@ -540,4 +548,30 @@ export const matcher = regex("a");`,
 			options: [{ checkDynamic: true }],
 		},
 	],
+});
+
+// arkregex's types need strictNullChecks, without which classes infer never
+const looseRuleTester = new RuleTester({
+	languageOptions: {
+		parserOptions: {
+			projectService: {
+				allowDefaultProject: ["*.ts"],
+				defaultProject: fileURLToPath(
+					new URL("fixtures/tsconfig.loose.json", import.meta.url),
+				),
+			},
+			tsconfigRootDir: fileURLToPath(new URL("../..", import.meta.url)),
+		},
+	},
+});
+
+looseRuleTester.run("prefer-regex without strictNullChecks", rule, {
+	invalid: [
+		suggested(
+			`${importRegex}value.split(/[\\s,]+/);`,
+			`${importRegex}value.split(regex("[\\\\s,]+"));`,
+			"useRegexStrict",
+		),
+	],
+	valid: [],
 });

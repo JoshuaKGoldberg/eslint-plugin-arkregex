@@ -3,6 +3,7 @@ import type { PatternContext } from "../../analysis/context.ts";
 
 import { isCased } from "../../analysis/caseVariation.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
+import { getLocalFlags } from "../../analysis/modifiers.ts";
 import { createPatternRule } from "../../utils.ts";
 
 export const rule = createPatternRule({
@@ -34,7 +35,7 @@ export const rule = createPatternRule({
 							// arkregex's types count the characters toward the case variants
 							// they list for i, but not ranges
 							if (
-								flags.ignoreCase &&
+								getLocalFlags(ccrNode, flags).ignoreCase &&
 								(isCased(ccrNode.min.value) || isCased(ccrNode.max.value))
 							) {
 								return null;

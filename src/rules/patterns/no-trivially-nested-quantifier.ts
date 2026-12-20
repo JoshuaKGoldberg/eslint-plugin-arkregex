@@ -6,13 +6,19 @@ import {
 	isPotentiallyZeroLength,
 } from "regexp-ast-analysis";
 
-import type { Group, Quantifier } from "../../analysis/ast.ts";
+import type {
+	Group,
+	QuantifiableElement,
+	Quantifier,
+} from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 import type { Quant } from "../../analysis/quantifier.ts";
 
+import { isCased } from "../../analysis/caseVariation.ts";
 import { hasCapturingGroup } from "../../analysis/common.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
+import { getLocalFlags } from "../../analysis/modifiers.ts";
 import { quantToString } from "../../analysis/quantifier.ts";
 import { createPatternRule } from "../../utils.ts";
 
@@ -230,7 +236,9 @@ export const rule = createPatternRule({
 
 							context.report({
 								data: { quant: quantStr },
-								fix: fixReplaceNode(qNode, replacement),
+								fix: widensTypes(child.element, quant, flags)
+									? null
+									: fixReplaceNode(qNode, replacement),
 								loc: getPatternLocation(qNode),
 								messageId: "nested",
 								node,
@@ -252,9 +260,11 @@ export const rule = createPatternRule({
 								continue;
 							}
 
+							const widens = widensTypes(child.element, quant, flags);
+
 							if (quant.min === 1 && quant.max === 1) {
 								context.report({
-									fix: fixReplaceNode(child, child.element.raw),
+									fix: widens ? null : fixReplaceNode(child, child.element.raw),
 									loc: getPatternLocation(child),
 									messageId: "childOne",
 									node,
@@ -264,7 +274,7 @@ export const rule = createPatternRule({
 
 								context.report({
 									data: { quant: quantToString(quant) },
-									fix: fixReplaceQuant(child, quant),
+									fix: widens ? null : fixReplaceQuant(child, quant),
 									loc: getPatternLocation(child),
 									messageId: "childSimpler",
 									node,
@@ -298,3 +308,22 @@ export const rule = createPatternRule({
 	},
 	name: "no-trivially-nested-quantifier",
 });
+
+/**
+ * Whether arkregex's types might widen differently for a quantifier, as they repeat
+ * an element whose type is a union, such as [01] or a with i, only twice before
+ * widening to string, as in (?:[01]{2}){2}, which is exact, and [01]{4}, which isn't.
+ */
+function widensTypes(
+	element: QuantifiableElement,
+	quant: { max: number; min: number },
+	flags: ReadonlyFlags,
+) {
+	const isUnion =
+		element.type !== "Character" ||
+		(getLocalFlags(element, flags).ignoreCase && isCased(element.value));
+
+	return (
+		isUnion && (quant.min > 2 || (quant.max > 2 && quant.max !== Infinity))
+	);
+}

@@ -9,6 +9,7 @@ import type { PatternContext } from "../../analysis/context.ts";
 
 import { isCased } from "../../analysis/caseVariation.ts";
 import { canUnwrapped, definePatternVisitor } from "../../analysis/context.ts";
+import { getLocalFlags } from "../../analysis/modifiers.ts";
 import { RESERVED_DOUBLE_PUNCTUATOR_CHARS } from "../../analysis/syntax.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
 
@@ -120,7 +121,8 @@ export const rule = createPatternRule({
 							// they list for i, but not ranges
 							if (
 								element.min.value !== element.max.value ||
-								(flags.ignoreCase && isCased(element.min.value))
+								(getLocalFlags(element, flags).ignoreCase &&
+									isCased(element.min.value))
 							) {
 								return;
 							}
