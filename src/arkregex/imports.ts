@@ -32,3 +32,41 @@ export function getImportedName(specifier: TSESTree.ImportSpecifier) {
 export function isArkregexSource(node: TSESTree.ImportDeclaration) {
 	return sources.has(node.source.value);
 }
+
+/**
+ * Whether a type is `RegExp`, or arkregex's `Regex` or `regex` without type
+ * arguments, as in `ark.Regex`, so it has no types for a pattern.
+ */
+export function isWideRegexType(
+	node: TSESTree.TypeNode,
+	sourceCode: TSESLint.SourceCode,
+) {
+	if (node.type !== AST_NODE_TYPES.TSTypeReference || node.typeArguments) {
+		return false;
+	}
+
+	const { typeName } = node;
+
+	if (typeName.type === AST_NODE_TYPES.Identifier) {
+		if (typeName.name === "RegExp") {
+			return true;
+		}
+
+		const specifier = getArkregexImport(typeName, sourceCode);
+
+		return (
+			specifier?.type === AST_NODE_TYPES.ImportSpecifier &&
+			wideNames.has(getImportedName(specifier))
+		);
+	}
+
+	return (
+		typeName.type === AST_NODE_TYPES.TSQualifiedName &&
+		typeName.left.type === AST_NODE_TYPES.Identifier &&
+		wideNames.has(typeName.right.name) &&
+		getArkregexImport(typeName.left, sourceCode)?.type ===
+			AST_NODE_TYPES.ImportNamespaceSpecifier
+	);
+}
+
+const wideNames = new Set(["Regex", "regex"]);

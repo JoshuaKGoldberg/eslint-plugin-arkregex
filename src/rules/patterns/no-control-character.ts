@@ -32,8 +32,11 @@ export const rule = createPatternRule({
 					if (
 						character.value > 0x1f ||
 						(escape && [`\\${escape}`, escape].includes(written)) ||
-						// [\b] is a backspace in a character class
-						(character.value === 0x08 && character.raw === "\\b")
+						// [\b] is a backspace in a character class, which no-escape-backspace reports,
+						// and a backspace is often intended when written as \x08 or \u0008
+						(character.value === 0x08 &&
+							(character.raw === "\\b" ||
+								/^\\{1,2}(?:x08|u0008|u\{0*8\})$/iu.test(written)))
 					) {
 						return;
 					}

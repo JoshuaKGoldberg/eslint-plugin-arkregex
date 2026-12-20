@@ -13,6 +13,7 @@ import type {
 	CapturingGroup,
 	CharacterClass,
 	CharacterClassElement,
+	ClassStringDisjunction,
 	Element,
 	Node,
 	Pattern,
@@ -52,12 +53,12 @@ export interface PatternContext {
 	fixReplaceNode: (
 		node: Node,
 		replacement: (() => null | string) | string,
-	) => (fixer: Rule.RuleFixer) => null | Rule.Fix;
+	) => (fixer: Rule.RuleFixer) => null | Rule.Fix[];
 	/** Replaces a quantifier, but not the quantified element or its greediness. */
 	fixReplaceQuant: (
 		quantifier: Quantifier,
 		replacement: Quant | string,
-	) => (fixer: Rule.RuleFixer) => null | Rule.Fix;
+	) => (fixer: Rule.RuleFixer) => null | Rule.Fix[];
 	flags: Required<ReadonlyFlags>;
 	/** The flags as they're written, if they're known. */
 	flagsString: string | undefined;
@@ -396,6 +397,17 @@ function mightCreateNewElement(
 		return true;
 	}
 
+	// surrogate pairs
+	// \uD83D followed by \uDE00 is one character with u or v, as is a literal pair
+	if (
+		/(?:[\uD800-\uDBFF]|(?:^|[^\\])(?:\\{2})*\\u[dD][89abAB][\dA-Fa-f]{2})$/u.test(
+			before,
+		) &&
+		/^(?:[\uDC00-\uDFFF]|\\u[dD][c-fC-F][\dA-Fa-f]{2})/u.test(after)
+	) {
+		return true;
+	}
+
 	// backreferences
 	// \1 followed by 8 is \18
 	if (/(?:^|[^\\])(?:\\{2})*\\[1-9]\d*$/u.test(before) && /^\d/u.test(after)) {
@@ -476,7 +488,7 @@ function mightCreateNewElement(
 export function fixRemoveCharacterClassElement(
 	context: PatternContext,
 	element: CharacterClassElement,
-): (fixer: Rule.RuleFixer) => null | Rule.Fix {
+): (fixer: Rule.RuleFixer) => null | Rule.Fix[] {
 	const { parent } = element;
 	if (parent.type !== "CharacterClass") {
 		throw new Error("Only call this function for character class elements.");
@@ -563,19 +575,19 @@ function isOnlyRemoval(
 		});
 	}
 
-	const describe = (node: CharacterClassElement) =>
-		node.type === "Character"
-			? String(node.value)
-			: node.type === "CharacterClassRange"
-				? `${String(node.min.value)}-${String(node.max.value)}`
-				: node.raw;
+	const elements: readonly CharacterClassElement[] = cc.elements;
+	const remaining = elements.filter((other) => other !== element);
+	const index = elements.indexOf(element);
 
+	// Other elements keep their text too, so several removals in one pass can't
+	// change how each other's backslashes are read, as in [c\c\\c]
 	return (
-		changedClass?.elements.map(describe).join() ===
-		cc.elements
-			.filter((other) => other !== element)
-			.map(describe)
-			.join()
+		changedClass?.elements.length === remaining.length &&
+		changedClass.elements.every(
+			(changedElement, i) =>
+				changedElement.raw ===
+				(i === index ? replacement : "") + remaining[i].raw,
+		)
 	);
 }
 
@@ -585,7 +597,7 @@ function isOnlyRemoval(
 export function fixRemoveAlternative(
 	context: PatternContext,
 	alternative: Alternative,
-): (fixer: Rule.RuleFixer) => null | Rule.Fix {
+): (fixer: Rule.RuleFixer) => null | Rule.Fix[] {
 	const { parent } = alternative;
 	if (parent.alternatives.length === 1) {
 		// We can't really remove an alternative if the parent only has one.
@@ -612,7 +624,7 @@ export function fixRemoveAlternative(
 export function fixRemoveStringAlternative(
 	context: PatternContext,
 	alternative: StringAlternative,
-): (fixer: Rule.RuleFixer) => null | Rule.Fix {
+): (fixer: Rule.RuleFixer) => null | Rule.Fix[] {
 	const { parent } = alternative;
 	if (parent.alternatives.length === 1) {
 		// We have to remove the string disjunction instead.
@@ -638,7 +650,10 @@ export function fixRemoveStringAlternative(
 /**
  * Check the siblings to see if the regex doesn't change when unwrapped.
  */
-export function canUnwrapped(node: Element, text: string): boolean {
+export function canUnwrapped(
+	node: ClassStringDisjunction | Element,
+	text: string,
+): boolean {
 	let container: Node = node.parent;
 
 	// What's around a quantified element or a range is in what they're in
@@ -705,6 +720,7 @@ function isTypeChecked(node: TSESTree.Node): boolean {
 		case AST_NODE_TYPES.AwaitExpression:
 		case AST_NODE_TYPES.ChainExpression:
 		case AST_NODE_TYPES.LogicalExpression:
+		case AST_NODE_TYPES.ObjectExpression:
 		case AST_NODE_TYPES.SpreadElement:
 		case AST_NODE_TYPES.TSNonNullExpression:
 			return isTypeChecked(parent);
@@ -719,14 +735,19 @@ function isTypeChecked(node: TSESTree.Node): boolean {
 		case AST_NODE_TYPES.TSTypeAssertion:
 			return true;
 
-		// Functions' results are checked if the call's is, as in (() => regex("a"))()
-		// and, for callbacks, const xs: T[] = ["a"].map(() => regex("a"))
+		// Callbacks' results may be checked by the parameter's type, as in
+		// make(() => regex("a")), and the results of a function called right away
+		// or a method of a checked value are checked if the call's is, as in
+		// (() => regex("a"))() and [regex("a")].at(0)
 		case AST_NODE_TYPES.CallExpression:
 		case AST_NODE_TYPES.NewExpression:
-			return isFunction(node) && isTypeChecked(parent);
+			return parent.callee === node ? isTypeChecked(parent) : isFunction(node);
 
 		case AST_NODE_TYPES.ConditionalExpression:
 			return parent.test !== node && isTypeChecked(parent);
+
+		case AST_NODE_TYPES.MemberExpression:
+			return parent.object === node && isTypeChecked(parent);
 
 		// Class members can be checked against what the class implements or extends
 		case AST_NODE_TYPES.MethodDefinition:
@@ -762,6 +783,56 @@ function isReturnChecked(fn: TSESTree.Node): boolean {
 	return (
 		!isFunction(fn) ||
 		!!fn.returnType ||
+		hasOverloads(fn) ||
 		(fn.type !== AST_NODE_TYPES.FunctionDeclaration && isTypeChecked(fn))
 	);
+}
+
+/** Whether a function or method has overload signatures its results are checked against. */
+function hasOverloads(fn: TSESTree.Node) {
+	const named =
+		fn.parent?.type === AST_NODE_TYPES.MethodDefinition ? fn.parent : fn;
+	const container =
+		named.parent?.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
+		named.parent?.type === AST_NODE_TYPES.ExportNamedDeclaration
+			? named.parent.parent
+			: named.parent;
+	const getName = (node: TSESTree.Node) =>
+		node.type === AST_NODE_TYPES.FunctionDeclaration ||
+		node.type === AST_NODE_TYPES.TSDeclareFunction
+			? node.id?.name
+			: (node.type === AST_NODE_TYPES.MethodDefinition ||
+						node.type === AST_NODE_TYPES.TSAbstractMethodDefinition) &&
+				  !node.computed &&
+				  node.key.type === AST_NODE_TYPES.Identifier
+				? `${String(node.static)} ${node.key.name}`
+				: undefined;
+	const name = getName(named);
+
+	if (
+		name === undefined ||
+		!container ||
+		!("body" in container) ||
+		!Array.isArray(container.body)
+	) {
+		return false;
+	}
+
+	return (container.body as TSESTree.Node[]).some((sibling) => {
+		const declaration =
+			(sibling.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
+				sibling.type === AST_NODE_TYPES.ExportNamedDeclaration) &&
+			sibling.declaration
+				? sibling.declaration
+				: sibling;
+
+		return (
+			declaration !== named &&
+			getName(declaration) === name &&
+			(declaration.type === AST_NODE_TYPES.TSDeclareFunction ||
+				(declaration.type === AST_NODE_TYPES.MethodDefinition &&
+					declaration.value.type ===
+						AST_NODE_TYPES.TSEmptyBodyFunctionExpression))
+		);
+	});
 }

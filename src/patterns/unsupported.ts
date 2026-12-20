@@ -232,8 +232,11 @@ function occupiesPattern(node: AST.Element): boolean {
 				alternative.elements.some(occupiesPattern),
 			);
 
+		// arkregex counts * and + as taking up space, even around nothing, as in $(?:)*
 		case "Quantifier":
-			return node.max > 0 && occupiesPattern(node.element);
+			return (
+				node.max === Infinity || (node.max > 0 && occupiesPattern(node.element))
+			);
 
 		default:
 			return true;

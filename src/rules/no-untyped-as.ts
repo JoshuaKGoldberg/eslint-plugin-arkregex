@@ -1,6 +1,7 @@
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 
 import { getRegexCall, getStaticFlags } from "../arkregex/calls.ts";
+import { isWideRegexType } from "../arkregex/imports.ts";
 import { getSurroundingFunction } from "../nodes.ts";
 import { convertPattern, toStringLiteral } from "../patterns/convert.ts";
 import { parsePattern } from "../patterns/parse.ts";
@@ -20,7 +21,11 @@ export const rule = createRule<[], "untyped" | "useRegex">({
 			CallExpression(node) {
 				const call = getRegexCall(node, sourceCode);
 
-				if (!call?.as || node.typeArguments || isTypedByContext(node)) {
+				if (
+					!call?.as ||
+					node.typeArguments ||
+					isTypedByContext(node, sourceCode)
+				) {
 					return;
 				}
 
@@ -100,22 +105,17 @@ export const rule = createRule<[], "untyped" | "useRegex">({
 	name: "no-untyped-as",
 });
 
-function isNativeType(node: TSESTree.TypeNode) {
-	return (
-		node.type === AST_NODE_TYPES.TSTypeReference &&
-		node.typeName.type === AST_NODE_TYPES.Identifier &&
-		node.typeName.name === "RegExp"
-	);
-}
-
 /** Whether the type that an expression is expected to be may give `regex.as()` its types. */
-function isTypedByContext(node: TSESTree.Expression): boolean {
+function isTypedByContext(
+	node: TSESTree.Expression,
+	sourceCode: TSESLint.SourceCode,
+): boolean {
 	const { parent } = node;
 
 	switch (parent.type) {
 		case AST_NODE_TYPES.AccessorProperty:
 		case AST_NODE_TYPES.PropertyDefinition:
-			return isUseful(parent.typeAnnotation);
+			return isUseful(parent.typeAnnotation, sourceCode);
 
 		case AST_NODE_TYPES.ArrayExpression:
 		case AST_NODE_TYPES.ChainExpression:
@@ -123,10 +123,10 @@ function isTypedByContext(node: TSESTree.Expression): boolean {
 		case AST_NODE_TYPES.LogicalExpression:
 		case AST_NODE_TYPES.ObjectExpression:
 		case AST_NODE_TYPES.TSNonNullExpression:
-			return isTypedByContext(parent);
+			return isTypedByContext(parent, sourceCode);
 
 		case AST_NODE_TYPES.ArrowFunctionExpression:
-			return parent.body === node && isUseful(parent.returnType);
+			return parent.body === node && isUseful(parent.returnType, sourceCode);
 
 		// The variable's type would be needed to know
 		case AST_NODE_TYPES.AssignmentExpression:
@@ -137,31 +137,36 @@ function isTypedByContext(node: TSESTree.Expression): boolean {
 				// The destructured value's type would be needed to know
 				parent.parent.type === AST_NODE_TYPES.Property ||
 				parent.parent.type === AST_NODE_TYPES.ArrayPattern ||
-				isUseful(parent.left.typeAnnotation)
+				isUseful(parent.left.typeAnnotation, sourceCode)
 			);
 
 		case AST_NODE_TYPES.Property:
 			return (
 				parent.parent.type === AST_NODE_TYPES.ObjectExpression &&
-				isTypedByContext(parent.parent)
+				isTypedByContext(parent.parent, sourceCode)
 			);
 
 		case AST_NODE_TYPES.ReturnStatement:
-			return isUseful(getSurroundingFunction(parent)?.returnType);
+			return isUseful(getSurroundingFunction(parent)?.returnType, sourceCode);
 
 		case AST_NODE_TYPES.TSAsExpression:
 		case AST_NODE_TYPES.TSSatisfiesExpression:
 		case AST_NODE_TYPES.TSTypeAssertion:
-			return !isNativeType(parent.typeAnnotation);
+			return !isWideRegexType(parent.typeAnnotation, sourceCode);
 
 		case AST_NODE_TYPES.VariableDeclarator:
-			return isUseful(parent.id.typeAnnotation);
+			return isUseful(parent.id.typeAnnotation, sourceCode);
 
 		default:
 			return false;
 	}
 }
 
-function isUseful(annotation: TSESTree.TSTypeAnnotation | undefined) {
-	return !!annotation && !isNativeType(annotation.typeAnnotation);
+function isUseful(
+	annotation: TSESTree.TSTypeAnnotation | undefined,
+	sourceCode: TSESLint.SourceCode,
+) {
+	return (
+		!!annotation && !isWideRegexType(annotation.typeAnnotation, sourceCode)
+	);
 }

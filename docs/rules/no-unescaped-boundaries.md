@@ -28,12 +28,5 @@ import { regex } from "arkregex";
 regex("\\bword\\b");
 ```
 
-`\b` always means a backspace inside of a character class, so this isn't reported:
-
-```ts
-import { regex } from "arkregex";
-
-regex("[\b]");
-```
-
-To match a backspace anywhere else, use `"\x08"`.
+`\b` always means a backspace inside of a character class, so this rule doesn't report `regex("[\b]")`, though [`no-control-character`](./no-control-character.md) does.
+To match a backspace, use a `\\x08` escape, as in `regex("\\x08")`.

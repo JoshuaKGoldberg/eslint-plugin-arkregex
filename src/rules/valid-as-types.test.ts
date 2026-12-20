@@ -37,6 +37,11 @@ regex.as<"a", { flags: "g" }>("a", "i");
 			code: `${importRegex}regex.as<"a", { captures: ["a", "b"] }>("(a)");`,
 			errors: [{ data: { actual: 2, expected: 1 }, messageId: "captures" }],
 		},
+		// Groups don't depend on flags, so they're checked when flags aren't known
+		{
+			code: `${importRegex}declare const flags: string; regex.as<"a", { captures: ["a", "b"] }>("(a)", flags);`,
+			errors: [{ data: { actual: 2, expected: 1 }, messageId: "captures" }],
+		},
 		{
 			code: `${importRegex}regex.as<"a", { captures: ["a"] | ["a", "b"] }>("(a)");`,
 			errors: [

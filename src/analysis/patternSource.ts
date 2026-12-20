@@ -1,6 +1,9 @@
+import type { AST as RegexpAST } from "@eslint-community/regexpp";
 import type { TSESLint } from "@typescript-eslint/utils";
 import type { AST, Rule, SourceCode } from "eslint";
 import type { Expression, Literal } from "estree";
+
+import { visitRegExpAST } from "@eslint-community/regexpp";
 
 import type { RegexCall } from "../arkregex/calls.ts";
 
@@ -70,13 +73,13 @@ class PatternReplaceRange {
 		this.patternRange = patternRange;
 	}
 
-	remove(fixer: Rule.RuleFixer): null | Rule.Fix {
+	remove(fixer: Rule.RuleFixer): null | Rule.Fix[] {
 		return this.replace(fixer, "");
 	}
 
 	/** @returns The fix, or null if `regex()` wouldn't accept the changed pattern. */
-	replace(fixer: Rule.RuleFixer, text: string): null | Rule.Fix {
-		return this.#source.replaceAll(fixer, [{ range: this, text }])?.[0] ?? null;
+	replace(fixer: Rule.RuleFixer, text: string): null | Rule.Fix[] {
+		return this.#source.replaceAll(fixer, [{ range: this, text }]);
 	}
 
 	/** Writes text as part of the string literal this range is in. */
@@ -272,9 +275,28 @@ export class PatternSource {
 			text: range.toSource(text),
 		}));
 
-		return edits.every(({ node }) => this.#isValidAfter(node, edits))
-			? edits.map(({ range, text }) => fixer.replaceTextRange(range, text))
-			: null;
+		if (!edits.every(({ node }) => this.#isValidAfter(node, edits))) {
+			return null;
+		}
+
+		const fixes = edits.map(({ range, text }) =>
+			fixer.replaceTextRange(range, text),
+		);
+
+		// arkregex only accepts ^ and $ at the ends, which is checked against this
+		// pattern, so another fix in the same pass mustn't add one too, as in
+		// (?<=^)\b(?<=^) becoming ^\b^. Fixes spanning the pattern don't overlap.
+		if (
+			countAnchors(changed, this.#flags) > countAnchors(this.value, this.#flags)
+		) {
+			const [start, end] = getRange(this.node);
+			fixes.push(
+				fixer.insertTextBeforeRange([start, start], ""),
+				fixer.insertTextAfterRange([end, end], ""),
+			);
+		}
+
+		return fixes;
 	}
 
 	#getLiteralRange(range: PatternRange, exact: boolean) {
@@ -527,6 +549,26 @@ function getRange(node: Expression) {
  * Finds where part of a String.raw template's value is written. Its value is what's
  * written, apart from line breaks, which are always \n.
  */
+function countAnchors(pattern: string, flags: string) {
+	let count = 0;
+	const ast = parsePattern(pattern, flags);
+
+	if (ast) {
+		visitRegExpAST(ast, {
+			onAssertionEnter(node) {
+				if (
+					(node.kind === "end" || node.kind === "start") &&
+					!isInLookaround(node)
+				) {
+					count++;
+				}
+			},
+		});
+	}
+
+	return count;
+}
+
 function getRawTemplateRange(
 	raw: string,
 	rawStart: number,
@@ -573,4 +615,15 @@ function isSurrogatePair(text: string, index: number) {
 		/[\ud800-\udbff]/.test(text[index] ?? "") &&
 		/[\udc00-\udfff]/.test(text[index + 1] ?? "")
 	);
+}
+
+/** Whether a node is in a lookaround, where arkregex allows anchors anywhere. */
+function isInLookaround(node: RegexpAST.Node) {
+	for (let parent = node.parent; parent; parent = parent.parent) {
+		if (parent.type === "Assertion") {
+			return true;
+		}
+	}
+
+	return false;
 }

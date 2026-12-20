@@ -47,15 +47,18 @@ export const rule = createRule<[], MessageId>({
 
 				const flags = getStaticFlags(call, sourceCode);
 
-				if (flags === undefined) {
-					return;
+				if (flags !== undefined) {
+					checkFlags(getMember("flags"), flags, fallbackNode);
 				}
 
-				checkFlags(getMember("flags"), flags, fallbackNode);
-
+				// Groups don't depend on flags, so any that parse the pattern will do
 				const pattern = getStaticString(patternNode, sourceCode);
 				const ast =
-					pattern === undefined ? undefined : parsePattern(pattern, flags);
+					pattern === undefined
+						? undefined
+						: [flags ?? "", "u", "v"]
+								.map((tried) => parsePattern(pattern, tried))
+								.find(Boolean);
 
 				if (ast) {
 					const { count, names } = getGroups(ast);

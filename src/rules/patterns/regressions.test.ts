@@ -1333,6 +1333,9 @@ ruleTester.run("more checked types", noUselessFlag, {
 			'class C implements I { r() { return regex("0", "i"); } }',
 			'class C implements J { r = regex("0", "i"); }',
 			'const r: T = (() => regex("0", "i"))();',
+			// Without types, callbacks' parameters may check their results
+			'setTimeout(() => regex("0", "i"));',
+			'[1].forEach(() => regex("0", "i"));',
 		].map((code) => ({
 			code: implemented(code),
 			errors: [{ messageId: "uselessIgnoreCaseFlag" as const }],
@@ -1340,14 +1343,6 @@ ruleTester.run("more checked types", noUselessFlag, {
 		})),
 		// Nothing checks these
 		...[
-			[
-				'setTimeout(() => regex("0", "i"));',
-				'setTimeout(() => regex("0", ""));',
-			],
-			[
-				'[1].forEach(() => regex("0", "i"));',
-				'[1].forEach(() => regex("0", ""));',
-			],
 			['class C { r = regex("0", "i"); }', 'class C { r = regex("0", ""); }'],
 		].map(([code, output]) => ({
 			code: implemented(code),
@@ -1355,5 +1350,138 @@ ruleTester.run("more checked types", noUselessFlag, {
 			output: implemented(output),
 		})),
 	],
+	valid: [],
+});
+
+/* Twelfth review round */
+
+// With u or v, unwrapping would join two halves of a surrogate pair into one character
+ruleTester.run("unwrapping surrogate halves", noUselessNonCapturingGroup, {
+	invalid: [],
+	valid: [
+		`import { regex } from "arkregex"; regex("\\uD83D(?:\\uDE00)", "u");`,
+	],
+});
+
+ruleTester.run(
+	"unwrapping classes of surrogate halves",
+	noUselessCharacterClass,
+	{
+		invalid: [],
+		valid: [
+			`import { regex } from "arkregex"; regex.as("\\\\uD83D[\\\\uDE00]", "u");`,
+			`import { regex } from "arkregex"; regex.as("\\\\uD83D[\\\\uDE00-\\\\uDE00]", "u");`,
+			`import { regex } from "arkregex"; regex("[\\uD83D[\\uDE00]]", "v");`,
+		],
+	},
+);
+
+ruleTester.run("quantified surrogate halves", noUselessQuantifier, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("\\uD83D{1}\\uDE00", "u");`,
+			errors: [{ messageId: "constOne" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("string literals of surrogate halves", noUselessStringLiteral, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("[\\\\uD83D\\\\q{\\\\uDE00}]", "v");`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+// The engine knows case variants that refa's Unicode data doesn't, as in ƛ and U+A7DC
+ruleTester.run("i flags with newer case variants", noUselessFlag, {
+	invalid: [],
+	valid: [
+		`import { regex } from "arkregex"; regex("ƛ", "i");`,
+		`import { regex } from "arkregex"; regex("ΐ", "iu");`,
+	],
+});
+
+ruleTester.run("adding i with newer case variants", useIgnoreCase, {
+	invalid: [],
+	valid: [
+		`import { regex } from "arkregex"; regex("[aA]ƛ");`,
+		`import { regex } from "arkregex"; regex("[aA]ﬅ", "u");`,
+	],
+});
+
+ruleTester.run("adding u with newer case variants", requireUnicodeRegexp, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("\\u{10D70}", "i");`,
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+// Each removal was checked alone, but both together changed how \c and \\ are read
+ruleTester.run(
+	"several removals next to backslashes",
+	noDupeCharactersCharacterClass,
+	{
+		invalid: [
+			{
+				code: `import { regex } from "arkregex"; regex("[c\\\\c\\\\\\\\c]");`,
+				errors: [
+					{ messageId: "duplicate" },
+					{ messageId: "duplicateNonObvious" },
+					{ messageId: "duplicate" },
+				],
+				output: [
+					`import { regex } from "arkregex"; regex("[c\\\\c\\\\\\\\]");`,
+					`import { regex } from "arkregex"; regex("[c\\\\c]");`,
+				],
+			},
+		],
+		valid: [],
+	},
+);
+
+// arkregex rejects ^ after another, which each fix checks against the pattern before it
+ruleTester.run("several anchors in one pass", noTriviallyNestedAssertion, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("(?<=^)\\\\b(?<=^)");`,
+			errors: [{ messageId: "unexpected" }, { messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; regex("^\\\\b(?<=^)");`,
+		},
+	],
+	valid: [],
+});
+
+// arkregex counts * and + as taking up space, as in $(?:)*
+ruleTester.run("anchors next to repeated nothing", noTriviallyNestedAssertion, {
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex("(?=$)(?:)*");`],
+});
+
+// Callbacks, overloads and members of checked values are checked against their types
+ruleTester.run("flags of checked callbacks", requireUnicodeRegexp, {
+	invalid: [
+		`declare function make(f: () => unknown): void; make(() => regex("0", "i"));`,
+		`declare function make(f: () => unknown): void; make(function () { return regex("0", "i"); });`,
+		`const xs: unknown[] = ["a"].map(() => regex("0", "i")).filter(Boolean);`,
+		`function f(): unknown; function f() { return regex("0", "i"); }`,
+		`class A { f(): unknown; f() { return regex("0", "i"); } }`,
+		`const a: unknown = [regex("0", "i")][0];`,
+		`const a: unknown = { r: regex("0", "i") }.r;`,
+		`const a: { r: unknown } = { ...{ r: regex("0", "i") } };`,
+	].map((code) => ({
+		code: `import { regex } from "arkregex"; ${code}`,
+		errors: [{ messageId: "require" as const }],
+		output: null,
+	})),
 	valid: [],
 });

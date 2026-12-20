@@ -18,6 +18,8 @@ This rule checks patterns created in the same file.
 ```ts
 import { regex } from "arkregex";
 
+declare const value: string;
+
 const version = regex("^v(\\d)$");
 
 // The type of major is string | undefined
@@ -29,6 +31,8 @@ const major = value.match(version)?.[1];
 ```ts
 import { regex } from "arkregex";
 
+declare const value: string;
+
 const version = regex("^v(\\d)$");
 
 // The type of major is `${number}` | undefined
@@ -39,6 +43,8 @@ const major = version.exec(value)?.[1];
 
 ```ts
 import { regex } from "arkregex";
+
+declare const value: string;
 
 const digits = regex("\\d", "g");
 

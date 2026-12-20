@@ -24,6 +24,21 @@ function invalid(code: string, output?: string) {
 
 ruleTester.run("no-untyped-as", rule, {
 	invalid: [
+		// A bare Regex type has no types for the pattern
+		{
+			code: `import { type Regex, regex } from "arkregex"; const a: Regex = regex.as("a");`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { type Regex, regex } from "arkregex"; const a: Regex = regex("a");`,
+						},
+					],
+				},
+			],
+		},
 		{
 			code: `
 import { regex } from "arkregex";

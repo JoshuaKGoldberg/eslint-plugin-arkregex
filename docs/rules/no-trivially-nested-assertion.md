@@ -23,5 +23,5 @@ regex("(?!(?=a))b");
 import { regex } from "arkregex";
 
 regex("a$");
-regex("(?!a)b");
+regex("(?!a)\\w");
 ```

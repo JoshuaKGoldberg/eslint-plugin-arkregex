@@ -1,11 +1,13 @@
 import type ts from "typescript";
 
+import { RegExpParser } from "@eslint-community/regexpp";
 import {
 	AST_NODE_TYPES,
 	ESLintUtils,
 	TSESLint,
 	TSESTree,
 } from "@typescript-eslint/utils";
+import { analyse } from "scslre";
 
 import {
 	getStaticFlags,
@@ -154,10 +156,13 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 			const source = call?.node.arguments.at(0);
 			const pattern = source && getStaticString(source, sourceCode);
 
-			return pattern !== undefined &&
-				flags !== undefined &&
-				parsePattern(pattern, flags)
-				? values.every((value) => new RegExp(pattern, flags).test(value))
+			const native =
+				pattern !== undefined && flags !== undefined
+					? getSafeRegExp(pattern, flags)
+					: undefined;
+
+			return native
+				? values.every((value) => native.test(value))
 				: !!getStringLiterals(predicateType);
 		}
 
@@ -558,4 +563,29 @@ function someDescendant(
 				),
 		)
 	);
+}
+
+/**
+ * Creates a RegExp for a pattern if it's safe to run on values from the code: the
+ * engine running ESLint accepts it, which older ones don't for some syntax, such as
+ * (?i:), and it can't backtrack super-linearly, which could make linting hang.
+ */
+function getSafeRegExp(pattern: string, flags: string) {
+	const ast = parsePattern(pattern, flags);
+
+	if (!ast) {
+		return undefined;
+	}
+
+	try {
+		const native = new RegExp(pattern, flags);
+		const { reports } = analyse({
+			flags: new RegExpParser().parseFlags(flags),
+			pattern: ast,
+		});
+
+		return reports.length ? undefined : native;
+	} catch {
+		return undefined;
+	}
 }

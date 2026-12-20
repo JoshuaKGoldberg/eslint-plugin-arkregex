@@ -11,6 +11,7 @@ import {
 } from "../../analysis/context.ts";
 import { extractExpressionReferences } from "../../analysis/expressionReferences.ts";
 import { isKnownMethodCall } from "../../analysis/nodes.ts";
+import { hasStaleCaseFolding } from "../../analysis/staleCaseFolding.ts";
 import { isString, maybeString } from "../../analysis/typeTracker.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
 
@@ -192,7 +193,11 @@ function createUselessIgnoreCaseFlagVisitor(context: Rule.RuleContext) {
 
 			return {
 				onPatternLeave(pattern) {
-					if (!isCaseVariant(pattern, flags, false)) {
+					if (
+						!isCaseVariant(pattern, flags, false) &&
+						// as in /ƛ/i, which matches U+A7DC
+						!hasStaleCaseFolding(pattern, flags)
+					) {
 						context.report({
 							fix: fixRemoveFlag(patternContext, "i"),
 							loc: getFlagLocation("i"),

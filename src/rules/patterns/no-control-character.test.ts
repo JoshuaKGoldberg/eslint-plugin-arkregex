@@ -19,6 +19,11 @@ const validPatterns = [
 	"`a\\n`",
 	"`\\\\t`",
 	"`[\\\\b]`",
+	// Backspaces, which are often intended, written as escapes
+	"`\\\\x08`",
+	"`\\\\u0008`",
+	"`\\x08`",
+	String.raw`"\u{8}"`,
 ];
 
 ruleTester.run("no-control-character", rule, {
@@ -26,7 +31,7 @@ ruleTester.run("no-control-character", rule, {
 		...[
 			String.raw`import { regex } from "arkregex"; regex("\\cA");`,
 			String.raw`import { regex } from "arkregex"; regex("\\01");`,
-			String.raw`import { regex } from "arkregex"; regex("\\x08");`,
+			String.raw`import { regex } from "arkregex"; regex("\\x07");`,
 			String.raw`import { regex } from "arkregex"; regex("\b");`,
 			'import { regex } from "arkregex"; regex(`\\x1f`);',
 		].map((code) => ({ code, errors: [{ messageId: "unexpected" as const }] })),

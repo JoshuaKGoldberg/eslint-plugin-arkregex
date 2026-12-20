@@ -23,6 +23,6 @@ regex("a\\b(a|-)");
 ```ts
 import { regex } from "arkregex";
 
-regex("a\\b-a");
-regex("a\\b-");
+regex("a\\b.");
+regex("\\w\\b.");
 ```

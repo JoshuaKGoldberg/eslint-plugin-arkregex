@@ -68,7 +68,7 @@ export const rule = createPatternRule({
 			unexpected:
 				"Unexpected zero quantifier. The quantifier and its quantified element can be removed without affecting the pattern.",
 			withCapturingGroup:
-				"Unexpected zero quantifier. The quantifier and its quantified element do not affecting the pattern. Try to remove the elements but be careful because it contains at least one capturing group.",
+				"Unexpected zero quantifier. The quantifier and its quantified element don't affect the pattern. Try to remove the elements but be careful because it contains at least one capturing group.",
 
 			// suggestions
 			remove: "Remove this zero quantifier.",

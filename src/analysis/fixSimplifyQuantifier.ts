@@ -15,7 +15,7 @@ export function fixSimplifyQuantifier(
 	quantifier: Quantifier,
 	result: CanSimplify,
 	{ fixReplaceNode }: PatternContext,
-): [replacement: string, fix: (fixer: Rule.RuleFixer) => null | Rule.Fix] {
+): [replacement: string, fix: (fixer: Rule.RuleFixer) => null | Rule.Fix[]] {
 	const ancestor = getClosestAncestor(quantifier, ...result.dependencies);
 
 	let replacement: string;

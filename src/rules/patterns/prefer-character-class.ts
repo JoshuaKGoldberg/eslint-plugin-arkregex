@@ -600,7 +600,7 @@ export const rule = createPatternRule({
 		fixable: "code",
 		messages: {
 			unexpected:
-				"Unexpected the disjunction of single element alternatives. Use character class '[...]' instead.",
+				"Unexpected disjunction of single-element alternatives. Use character class '[...]' instead.",
 		},
 		schema: [
 			{

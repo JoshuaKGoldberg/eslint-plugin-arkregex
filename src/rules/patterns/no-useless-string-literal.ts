@@ -5,7 +5,7 @@ import type {
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
-import { definePatternVisitor } from "../../analysis/context.ts";
+import { canUnwrapped, definePatternVisitor } from "../../analysis/context.ts";
 import { RESERVED_DOUBLE_PUNCTUATOR_CHARS } from "../../analysis/syntax.ts";
 import { createPatternRule } from "../../utils.ts";
 
@@ -25,6 +25,11 @@ export const rule = createPatternRule({
 					) {
 						context.report({
 							fix: fixReplaceNode(csdNode, () => {
+								// as in [\uD83D\q{\uDE00}], which would become one character
+								if (!canUnwrapped(csdNode, saNode.raw)) {
+									return null;
+								}
+
 								const alternativesText = csdNode.alternatives
 									.filter((alt) => alt !== saNode)
 									.map((alt) => alt.raw)

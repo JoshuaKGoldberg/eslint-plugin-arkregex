@@ -9,7 +9,8 @@
 Emoji and other characters that are made of multiple code units or code points are treated as separate characters in character classes and by quantifiers.
 So `[👍]` without the `u` flag doesn't match 👍, only halves of it.
 
-The `u` flag makes patterns treat most of those as one character, but arkregex still infers types for their halves if they're in a character class.
+The `u` and `v` flags make patterns treat most of those as one character, so this rule doesn't report them with those flags.
+arkregex still infers types for their halves in a character class, though, as in `regex("[👍👎]", "u")`.
 The rule suggests alternatives such as `(?:👍|👎)`, which work with any flags.
 
 ## Invalid Code

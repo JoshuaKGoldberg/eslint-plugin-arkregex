@@ -36,10 +36,11 @@ export const rule = createRule<[], "invalid">({
 
 				const error =
 					flags === undefined
-						? // A pattern could be valid with only some flags
-							getPatternError(pattern, "") &&
+						? // A pattern could be valid with only some flags, and the error
+							// without any doesn't mention flags that aren't in the code
 							getPatternError(pattern, "u") &&
-							getPatternError(pattern, "v")
+							getPatternError(pattern, "v") &&
+							getPatternError(pattern, "")
 						: getPatternError(pattern, flags);
 
 				if (error) {

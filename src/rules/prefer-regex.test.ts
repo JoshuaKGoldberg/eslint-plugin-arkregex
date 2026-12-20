@@ -10,13 +10,17 @@ function reported(
 }
 
 /** A pattern that's reported with a suggestion. */
-function suggested(code: string, output: string) {
+function suggested(
+	code: string,
+	output: string,
+	messageId: "useRegex" | "useRegexComplex" = "useRegex",
+) {
 	return {
 		code,
 		errors: [
 			{
 				messageId: "preferRegex" as const,
-				suggestions: [{ messageId: "useRegex" as const, output }],
+				suggestions: [{ messageId, output }],
 			},
 		],
 		output: null,
@@ -138,6 +142,7 @@ value.match(regex("a+", "g"));
 		suggested(
 			`${importRegex}value.match(/first|second|third|fourth|fifth|sixth|seventh/i);`,
 			`${importRegex}value.match(regex("first|second|third|fourth|fifth|sixth|seventh", "i"));`,
+			"useRegexComplex",
 		),
 
 		// Ways to write patterns

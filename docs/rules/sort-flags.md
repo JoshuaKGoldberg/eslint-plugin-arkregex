@@ -22,5 +22,5 @@ regex("a", "mi");
 ```ts
 import { regex } from "arkregex";
 
-regex("a", "im");
+regex("^a", "im");
 ```

@@ -21,7 +21,7 @@ export const rule = createPatternRule({
 							node,
 							suggest: [
 								{
-									fix: fixReplaceNode(cNode, "\\u0008"),
+									fix: fixReplaceNode(cNode, "\\x08"),
 									messageId: "suggest",
 								},
 							],
@@ -42,8 +42,8 @@ export const rule = createPatternRule({
 		},
 		hasSuggestions: true,
 		messages: {
-			suggest: "Use '\\u0008'.",
-			unexpected: "Unexpected '[\\b]'. Use '\\u0008' instead.",
+			suggest: "Use '\\x08'.",
+			unexpected: "Unexpected '[\\b]'. Use '\\x08' instead.",
 		},
 		schema: [],
 		type: "suggestion",

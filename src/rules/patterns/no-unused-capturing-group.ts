@@ -172,7 +172,7 @@ export const rule = createPatternRule({
 				"Capturing group {{identifier}} is defined but never used.",
 
 			// suggestions
-			makeNonCapturing: "Making this a non-capturing group.",
+			makeNonCapturing: "Make this a non-capturing group.",
 		},
 		schema: [
 			{

@@ -126,7 +126,7 @@ export const rule = createPatternRule({
 		},
 		messages: {
 			optionalAssertion:
-				"This assertion effectively optional and does not change the pattern. Either remove the assertion or change the parent quantifier '{{quantifier}}'.",
+				"This assertion is effectively optional and doesn't change the pattern. Either remove the assertion or change the parent quantifier '{{quantifier}}'.",
 		},
 		schema: [],
 		type: "problem",

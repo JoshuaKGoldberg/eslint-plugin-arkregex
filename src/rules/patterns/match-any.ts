@@ -43,7 +43,7 @@ export const rule = createPatternRule({
 			fixer: Rule.RuleFixer,
 			{ patternSource }: PatternContext,
 			regexNode: Node,
-		): null | Rule.Fix {
+		): null | Rule.Fix[] {
 			if (!preference) {
 				return null;
 			}

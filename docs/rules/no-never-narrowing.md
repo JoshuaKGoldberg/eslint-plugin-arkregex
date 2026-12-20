@@ -38,6 +38,8 @@ function describe(value: string) {
 ```ts
 import { regex } from "arkregex";
 
+declare const lines: string[];
+
 const word = regex("\\w");
 
 // This is never[]
@@ -62,6 +64,8 @@ function describe(value: string) {
 
 ```ts
 import { regex } from "arkregex";
+
+declare const lines: string[];
 
 const word = regex("\\w");
 

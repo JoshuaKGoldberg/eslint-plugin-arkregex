@@ -18,7 +18,7 @@ import { createPatternRule } from "../../utils.ts";
  * Returns a fix that makes the given quantifier greedy.
  */
 function makeGreedy({ patternSource }: PatternContext, qNode: Quantifier) {
-	return (fixer: Rule.RuleFixer): null | Rule.Fix => {
+	return (fixer: Rule.RuleFixer): null | Rule.Fix[] => {
 		if (qNode.greedy) {
 			return null;
 		}

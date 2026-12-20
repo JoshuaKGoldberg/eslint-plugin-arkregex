@@ -22,6 +22,7 @@ import {
 } from "../../analysis/caseVariation.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { mention } from "../../analysis/mention.ts";
+import { hasStaleCaseFolding } from "../../analysis/staleCaseFolding.ts";
 import { UsageOfPattern } from "../../analysis/usage.ts";
 import { cachedFn } from "../../analysis/util.ts";
 import { createPatternRule } from "../../utils.ts";
@@ -201,7 +202,11 @@ export const rule = createPatternRule({
 				return {};
 			}
 
-			if (isCaseVariant(patternAst, flags)) {
+			if (
+				isCaseVariant(patternAst, flags) ||
+				// as in /[aA]ƛ/, which would match U+A7DC with i
+				hasStaleCaseFolding(patternAst, flags)
+			) {
 				// We can't add the i flag
 				return {};
 			}
@@ -285,7 +290,7 @@ export const rule = createPatternRule({
 								return null;
 							}
 
-							const fix = [patternFix];
+							const fix = [...patternFix];
 							if (Array.isArray(flagsFix)) {
 								fix.push(...flagsFix);
 							} else {

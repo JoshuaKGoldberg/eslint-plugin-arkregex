@@ -7,7 +7,7 @@
 <!-- end auto-generated rule header -->
 
 `[\\b]` matches a backspace, unlike `\\b`, which is a word boundary.
-A `\x08` string escape is easier to understand.
+A `\\x08` escape is easier to understand.
 
 See also [`no-unescaped-boundaries`](./no-unescaped-boundaries.md), which reports `\b` string escapes.
 
@@ -25,5 +25,5 @@ regex("[\\b]");
 import { regex } from "arkregex";
 
 regex("\\b");
-regex("\x08");
+regex("\\x08");
 ```

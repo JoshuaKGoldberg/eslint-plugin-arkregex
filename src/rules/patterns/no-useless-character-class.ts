@@ -150,6 +150,11 @@ export const rule = createPatternRule({
 
 					const replacement = unwrapped.join("");
 
+					// as in \uD83D[\uDE00-\uDE00], which would become one character with u
+					if (!canUnwrapped(ccNode, replacement)) {
+						return;
+					}
+
 					// For example, regex("[\\n]") is accepted, but regex("\\n") isn't
 					if (!patternSource.acceptsReplacement(ccNode, replacement)) {
 						return;

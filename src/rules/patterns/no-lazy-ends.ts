@@ -142,12 +142,12 @@ export const rule = createPatternRule({
 			suggestMakeGreedy:
 				"Make the quantifier greedy. (This changes the behavior of the regex.)",
 			suggestRange:
-				"Replace the quantifier with '{{{min}}}'. (This does not changes the behavior of the regex.)",
+				"Replace the quantifier with '{{{min}}}'. (This doesn't change the behavior of the regex.)",
 			suggestRemoveElement:
-				"Remove the quantified element. (This does not changes the behavior of the regex.)",
+				"Remove the quantified element. (This doesn't change the behavior of the regex.)",
 
 			suggestRemoveQuantifier:
-				"Remove the quantifier. (This does not changes the behavior of the regex.)",
+				"Remove the quantifier. (This doesn't change the behavior of the regex.)",
 			uselessElement:
 				"The quantifier and the quantified element can be removed because the quantifier is lazy and has a minimum of 0.",
 			uselessQuantifier:

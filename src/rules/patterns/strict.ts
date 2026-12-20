@@ -254,7 +254,7 @@ export const rule = createPatternRule({
 			incompleteEscapeSequence:
 				"Incomplete escape sequence {{expr}}. Either use a valid escape sequence or remove the useless escaping.",
 			invalidControlEscape:
-				"Invalid or incomplete control escape sequence. Either use a valid control escape sequence or escaping the standalone backslash.",
+				"Invalid or incomplete control escape sequence. Either use a valid control escape sequence or escape the standalone backslash.",
 			invalidPropertyEscape:
 				"Invalid property escape sequence {{expr}}. Either use a valid property escape sequence or remove the useless escaping.",
 			octalEscape:
@@ -269,7 +269,7 @@ export const rule = createPatternRule({
 
 			// assertion
 			quantifiedAssertion:
-				"Assertion are not allowed to be quantified directly.",
+				"Assertions aren't allowed to be quantified directly.",
 
 			// validator
 			regexMessage: "{{message}}.",

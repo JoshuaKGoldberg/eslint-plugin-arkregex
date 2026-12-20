@@ -33,16 +33,18 @@ const plugin = {
 };
 
 const recommended = createConfig(
+	"recommended",
 	(docs) => !docs.requiresTypeChecking && !docs.strict && !docs.stylistic,
 );
 
 const recommendedTypeChecked = createConfig(
+	"recommendedTypeChecked",
 	(docs) => !docs.strict && !docs.stylistic,
 );
 
-const strict = createConfig((docs) => !!docs.strict);
+const strict = createConfig("strict", (docs) => !!docs.strict);
 
-const stylistic = createConfig((docs) => !!docs.stylistic);
+const stylistic = createConfig("stylistic", (docs) => !!docs.stylistic);
 
 export const { configs } = plugin;
 
@@ -50,8 +52,12 @@ export { rules };
 
 export default plugin;
 
-function createConfig(includes: (docs: RuleDocs) => boolean) {
+function createConfig(
+	configName: string,
+	includes: (docs: RuleDocs) => boolean,
+) {
 	return {
+		name: `arkregex/${configName}`,
 		plugins: {
 			arkregex: plugin as ESLint.Plugin,
 		},

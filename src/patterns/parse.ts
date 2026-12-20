@@ -8,6 +8,13 @@ const validator = new RegExpValidator();
 export function getFlagsError(flags: string) {
 	return getErrorMessage(() => {
 		validator.validateFlags(flags);
+
+		// regexpp's validator allows both, though they can't be used together
+		if (flags.includes("u") && flags.includes("v")) {
+			throw new SyntaxError(
+				`Invalid regular expression flags '${flags}': the u and v flags can't be used together`,
+			);
+		}
 	});
 }
 

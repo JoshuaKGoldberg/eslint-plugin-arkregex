@@ -23,7 +23,8 @@ export interface Options {
 	importSource?: "arkregex" | "arktype";
 }
 
-type MessageId = "dynamic" | "preferRegex" | "unsupported" | "useRegex";
+type MessageId =
+	"dynamic" | "preferRegex" | "unsupported" | "useRegex" | "useRegexComplex";
 
 interface NativePattern {
 	flags: string;
@@ -76,9 +77,11 @@ export const rule = createRule<[Options?], MessageId>({
 				messageId: "preferRegex",
 				node,
 				...(fix &&
-					(isSafeToFix(node, sourceCode) && !isComplex(native)
-						? { fix }
-						: { suggest: [{ fix, messageId: "useRegex" }] })),
+					(!isSafeToFix(node, sourceCode)
+						? { suggest: [{ fix, messageId: "useRegex" }] }
+						: isComplex(native)
+							? { suggest: [{ fix, messageId: "useRegexComplex" }] }
+							: { fix })),
 			});
 		}
 
@@ -146,6 +149,8 @@ export const rule = createRule<[Options?], MessageId>({
 				"Prefer arkregex's regex.as() with type arguments over a native regular expression. regex() may not support {{ syntax }}.",
 			useRegex:
 				"Use regex(). Its .test() may narrow values to never when they don't match.",
+			useRegexComplex:
+				"Use regex(). With the i flag, this many letters may be too complex for TypeScript to infer.",
 		},
 		schema: [
 			{

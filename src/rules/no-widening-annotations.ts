@@ -1,7 +1,7 @@
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 
 import { getRegexCall } from "../arkregex/calls.ts";
-import { getArkregexImport, getImportedName } from "../arkregex/imports.ts";
+import { isWideRegexType } from "../arkregex/imports.ts";
 import { createRule } from "../utils.ts";
 
 export const rule = createRule<[], "removeAnnotation" | "widening">({
@@ -17,7 +17,7 @@ export const rule = createRule<[], "removeAnnotation" | "widening">({
 				if (
 					!node.init ||
 					!annotation ||
-					!isWideType(annotation.typeAnnotation, sourceCode) ||
+					!isWideRegexType(annotation.typeAnnotation, sourceCode) ||
 					isExported(node, sourceCode)
 				) {
 					return;
@@ -78,27 +78,5 @@ function isExported(
 					AST_NODE_TYPES.TSExportAssignment,
 				].includes(reference.identifier.parent.type),
 			)
-	);
-}
-
-/** Whether a type is `RegExp`, or arkregex's `Regex` without type arguments. */
-function isWideType(node: TSESTree.TypeNode, sourceCode: TSESLint.SourceCode) {
-	if (
-		node.type !== AST_NODE_TYPES.TSTypeReference ||
-		node.typeArguments ||
-		node.typeName.type !== AST_NODE_TYPES.Identifier
-	) {
-		return false;
-	}
-
-	if (node.typeName.name === "RegExp") {
-		return true;
-	}
-
-	const specifier = getArkregexImport(node.typeName, sourceCode);
-
-	return (
-		specifier?.type === AST_NODE_TYPES.ImportSpecifier &&
-		getImportedName(specifier) === "Regex"
 	);
 }

@@ -40,6 +40,8 @@ const a = regex("a");
 				`const a: RegExp = regex("a"); a.test("");`,
 				`const a = regex("a"); a.test("");`,
 			],
+			// arkregex's regex type is the same as Regex
+			[`const a: regex = regex("a");`, `const a = regex("a");`],
 		].map(([code, output]) => ({
 			code: importRegex + code,
 			errors: [
@@ -54,6 +56,20 @@ const a = regex("a");
 				},
 			],
 		})),
+		{
+			code: `import * as ark from "arkregex"; const a: ark.Regex = ark.regex("a");`,
+			errors: [
+				{
+					messageId: "widening",
+					suggestions: [
+						{
+							messageId: "removeAnnotation",
+							output: `import * as ark from "arkregex"; const a = ark.regex("a");`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		`const a: RegExp = regex("a");`,

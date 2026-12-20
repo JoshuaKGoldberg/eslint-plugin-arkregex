@@ -22,5 +22,5 @@ regex("(a(?!(b))\\2)");
 import { regex } from "arkregex";
 
 regex("(a)\\1");
-regex("(?:(a)|b)\\1");
+regex("(a|b)\\1");
 ```
