@@ -7,6 +7,7 @@ import type {
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
+import { isCased } from "../../analysis/caseVariation.ts";
 import { canUnwrapped, definePatternVisitor } from "../../analysis/context.ts";
 import { RESERVED_DOUBLE_PUNCTUATOR_CHARS } from "../../analysis/syntax.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
@@ -115,7 +116,12 @@ export const rule = createPatternRule({
 
 							messageData = { type: "character" };
 						} else if (element.type === "CharacterClassRange") {
-							if (element.min.value !== element.max.value) {
+							// arkregex's types count the character toward the case variants
+							// they list for i, but not ranges
+							if (
+								element.min.value !== element.max.value ||
+								(flags.ignoreCase && isCased(element.min.value))
+							) {
 								return;
 							}
 

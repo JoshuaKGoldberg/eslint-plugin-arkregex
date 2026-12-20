@@ -17,6 +17,7 @@ import type {
 } from "../../analysis/patternSource.ts";
 
 import {
+	exceedsTypedCaseVariants,
 	getIgnoreCaseFlags,
 	hasTypeCaseMismatch,
 	isCaseVariant,
@@ -208,7 +209,9 @@ export const rule = createPatternRule({
 				// as in /[aA]ƛ/, which would match U+A7DC with i
 				hasStaleCaseFolding(patternAst, flags) ||
 				// as in /[σς]/ or /ß/, whose types for i would differ
-				hasTypeCaseMismatch(patternAst, flags)
+				hasTypeCaseMismatch(patternAst, flags) ||
+				// as in /[aA][bB][cC][dD][eE][fF][gG]/, whose types for i would be string
+				exceedsTypedCaseVariants(patternAst)
 			) {
 				// We can't add the i flag
 				return {};

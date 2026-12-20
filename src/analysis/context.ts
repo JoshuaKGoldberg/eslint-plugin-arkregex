@@ -723,10 +723,10 @@ function isTypeChecked(node: TSESTree.Node, fromFunction = false): boolean {
 	switch (parent?.type) {
 		case AST_NODE_TYPES.AccessorProperty:
 		case AST_NODE_TYPES.PropertyDefinition:
-			return (
-				parent.value === node &&
-				(!!parent.typeAnnotation || isClassChecked(parent.parent.parent))
-			);
+			return parent.key === node
+				? parent.computed
+				: parent.value === node &&
+						(!!parent.typeAnnotation || isClassChecked(parent.parent.parent));
 
 		case AST_NODE_TYPES.ArrayExpression:
 		case AST_NODE_TYPES.AwaitExpression:
@@ -748,8 +748,12 @@ function isTypeChecked(node: TSESTree.Node, fromFunction = false): boolean {
 			return true;
 
 		// Comparisons check types, as in regex("a", "i").flags === "i"
+		// Comparisons narrow by literal types, as does in with its key
 		case AST_NODE_TYPES.BinaryExpression:
-			return ["!=", "!==", "==", "==="].includes(parent.operator);
+			return (
+				["!=", "!==", "==", "==="].includes(parent.operator) ||
+				(parent.operator === "in" && parent.left === node)
+			);
 
 		// Callbacks' results may be checked by the parameter's type, as in
 		// make(() => regex("a")), and the results of a function called right away
@@ -770,12 +774,16 @@ function isTypeChecked(node: TSESTree.Node, fromFunction = false): boolean {
 
 		// Class members can be checked against what the class implements or extends
 		case AST_NODE_TYPES.MethodDefinition:
-			return isClassChecked(parent.parent.parent);
-
-		case AST_NODE_TYPES.Property:
 			return (
-				parent.value === node && isTypeChecked(parent.parent, fromFunction)
+				(parent.key === node && parent.computed) ||
+				isClassChecked(parent.parent.parent)
 			);
+
+		// Computed keys are checked against the object's keys, as in { [key]: value }
+		case AST_NODE_TYPES.Property:
+			return parent.key === node
+				? parent.computed
+				: parent.value === node && isTypeChecked(parent.parent, fromFunction);
 
 		case AST_NODE_TYPES.ReturnStatement:
 		case AST_NODE_TYPES.YieldExpression: {

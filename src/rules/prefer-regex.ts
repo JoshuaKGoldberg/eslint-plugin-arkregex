@@ -39,8 +39,12 @@ interface NativePattern {
 // arkregex can infer around 40 to 60, depending on the rest of the pattern
 const maximumInsensitiveLetters = 30;
 
-// arkregex's types fail at around 100,000 strings
+// arkregex's types fail at around 100,000 strings, groups of 31 alternatives, groups
+// of about 30 that are referenced again, and about 1,000 repeats
 const maximumStrings = 20_000;
+const maximumAlternatives = 25;
+const maximumReferencedAlternatives = 20;
+const maximumRepeats = 500;
 
 export const rule = createRule<[Options?], MessageId>({
 	create(context) {
@@ -238,25 +242,38 @@ function isComplex({ flags, pattern }: NativePattern) {
 	);
 }
 
-/** Estimates how many strings arkregex's types list for a pattern, as in (?:a|b)(?:c|d). */
+/**
+ * Estimates how many strings arkregex's types list for a pattern, as in (?:a|b)(?:c|d),
+ * which is infinite for shapes that are too deep for TypeScript.
+ */
 function countStrings(node: AST.Node): number {
 	switch (node.type) {
 		case "Alternative":
-			return Math.min(
-				node.elements.reduce(
-					(count, element) => count * countStrings(element),
-					1,
-				),
-				Number.MAX_SAFE_INTEGER,
+			return node.elements.reduce(
+				(count, element) => Math.min(count * countStrings(element), Infinity),
+				1,
 			);
+
+		// Many alternatives are too deep, even when they're one string each, and more so
+		// when a backreference repeats them
+		case "Backreference":
+			return [node.resolved]
+				.flat()
+				.some(
+					(group) => group.alternatives.length > maximumReferencedAlternatives,
+				)
+				? Infinity
+				: 1;
 
 		case "CapturingGroup":
 		case "Group":
 		case "Pattern":
-			return node.alternatives.reduce(
-				(count, alternative) => count + countStrings(alternative),
-				0,
-			);
+			return node.alternatives.length > maximumAlternatives
+				? Infinity
+				: node.alternatives.reduce(
+						(count, alternative) => count + countStrings(alternative),
+						0,
+					);
 
 		case "CharacterClass":
 			return !node.negate &&
@@ -264,11 +281,26 @@ function countStrings(node: AST.Node): number {
 				? Math.max(node.elements.length, 1)
 				: 1;
 
+		// Each count of repeats is listed, as in a? for "" and "a"
 		case "Quantifier": {
 			const each = countStrings(node.element);
-			const repeats = Number.isFinite(node.max) ? node.max : node.min;
+			const max = Number.isFinite(node.max) ? node.max : node.min;
 
-			return Math.min(each ** repeats, Number.MAX_SAFE_INTEGER);
+			if (max > maximumRepeats) {
+				return Infinity;
+			}
+
+			let count = 0;
+
+			for (
+				let repeats = node.min;
+				repeats <= max && count <= maximumStrings;
+				repeats++
+			) {
+				count += each ** repeats;
+			}
+
+			return count;
 		}
 
 		default:

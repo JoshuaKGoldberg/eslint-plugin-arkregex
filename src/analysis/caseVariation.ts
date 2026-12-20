@@ -265,3 +265,45 @@ export function hasTypeCaseMismatch(node: Node, flags: ReadonlyFlags) {
 		);
 	});
 }
+
+/** How many cased characters arkregex's types list case variants of for the i flag. */
+const maximumTypedCaseVariants = 6;
+
+/**
+ * Whether arkregex's types would give up on case variants with the i flag, which they
+ * only list for the first few cased characters and classes, typing the rest as string.
+ */
+export function exceedsTypedCaseVariants(node: Node) {
+	let count = 0;
+
+	hasSomeDescendant(
+		node,
+		(descendant) => {
+			if (
+				(descendant.type === "Character" &&
+					descendant.parent.type !== "CharacterClass" &&
+					descendant.parent.type !== "CharacterClassRange" &&
+					isCased(descendant.value)) ||
+				(descendant.type === "CharacterClass" &&
+					hasSomeDescendant(
+						descendant,
+						(inner) => inner.type === "Character" && isCased(inner.value),
+					))
+			) {
+				count++;
+			}
+
+			return count > maximumTypedCaseVariants;
+		},
+		(descendant) => descendant.type !== "CharacterClass",
+	);
+
+	return count > maximumTypedCaseVariants;
+}
+
+/** Whether a character has case variants, which arkregex's types list for i. */
+export function isCased(value: number) {
+	const char = String.fromCodePoint(value);
+
+	return char.toLowerCase() !== char.toUpperCase();
+}

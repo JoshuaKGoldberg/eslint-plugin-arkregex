@@ -1,6 +1,7 @@
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
+import { isCased } from "../../analysis/caseVariation.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { createPatternRule } from "../../utils.ts";
 
@@ -8,6 +9,7 @@ export const rule = createPatternRule({
 	create(context) {
 		function createVisitor({
 			fixReplaceNode,
+			flags,
 			getPatternLocation,
 			node,
 		}: PatternContext): PatternVisitor {
@@ -28,6 +30,15 @@ export const rule = createPatternRule({
 								ccrNode.start - parent.start,
 							);
 							const rawAfter = parent.raw.slice(ccrNode.end - parent.start);
+
+							// arkregex's types count the characters toward the case variants
+							// they list for i, but not ranges
+							if (
+								flags.ignoreCase &&
+								(isCased(ccrNode.min.value) || isCased(ccrNode.max.value))
+							) {
+								return null;
+							}
 
 							if (/\\(?:x[\dA-Fa-f]?|u[\dA-Fa-f]{0,3})?$/u.test(rawBefore)) {
 								// It will not autofix because it is preceded

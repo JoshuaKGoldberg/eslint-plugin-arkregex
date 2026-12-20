@@ -20,6 +20,7 @@ import { rule as noUselessEscape } from "./no-useless-escape.ts";
 import { rule as noUselessFlag } from "./no-useless-flag.ts";
 import { rule as noUselessNonCapturingGroup } from "./no-useless-non-capturing-group.ts";
 import { rule as noUselessQuantifier } from "./no-useless-quantifier.ts";
+import { rule as noUselessRange } from "./no-useless-range.ts";
 import { rule as noUselessSetOperand } from "./no-useless-set-operand.ts";
 import { rule as noUselessStringLiteral } from "./no-useless-string-literal.ts";
 import { rule as optimalQuantifierConcatenation } from "./optimal-quantifier-concatenation.ts";
@@ -1229,6 +1230,10 @@ ruleTester.run("checked types", noUselessFlag, {
 			'const x: "i" = `${regex("0", "i").flags}` as const;',
 			'const C: new () => { m(): T } = class { m() { return regex("0", "i"); } };',
 			'switch (0) { case 0: function g(): T; function g() { return regex("0", "i"); } }',
+			'declare const t: { i: 1 }; const { [regex("0", "i").flags]: v } = t;',
+			'const o: { i: 1 } = { [regex("0", "i").flags]: 1 };',
+			'declare const o: { i: 1 } | { u: 1 }; if (regex("0", "i").flags in o) {}',
+			'class C { [regex("0", "i").flags]() {} }',
 		].map((code) => ({
 			code: typed(code),
 			errors: [{ messageId: "uselessIgnoreCaseFlag" as const }],
@@ -1652,4 +1657,41 @@ ruleTester.run("empty nested classes", noDupeCharactersCharacterClass, {
 		`import { regex } from "arkregex"; regex("[[]]", "v");`,
 		`import { regex } from "arkregex"; regex("[a[]]", "v");`,
 	],
+});
+
+/* Fifteenth review round */
+// arkregex's types list case variants for i of only the first six cased characters
+ruleTester.run("adding i past arkregex's case variants", useIgnoreCase, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^[aA][bB][cC][dD][eE][fF]$");`,
+			errors: [{ messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; regex("^[a][b][c][d][e][f]$", "i");`,
+		},
+	],
+	valid: [
+		`import { regex } from "arkregex"; regex("^[aA][bB][cC][dD][eE][fF][gG]$");`,
+		`import { regex } from "arkregex"; regex("^[aA]bcdefg$");`,
+	],
+});
+
+ruleTester.run("cased ranges with i", noUselessRange, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^[a-a]bcdefg$", "i");`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("^[a-a]bcdefg$");`,
+			errors: [{ messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; regex("^[a]bcdefg$");`,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("cased ranges with i", noUselessCharacterClass, {
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex("^[a-a]bcdefg$", "i");`],
 });

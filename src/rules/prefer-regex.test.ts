@@ -152,6 +152,21 @@ value.match(regex("a+", "g"));
 			errors: [{ messageId: "preferRegex" }],
 			output: `${importRegex}value.match(regex("first|second|third|fourth|fifth", "i"));`,
 		},
+		// Shapes that are too deep for arkregex's types
+		...[
+			String.raw`/\\b(?:x0|x1|x2|x3|x4|x5|x6|x7|x8|x9|x10|x11|x12|x13|x14|x15|x16|x17|x18|x19|x20|x21|x22|x23|x24|x25|x26|x27|x28|x29|x30)\\b/g`,
+			String.raw`/a?b?c?d?e?f?g?h?i?j?k?l?m?n?o?p?q?/`,
+			String.raw`/a{999}/`,
+			String.raw`/(x0|x1|x2|x3|x4|x5|x6|x7|x8|x9|x10|x11|x12|x13|x14|x15|x16|x17|x18|x19|x20|x21|x22|x23|x24|x25|x26|x27|x28|x29)\\1/`,
+		].map((native) => {
+			const [, pattern, flags] = /^\/(.*)\/(\w*)$/.exec(native) ?? [];
+
+			return suggested(
+				`${importRegex}value.match(${native});`,
+				`${importRegex}value.match(regex(${JSON.stringify(pattern)}${flags ? `, "${flags}"` : ""}));`,
+				"useRegexComplex",
+			);
+		}),
 		// arkregex's types list every string, as in 7 ** 6 days
 		suggested(
 			`${importRegex}value.match(/^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$/);`,
