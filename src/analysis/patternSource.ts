@@ -35,9 +35,9 @@ interface Replacement {
 /** A range in source code that can be edited. */
 class PatternReplaceRange {
 	/** Where this is in the pattern, as opposed to in the source code. */
+	readonly node: Literal;
 	readonly patternRange: PatternRange;
 	readonly range: AST.Range;
-	readonly #node: Literal;
 	readonly #source: PatternSource;
 
 	constructor(
@@ -47,7 +47,7 @@ class PatternReplaceRange {
 		patternRange: PatternRange,
 	) {
 		this.#source = source;
-		this.#node = node;
+		this.node = node;
 		this.range = range;
 		this.patternRange = patternRange;
 	}
@@ -63,7 +63,7 @@ class PatternReplaceRange {
 
 	/** Writes text as part of the string literal this range is in. */
 	toSource(text: string) {
-		const quote = this.#node.raw?.[0] ?? '"';
+		const quote = this.node.raw?.[0] ?? '"';
 
 		return toStringContents(text, quote);
 	}
@@ -149,7 +149,11 @@ export class PatternSource {
 	accepts(pattern: string) {
 		const { as, node } = this.#regexCall;
 
-		if (!parsePattern(pattern, this.#flags)) {
+		if (
+			!parsePattern(pattern, this.#flags) ||
+			// regex<"a">("a") would no longer match its type argument
+			(!as && node.typeArguments)
+		) {
 			return false;
 		}
 
@@ -230,10 +234,18 @@ export class PatternSource {
 				changed.slice(range.patternRange.end);
 		}
 
-		return this.accepts(changed)
-			? replacements.map(({ range, text }) =>
-					fixer.replaceTextRange(range.range, range.toSource(text)),
-				)
+		if (!this.accepts(changed)) {
+			return null;
+		}
+
+		const edits = replacements.map(({ range, text }) => ({
+			node: range.node,
+			range: range.range,
+			text: range.toSource(text),
+		}));
+
+		return edits.every(({ node }) => this.#isValidAfter(node, edits))
+			? edits.map(({ range, text }) => fixer.replaceTextRange(range, text))
 			: null;
 	}
 
@@ -270,6 +282,29 @@ export class PatternSource {
 		return astRange ? { astRange, node: segment.node } : undefined;
 	}
 
+	/**
+	 * Whether a string literal is still valid code after edits. They can make an escape
+	 * before them invalid, as when "\\0(?:1)" becomes "\\01", an octal escape.
+	 */
+	#isValidAfter(
+		node: Literal,
+		edits: readonly { node: Literal; range: AST.Range; text: string }[],
+	) {
+		const [start, end] = getRange(node);
+		let text = this.#sourceCode.text.slice(start, end);
+
+		for (const edit of edits
+			.filter((edit) => edit.node === node)
+			.toSorted((a, b) => b.range[0] - a.range[0])) {
+			text =
+				text.slice(0, edit.range[0] - start) +
+				edit.text +
+				text.slice(edit.range[1] - start);
+		}
+
+		return !/(?<!\\)(?:\\\\)*\\0\d/.test(text);
+	}
+
 	/** Finds why `regex()` may reject a pattern. That can include reasons it wouldn't. */
 	#getRejections(pattern: string) {
 		const ast = parsePattern(pattern, this.#flags);
@@ -278,6 +313,8 @@ export class PatternSource {
 			!ast && "invalid",
 			ast && getUnsupportedSyntax(ast, this.#flags),
 			convertPattern(pattern, this.#flags) !== pattern && "escapes",
+			// arkregex's error messages end with one, so it thinks the pattern is an error
+			pattern.endsWith("\u200b") && "zero-width space",
 		].filter(Boolean);
 	}
 

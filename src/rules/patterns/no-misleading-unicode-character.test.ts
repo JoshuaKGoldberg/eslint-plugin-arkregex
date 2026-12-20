@@ -310,8 +310,10 @@ regex("🇯🇵", "u")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66")\n',
+							output: String.raw`
+import { regex } from "arkregex";
+regex("👨\u200d👩\u200d👦")
+`,
 						},
 					],
 				},
@@ -328,8 +330,10 @@ regex("🇯🇵", "u")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66", "u")\n',
+							output: String.raw`
+import { regex } from "arkregex";
+regex("👨\u200d👩\u200d👦", "u")
+`,
 						},
 					],
 				},
@@ -346,8 +350,10 @@ regex("🇯🇵", "u")
 					suggestions: [
 						{
 							messageId: "fixQuantifier",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("(?:\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66)+")\n',
+							output: String.raw`
+import { regex } from "arkregex";
+regex("(?:👨\u200d👩\u200d👦)+")
+`,
 						},
 					],
 				},
@@ -364,8 +370,10 @@ regex("🇯🇵", "u")
 					suggestions: [
 						{
 							messageId: "fixQuantifier",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("(?:\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66)+", "u")\n',
+							output: String.raw`
+import { regex } from "arkregex";
+regex("(?:👨\u200d👩\u200d👦)+", "u")
+`,
 						},
 					],
 				},
@@ -383,7 +391,7 @@ regex("🇯🇵", "u")
 						{
 							messageId: "fixCharacterClass",
 							output:
-								'\nimport { regex } from "arkregex";\nregex("\u79b0\udb40\udd00|[\u7ac8\u9580\u8c46\u5b50]|[\u7149\udb40\udd01\u7344\u674f\u5bff\u90ce]")\n',
+								'\nimport { regex } from "arkregex";\nregex("\u79b0\\u{e0100}|[\u7ac8\u9580\u8c46\u5b50]|[\u7149\udb40\udd01\u7344\u674f\u5bff\u90ce]")\n',
 						},
 					],
 				},
@@ -396,7 +404,7 @@ regex("🇯🇵", "u")
 						{
 							messageId: "fixCharacterClass",
 							output:
-								'\nimport { regex } from "arkregex";\nregex("[\u7ac8\u9580\u79b0\udb40\udd00\u8c46\u5b50]|\u7149\udb40\udd01|[\u7344\u674f\u5bff\u90ce]")\n',
+								'\nimport { regex } from "arkregex";\nregex("[\u7ac8\u9580\u79b0\udb40\udd00\u8c46\u5b50]|\u7149\\u{e0101}|[\u7344\u674f\u5bff\u90ce]")\n',
 						},
 					],
 				},
@@ -518,8 +526,10 @@ regex("🇯🇵", "")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66", "")\n',
+							output: String.raw`
+import { regex } from "arkregex";
+regex("👨\u200d👩\u200d👦", "")
+`,
 						},
 					],
 				},
@@ -559,8 +569,10 @@ regex("[[\\q{👶🏻}]]", "v")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("[\\\\q{\ud83d\udc76\ud83c\udffb}[\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]]", "v")\n',
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\\q{👶🏻}[👨\u200d👩\u200d👦]]", "v")
+`,
 						},
 					],
 				},
@@ -572,8 +584,10 @@ regex("[[\\q{👶🏻}]]", "v")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("[\ud83d\udc76\ud83c\udffb[\\\\q{\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66}]]", "v")\n',
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[👶🏻[\\q{👨\u200d👩\u200d👦}]]", "v")
+`,
 						},
 					],
 				},
@@ -590,8 +604,10 @@ regex("[[\\q{👶🏻}]]", "v")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("[\\\\q{\ud83d\udc76\ud83c\udffb|\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66}]", "v")\n',
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\\q{👶🏻|👨\u200d👩\u200d👦}]", "v")
+`,
 						},
 					],
 				},
@@ -608,8 +624,10 @@ regex("[[\\q{👶🏻}]]", "v")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("[\\\\q{\ud83d\udc76\ud83c\udffb|\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66}&]", "v")\n',
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\\q{👶🏻|👨\u200d👩\u200d👦}&]", "v")
+`,
 						},
 					],
 				},
@@ -638,8 +656,10 @@ regex("[[\\q{👶🏻}]]", "v")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("[\\\\q{\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66}]", "v")\n',
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\\q{👨\u200d👩\u200d👦}]", "v")
+`,
 						},
 					],
 				},
@@ -656,8 +676,10 @@ regex("[[\\q{👶🏻}]]", "v")
 					suggestions: [
 						{
 							messageId: "fixQuantifier",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("(?:\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66)+", "v")\n',
+							output: String.raw`
+import { regex } from "arkregex";
+regex("(?:👨\u200d👩\u200d👦)+", "v")
+`,
 						},
 					],
 				},

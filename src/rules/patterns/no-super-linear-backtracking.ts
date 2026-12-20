@@ -1,5 +1,6 @@
 import type { Position, SourceLocation } from "estree";
 
+import { hasSomeDescendant } from "regexp-ast-analysis";
 import { analyse } from "scslre";
 
 import type { PatternVisitor } from "../../analysis/ast.ts";
@@ -7,7 +8,7 @@ import type { PatternContext } from "../../analysis/context.ts";
 
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { mention } from "../../analysis/mention.ts";
-import { getJSRegexppAst } from "../../analysis/refa.ts";
+import { getModifierFreePattern } from "../../analysis/modifiers.ts";
 import { UsageOfPattern } from "../../analysis/usage.ts";
 import { createPatternRule } from "../../utils.ts";
 
@@ -41,7 +42,6 @@ export const rule = createPatternRule({
 		function createVisitor(patternContext: PatternContext): PatternVisitor {
 			const {
 				fixReplaceNode,
-				flags,
 				getPatternLocation,
 				getUsageOfPattern,
 				hasModifiers,
@@ -49,11 +49,27 @@ export const rule = createPatternRule({
 				patternAst,
 			} = patternContext;
 
-			const result = analyse(getJSRegexppAst(patternContext), {
+			const modifierFree = getModifierFreePattern(patternContext);
+
+			if (!modifierFree) {
+				return {};
+			}
+
+			const { ast, getOriginal } = modifierFree;
+			const result = analyse(ast, {
 				assumeRejectingSuffix:
 					reportUncertain && getUsageOfPattern() !== UsageOfPattern.whole,
 				reportTypes: { Move: false },
 			});
+
+			// The analysis's rewrites don't keep modifiers, or what lazy quantifiers match first
+			const canSuggest =
+				!hasModifiers() &&
+				!hasSomeDescendant(
+					patternAst,
+					(descendant) =>
+						descendant.type === "Quantifier" && !descendant.greedy,
+				);
 
 			for (const report of result.reports) {
 				const exp = report.exponential
@@ -63,7 +79,7 @@ export const rule = createPatternRule({
 						: "";
 
 				const attack = `/${report.character.literal.source}+/${
-					flags.ignoreCase ? "i" : ""
+					ast.flags.ignoreCase ? "i" : ""
 				}`;
 
 				const fix = fixReplaceNode(
@@ -76,28 +92,28 @@ export const rule = createPatternRule({
 						data: {
 							attack,
 							exp,
-							parent: mention(report.parentQuant),
+							parent: mention(getOriginal(report.parentQuant)),
 						},
-						loc: getPatternLocation(report.quant),
+						loc: getPatternLocation(getOriginal(report.quant)),
 						messageId: "self",
 						node,
-						suggest: hasModifiers() ? [] : [{ fix, messageId: "replace" }],
+						suggest: canSuggest ? [{ fix, messageId: "replace" }] : [],
 					});
 				} else if (report.type === "Trade") {
 					context.report({
 						data: {
 							attack,
-							end: mention(report.endQuant),
+							end: mention(getOriginal(report.endQuant)),
 							exp,
-							start: mention(report.startQuant),
+							start: mention(getOriginal(report.startQuant)),
 						},
 						loc: unionLocations(
-							getPatternLocation(report.startQuant),
-							getPatternLocation(report.endQuant),
+							getPatternLocation(getOriginal(report.startQuant)),
+							getPatternLocation(getOriginal(report.endQuant)),
 						),
 						messageId: "trade",
 						node,
-						suggest: hasModifiers() ? [] : [{ fix, messageId: "replace" }],
+						suggest: canSuggest ? [{ fix, messageId: "replace" }] : [],
 					});
 				}
 			}

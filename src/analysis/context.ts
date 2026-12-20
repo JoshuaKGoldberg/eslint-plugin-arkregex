@@ -10,6 +10,7 @@ import type { RegexCall } from "../arkregex/calls.ts";
 import type {
 	Alternative,
 	CapturingGroup,
+	CharacterClass,
 	CharacterClassElement,
 	Element,
 	Node,
@@ -24,6 +25,7 @@ import type { Quant } from "./quantifier.ts";
 import type { UsageOfPattern } from "./usage.ts";
 
 import { getRegexCalls, getStaticFlagsArgument } from "../arkregex/calls.ts";
+import { parsePattern } from "../patterns/parse.ts";
 import { extractCaptures } from "./common.ts";
 import {
 	getFlagLocation,
@@ -227,7 +229,8 @@ function createPatternContext(
 			(newFlags, includePattern = true) =>
 			(fixer) => {
 				// The types of flags would have to change too
-				if (regexCall.as && regexCall.node.typeArguments) {
+				// Type arguments such as regex<"a", "i"> can include the flags
+				if (regexCall.node.typeArguments) {
 					return null;
 				}
 
@@ -455,12 +458,23 @@ export function fixRemoveCharacterClassElement(
 	context: PatternContext,
 	element: CharacterClassElement,
 ): (fixer: Rule.RuleFixer) => null | Rule.Fix {
-	const cc = element.parent;
-	if (cc.type !== "CharacterClass") {
+	const { parent } = element;
+	if (parent.type !== "CharacterClass") {
 		throw new Error("Only call this function for character class elements.");
 	}
 
+	const cc = parent;
+
 	return context.fixReplaceNode(element, () => {
+		const replacement = getReplacement();
+
+		return replacement !== null &&
+			isOnlyRemoval(context, cc, element, replacement)
+			? replacement
+			: null;
+	});
+
+	function getReplacement() {
 		const textBefore = cc.raw.slice(0, element.start - cc.start);
 		const textAfter = cc.raw.slice(element.end - cc.start);
 
@@ -487,14 +501,6 @@ export function fixRemoveCharacterClassElement(
 			return null;
 		}
 
-		if (
-			elementAfter?.type === "Character" &&
-			/^(?!-)(?:\\.|[^\\])-[^\]]/u.test(textAfter)
-		) {
-			// e.g. [\W-0-9] -> [\W0-9] is incorrect
-			return null;
-		}
-
 		// add a backslash if ...
 		if (
 			// ... the text character is a dash
@@ -509,7 +515,49 @@ export function fixRemoveCharacterClassElement(
 		}
 
 		return "";
-	});
+	}
+}
+
+/**
+ * Whether replacing an element of a class removes only it, rather than also making new ranges,
+ * as when [\W-0-9] becomes [\W0-9] or [\s--_\W] becomes [--_\W].
+ */
+function isOnlyRemoval(
+	{ flagsString, pattern }: PatternContext,
+	cc: CharacterClass,
+	element: CharacterClassElement,
+	replacement: string,
+) {
+	const changed = parsePattern(
+		pattern.slice(0, element.start) + replacement + pattern.slice(element.end),
+		flagsString ?? "",
+	);
+	let changedClass: CharacterClass | undefined;
+
+	if (changed) {
+		visitRegExpAST(changed, {
+			onCharacterClassEnter(node) {
+				if (node.start === cc.start) {
+					changedClass = node;
+				}
+			},
+		});
+	}
+
+	const describe = (node: CharacterClassElement) =>
+		node.type === "Character"
+			? String(node.value)
+			: node.type === "CharacterClassRange"
+				? `${String(node.min.value)}-${String(node.max.value)}`
+				: node.raw;
+
+	return (
+		changedClass?.elements.map(describe).join() ===
+		cc.elements
+			.filter((other) => other !== element)
+			.map(describe)
+			.join()
+	);
 }
 
 /**

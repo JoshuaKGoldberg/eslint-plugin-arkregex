@@ -1,8 +1,7 @@
-import { matchesNoCharacters } from "regexp-ast-analysis";
-
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
+import { matchesNothing } from "../../analysis/characterSets.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { createPatternRule } from "../../utils.ts";
 
@@ -13,7 +12,7 @@ export const rule = createPatternRule({
 
 			return {
 				onCharacterClassEnter(ccNode) {
-					if (matchesNoCharacters(ccNode, flags)) {
+					if (matchesNothing(ccNode, flags)) {
 						context.report({
 							loc: getPatternLocation(ccNode),
 							messageId: ccNode.elements.length ? "cannotMatchAny" : "empty",
@@ -22,7 +21,7 @@ export const rule = createPatternRule({
 					}
 				},
 				onExpressionCharacterClassEnter(ccNode) {
-					if (matchesNoCharacters(ccNode, flags)) {
+					if (matchesNothing(ccNode, flags)) {
 						context.report({
 							loc: getPatternLocation(ccNode),
 							messageId: "cannotMatchAny",
@@ -35,6 +34,7 @@ export const rule = createPatternRule({
 
 		return definePatternVisitor(context, {
 			createVisitor,
+			supportsModifiers: true,
 		});
 	},
 	meta: {

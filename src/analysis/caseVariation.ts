@@ -1,5 +1,6 @@
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
+import { CharSet } from "refa";
 import {
 	hasSomeDescendant,
 	isEmptyBackreference,
@@ -19,6 +20,7 @@ import type {
 	StringAlternative,
 } from "./ast.ts";
 
+import { parsePattern } from "../patterns/parse.ts";
 import { assertNever, cachedFn } from "./util.ts";
 
 /**
@@ -40,6 +42,66 @@ const getCaseSensitiveFlags = cachedFn(
 			: toCache({ ...flags, ignoreCase: false });
 	},
 );
+
+/** Characters that have another case, such as a and A, but not 1. */
+const getCasedCharacters = cachedFn((flags: ReadonlyFlags): CharSet => {
+	const pattern = parsePattern(String.raw`\p{Changes_When_Casemapped}`, "u");
+	const all = toUnicodeSet(
+		pattern!.alternatives[0].elements[0] as CharacterSet,
+		{ unicode: true },
+	).chars;
+
+	return flags.unicode || flags.unicodeSets
+		? all
+		: CharSet.empty(0xffff).union(
+				all.ranges
+					.filter((range) => range.min <= 0xffff)
+					.map((range) => ({
+						max: Math.min(range.max, 0xffff),
+						min: range.min,
+					})),
+			);
+});
+
+/** Whether an element can match a character that has another case. */
+function canMatchCased(
+	element: Element,
+	flags: ReadonlyFlags,
+	seen = new Set<Element>([element]),
+): boolean {
+	const cased = getCasedCharacters(flags);
+
+	return hasSomeDescendant(
+		element,
+		(node) => {
+			switch (node.type) {
+				case "Backreference":
+					return [node.resolved]
+						.flat()
+						.some(
+							(group) =>
+								!seen.has(group) &&
+								canMatchCased(group, flags, seen.add(group)),
+						);
+				case "Character":
+				case "CharacterClass":
+				case "CharacterSet":
+				case "ExpressionCharacterClass": {
+					const set = toUnicodeSet(node, flags);
+
+					// strings such as \q{ab} are rare, so they're assumed to have cased characters
+					return !set.accept.isEmpty || !set.chars.isDisjointWith(cased);
+				}
+
+				default:
+					return false;
+			}
+		},
+		(node) =>
+			node.type !== "CharacterClass" &&
+			node.type !== "ExpressionCharacterClass",
+	);
+}
 
 /**
  * Returns whether the given element **will not** behave the same with or
@@ -135,11 +197,13 @@ export function isCaseVariant(
 					// case-variant in Unicode mode
 					return unicodeLike && d.kind === "word";
 
-				case "Backreference": {
+				case "Backreference":
 					// With the i flag, these also match what their group captured in
 					// another case, even if the group itself isn't case variant
-					return !isEmptyBackreference(d, flags);
-				}
+					return (
+						!isEmptyBackreference(d, flags) &&
+						[d.resolved].flat().some((group) => canMatchCased(group, iUnset))
+					);
 
 				case "Character":
 				case "CharacterClass":

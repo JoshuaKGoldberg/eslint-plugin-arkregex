@@ -23,11 +23,14 @@ export const rule = createRule<[], "unsorted">({
 					if (flags.value !== sorted) {
 						context.report({
 							data: { flags: flags.value, sorted },
-							fix: (fixer) =>
-								fixer.replaceTextRange(
-									[flags.range[0] + 1, flags.range[1] - 1],
-									sorted,
-								),
+							// Type arguments such as regex<"a", "ig"> can include the flags
+							fix: node.typeArguments
+								? null
+								: (fixer) =>
+										fixer.replaceTextRange(
+											[flags.range[0] + 1, flags.range[1] - 1],
+											sorted,
+										),
 							messageId: "unsorted",
 							node: flags,
 						});

@@ -12,6 +12,7 @@ import type { QuantifiableElement, Quantifier } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
+import { hasCapturingGroup } from "../../analysis/common.ts";
 import { canUnwrapped, definePatternVisitor } from "../../analysis/context.ts";
 import { createPatternRule } from "../../utils.ts";
 
@@ -90,7 +91,10 @@ export const rule = createPatternRule({
 							loc: getPatternLocation(qNode),
 							messageId: "emptyQuestionMark",
 							node,
-							suggest: [suggestRemoveQuant(qNode)],
+							// (\d*)? and (\d*) differ in whether the group is undefined, and in its type
+							suggest: hasCapturingGroup(qNode.element)
+								? []
+								: [suggestRemoveQuant(qNode)],
 						});
 						return;
 					}

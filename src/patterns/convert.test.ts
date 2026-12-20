@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 
-import { convertPattern, toStringLiteral } from "./convert.ts";
+import {
+	convertPattern,
+	toStringContents,
+	toStringLiteral,
+} from "./convert.ts";
 
 describe(convertPattern, () => {
 	it.each([
@@ -56,5 +60,23 @@ describe(toStringLiteral, () => {
 		["\u{E0001}", String.raw`"\u{e0001}"`],
 	])("writes %j as %s", (value, expected) => {
 		expect(toStringLiteral(value)).toBe(expected);
+	});
+});
+
+describe(toStringContents, () => {
+	// Expected values use \\ for a backslash the function writes
+	it.each([
+		["a‍b", '"', "a\\u200db"],
+		["\u{1f468}‍\u{1f469}", '"', "\u{1f468}\\u200d\u{1f469}"],
+		["❤️", '"', "❤️"],
+		["a️", '"', "a\\ufe0f"],
+		["❤️️", '"', "❤️\\ufe0f"],
+		["a⠀", '"', "a\\u2800"],
+		["禰\u{e0100}", '"', "禰\\u{e0100}"],
+		["é", '"', "é"],
+		[`'"`, "'", `\\'"`],
+		[`'"`, '"', `'\\"`],
+	])("%j in %s", (value, quote, expected) => {
+		expect(toStringContents(value, quote)).toBe(expected);
 	});
 });

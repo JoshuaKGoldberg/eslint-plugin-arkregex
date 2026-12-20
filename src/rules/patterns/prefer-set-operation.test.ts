@@ -8,33 +8,69 @@ ruleTester.run("prefer-set-operation", rule, {
 import { regex } from "arkregex";
 regex("(?!a)\\w", "v")
 `,
-			errors: [{ column: 8, endColumn: 13, line: 3, messageId: "unexpected" }],
-			output: String.raw`
+			errors: [
+				{
+					column: 8,
+					endColumn: 13,
+					line: 3,
+					messageId: "unexpected",
+					suggestions: [
+						{
+							messageId: "widen",
+							output: String.raw`
 import { regex } from "arkregex";
 regex("[\\w--a]", "v")
 `,
+						},
+					],
+				},
+			],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
 regex("\\w(?<=\\d)", "v")
 `,
-			errors: [{ column: 11, endColumn: 19, line: 3, messageId: "unexpected" }],
-			output: String.raw`
+			errors: [
+				{
+					column: 11,
+					endColumn: 19,
+					line: 3,
+					messageId: "unexpected",
+					suggestions: [
+						{
+							messageId: "widen",
+							output: String.raw`
 import { regex } from "arkregex";
 regex("[\\w&&\\d]", "v")
 `,
+						},
+					],
+				},
+			],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
 regex("(?!-)&", "v")
 `,
-			errors: [{ column: 8, endColumn: 13, line: 3, messageId: "unexpected" }],
-			output: String.raw`
+			errors: [
+				{
+					column: 8,
+					endColumn: 13,
+					line: 3,
+					messageId: "unexpected",
+					suggestions: [
+						{
+							messageId: "widen",
+							output: String.raw`
 import { regex } from "arkregex";
 regex("[\\&--\\-]", "v")
 `,
+						},
+					],
+				},
+			],
 		},
 	],
 	valid: [

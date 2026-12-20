@@ -1,8 +1,11 @@
 import { ruleTester } from "../ruleTester.ts";
+import { rule as matchAny } from "./match-any.ts";
 import { rule as noDupeCharactersCharacterClass } from "./no-dupe-characters-character-class.ts";
 import { rule as noDupeDisjunctions } from "./no-dupe-disjunctions.ts";
+import { rule as noEmptyCharacterClass } from "./no-empty-character-class.ts";
 import { rule as noInvisibleCharacter } from "./no-invisible-character.ts";
 import { rule as noPotentiallyUselessBackreference } from "./no-potentially-useless-backreference.ts";
+import { rule as noSuperLinearBacktracking } from "./no-super-linear-backtracking.ts";
 import { rule as noTriviallyNestedAssertion } from "./no-trivially-nested-assertion.ts";
 import { rule as noTriviallyNestedQuantifier } from "./no-trivially-nested-quantifier.ts";
 import { rule as noUselessAssertions } from "./no-useless-assertions.ts";
@@ -13,10 +16,12 @@ import { rule as noUselessQuantifier } from "./no-useless-quantifier.ts";
 import { rule as noUselessStringLiteral } from "./no-useless-string-literal.ts";
 import { rule as optimalQuantifierConcatenation } from "./optimal-quantifier-concatenation.ts";
 import { rule as preferCharacterClass } from "./prefer-character-class.ts";
+import { rule as preferPlusQuantifier } from "./prefer-plus-quantifier.ts";
 import { rule as preferPredefinedAssertion } from "./prefer-predefined-assertion.ts";
 import { rule as preferQuestionQuantifier } from "./prefer-question-quantifier.ts";
 import { rule as preferSetOperation } from "./prefer-set-operation.ts";
 import { rule as preferW } from "./prefer-w.ts";
+import { rule as sortFlags } from "./sort-flags.ts";
 import { rule as strict } from "./strict.ts";
 import { rule as useIgnoreCase } from "./use-ignore-case.ts";
 
@@ -271,4 +276,192 @@ ruleTester.run("types of constants", useIgnoreCase, {
 		},
 	],
 	valid: [],
+});
+
+// Second review round
+
+const call = (args: string) =>
+	`import { regex } from "arkregex"; regex(${args});`;
+
+ruleTester.run("octal escapes made by fixes", noUselessNonCapturingGroup, {
+	invalid: [
+		{
+			code: call(String.raw`"\0(?:1)"`),
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+		{
+			code: call(String.raw`'x\0(?:5)x'`),
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run(
+	"invisible characters written by fixes",
+	noUselessNonCapturingGroup,
+	{
+		invalid: [
+			{
+				code: call('"x(?:a\\u200db)y"'),
+				errors: [{ messageId: "unexpected" }],
+				output: call('"xa\\u200dby"'),
+			},
+			{
+				code: call('"x(?:\\u2800)y"'),
+				errors: [{ messageId: "unexpected" }],
+				output: call('"x\\u2800y"'),
+			},
+		],
+		valid: [],
+	},
+);
+
+ruleTester.run("backtracking with modifiers", noSuperLinearBacktracking, {
+	invalid: [
+		{
+			code: call(`"^(?i:a*)A*b$"`),
+			errors: [{ messageId: "trade" }],
+		},
+	],
+	valid: [call(`"^(?-i:x)*(?-i:X)*y$", "i"`)],
+});
+
+ruleTester.run("flag-independent rules with modifiers", noEmptyCharacterClass, {
+	invalid: [
+		{
+			code: call(`"(?i:x)[]"`),
+			errors: [{ messageId: "empty" }],
+		},
+		{
+			code: call(String.raw`"x[^[^a--a]]", "v"`),
+			errors: [{ messageId: "cannotMatchAny" }],
+		},
+	],
+	valid: [call(String.raw`"x[^\\w--\\w]", "v"`)],
+});
+
+// Only the inner classes match any character
+ruleTester.run("nested negated classes", matchAny, {
+	invalid: [
+		{
+			code: call(String.raw`"x[^[^a--a]]", "v"`),
+			errors: [{ messageId: "unexpected" }],
+			output: call(String.raw`"x[^[\\s\\S]]", "v"`),
+		},
+		{
+			code: call(String.raw`"x[^[^a&&b]]", "v"`),
+			errors: [{ messageId: "unexpected" }],
+			output: call(String.raw`"x[^[\\s\\S]]", "v"`),
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run(
+	"ranges made by removing elements",
+	noDupeCharactersCharacterClass,
+	{
+		invalid: [
+			{
+				code: call(String.raw`"[\\s--_\\W]"`),
+				errors: [
+					{ messageId: "subset" },
+					{ messageId: "subset" },
+					{ messageId: "duplicate" },
+				],
+				output: [
+					call(String.raw`"[\\s-_\\W]"`),
+					call(String.raw`"[-_\\W]"`),
+					call(String.raw`"[_\\W]"`),
+				],
+			},
+			{
+				code: call(String.raw`"[a\\D--0-9]"`),
+				errors: [
+					{ messageId: "subset" },
+					{ messageId: "subset" },
+					{ messageId: "duplicate" },
+				],
+				output: call(String.raw`"[\\D--0-9]"`),
+			},
+			{
+				code: call(String.raw`"[\\sa-c\\s-c0-9]", "i"`),
+				errors: [{ messageId: "duplicate" }, { messageId: "subset" }],
+				output: [
+					call(String.raw`"[\\sa-c-c0-9]", "i"`),
+					call(String.raw`"[\\sa-c-0-9]", "i"`),
+				],
+			},
+		],
+		valid: [],
+	},
+);
+
+ruleTester.run("types arkregex would widen", optimalQuantifierConcatenation, {
+	invalid: [
+		{
+			code: call(String.raw`"^\\d\\d*$"`),
+			errors: [
+				{
+					messageId: "combine",
+					suggestions: [
+						{ messageId: "widen", output: call(String.raw`"^\\d+$"`) },
+					],
+				},
+			],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("calls with type arguments", preferPlusQuantifier, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex<"a{1,}">("a{1,}");`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("flags in type arguments", sortFlags, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex<"a", "ig">("a", "ig");`,
+			errors: [{ messageId: "unsorted" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("patterns ending in a zero-width space", noUselessQuantifier, {
+	invalid: [
+		{
+			code: call('"a\\u200b{1}"'),
+			errors: [{ messageId: "constOne" }],
+			output: null,
+		},
+		{
+			code: call(String.raw`"(\\d*)?x"`),
+			errors: [{ messageId: "emptyQuestionMark", suggestions: [] }],
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("backreferences to uncased groups", noUselessFlag, {
+	invalid: [
+		{
+			code: call(String.raw`"(\\d)\\1", "i"`),
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: call(String.raw`"(\\d)\\1", ""`),
+		},
+	],
+	valid: [call(String.raw`"(a\\2)(\\d\\1)", "i"`)],
 });

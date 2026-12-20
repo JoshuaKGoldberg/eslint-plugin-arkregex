@@ -75,27 +75,32 @@ export const rule = createPatternRule({
 					data: {
 						char: element.raw,
 					},
-					fix: fixReplaceNode(parent, () => {
-						const op = assertion.negate ? "--" : "&&";
-						const left = escapeRaw(element.raw);
-						const right = escapeRaw(assertElement.raw);
-						const replacement = `[${left}${op}${right}]`;
-
-						return parent.elements
-							.map((e) => {
-								if (e === assertion) {
-									return "";
-								} else if (e === element) {
-									return replacement;
-								}
-
-								return e.raw;
-							})
-							.join("");
-					}),
 					loc: getPatternLocation(assertion),
 					messageId: "unexpected",
 					node,
+					suggest: [
+						{
+							fix: fixReplaceNode(parent, () => {
+								const op = assertion.negate ? "--" : "&&";
+								const left = escapeRaw(element.raw);
+								const right = escapeRaw(assertElement.raw);
+								const replacement = `[${left}${op}${right}]`;
+
+								return parent.elements
+									.map((e) => {
+										if (e === assertion) {
+											return "";
+										} else if (e === element) {
+											return replacement;
+										}
+
+										return e.raw;
+									})
+									.join("");
+							}),
+							messageId: "widen",
+						},
+					],
 				});
 			}
 
@@ -135,10 +140,12 @@ export const rule = createPatternRule({
 			description: "Prefer character class set operations over lookarounds.",
 			stylistic: true,
 		},
-		fixable: "code",
+		hasSuggestions: true,
 		messages: {
 			unexpected:
 				"This lookaround can be combined with '{{char}}' using a set operation.",
+			widen:
+				"Make this change. It can widen the type arkregex infers, as when (?!0)\\d becomes [\\d--0].",
 		},
 		schema: [],
 		type: "suggestion",

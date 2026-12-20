@@ -50,7 +50,15 @@ function getFixedNode(
 
 	const innerAlternatives = otherAlternatives.map((a) => a.raw).join("|");
 
-	let replacement = `(?:${innerAlternatives})${quant}`;
+	// Groups such as (?i:a|) keep their modifiers
+	const opening =
+		regexNode.type === "Group"
+			? regexNode.raw.slice(
+					0,
+					regexNode.alternatives[0].start - regexNode.start,
+				)
+			: "(?:";
+	let replacement = `${opening}${innerAlternatives})${quant}`;
 	if (regexNode.type === "CapturingGroup") {
 		const [before, after] = getCapturingGroupOuterSource(regexNode);
 		replacement = `${before}${replacement}${after}`;
@@ -137,6 +145,7 @@ export const rule = createPatternRule({
 
 		return definePatternVisitor(context, {
 			createVisitor,
+			supportsModifiers: true,
 		});
 	},
 	meta: {

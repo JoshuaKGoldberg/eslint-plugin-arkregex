@@ -1,6 +1,6 @@
 import type { Rule } from "eslint";
 
-import { hasStrings, matchesAllCharacters } from "regexp-ast-analysis";
+import { hasStrings } from "regexp-ast-analysis";
 
 import type {
 	CharacterClass,
@@ -10,6 +10,7 @@ import type {
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
+import { matchesAll } from "../../analysis/characterSets.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { mention } from "../../analysis/mention.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
@@ -76,7 +77,7 @@ export const rule = createPatternRule({
 
 			function onClass(ccNode: CharacterClass | ExpressionCharacterClass) {
 				if (
-					matchesAllCharacters(ccNode, flags) &&
+					matchesAll(ccNode, flags) &&
 					!hasStrings(ccNode, flags) &&
 					!allows.has(ccNode.raw)
 				) {

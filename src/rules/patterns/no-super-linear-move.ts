@@ -22,9 +22,10 @@ import type {
 	Quantifier,
 } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
+import type { ModifierFreePattern } from "../../analysis/modifiers.ts";
 
 import { definePatternVisitor } from "../../analysis/context.ts";
-import { getJSRegexppAst } from "../../analysis/refa.ts";
+import { getModifierFreePattern } from "../../analysis/modifiers.ts";
 import { UsageOfPattern } from "../../analysis/usage.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
 
@@ -124,10 +125,10 @@ export const rule = createPatternRule({
 		const ignorePartial = getOptions(context).ignorePartial ?? true;
 
 		function getScslreReports(
-			patternContext: PatternContext,
+			{ ast, getOriginal }: ModifierFreePattern,
 			assumeRejectingSuffix: boolean,
 		): Iterable<Report> {
-			const result = analyse(getJSRegexppAst(patternContext, true), {
+			const result = analyse(ast, {
 				assumeRejectingSuffix,
 				reportTypes: { Move: true, Self: false, Trade: false },
 			});
@@ -139,9 +140,9 @@ export const rule = createPatternRule({
 
 				return {
 					attack: `/${r.character.literal.source}+/${
-						patternContext.flags.ignoreCase ? "i" : ""
+						ast.flags.ignoreCase ? "i" : ""
 					}`,
-					quant: r.quant,
+					quant: getOriginal(r.quant),
 				};
 			});
 		}
@@ -161,12 +162,12 @@ export const rule = createPatternRule({
 		 * move across.
 		 */
 		function* getSimpleReports(
-			patternContext: PatternContext,
+			{ ast, getOriginal }: ModifierFreePattern,
 			assumeRejectingSuffix: boolean,
 		): Iterable<Report> {
-			const { flags, patternAst } = patternContext;
+			const { flags, pattern: patternAst } = ast;
 
-			const parser = JS.Parser.fromAst(getJSRegexppAst(patternContext, true));
+			const parser = JS.Parser.fromAst(ast);
 
 			for (const q of findReachableQuantifiers(patternAst, flags)) {
 				if (q.max !== Infinity) {
@@ -238,9 +239,9 @@ export const rule = createPatternRule({
 						min: 1,
 						type: "Quantifier",
 					}).source
-				}/${patternContext.flags.ignoreCase ? "i" : ""}`;
+				}/${flags.ignoreCase ? "i" : ""}`;
 
-				yield { attack, quant: q };
+				yield { attack, quant: getOriginal(q) };
 			}
 		}
 
@@ -261,19 +262,20 @@ export const rule = createPatternRule({
 			const assumeRejectingSuffix =
 				reportUncertain && usage !== UsageOfPattern.whole;
 
+			const modifierFree = getModifierFreePattern(patternContext, true);
+
+			if (!modifierFree) {
+				return {};
+			}
+
 			for (const report of dedupeReports([
-				...getSimpleReports(patternContext, assumeRejectingSuffix),
-				...getScslreReports(patternContext, assumeRejectingSuffix),
+				...getSimpleReports(modifierFree, assumeRejectingSuffix),
+				...getScslreReports(modifierFree, assumeRejectingSuffix),
 			])) {
 				context.report({
 					data: { attack: report.attack },
 					loc: getPatternLocation(report.quant),
-					// The attack string is for the pattern's flags,
-					// so it can be wrong where a group such as (?-i:a*b) changes them
-					messageId:
-						flags.ignoreCase && patternContext.hasModifiers()
-							? "unexpectedWithoutAttack"
-							: "unexpected",
+					messageId: "unexpected",
 					node,
 				});
 			}
@@ -298,8 +300,6 @@ export const rule = createPatternRule({
 		messages: {
 			unexpected:
 				"Any attack string {{attack}} plus some rejecting suffix will cause quadratic runtime because of this quantifier.",
-			unexpectedWithoutAttack:
-				"Some attack strings plus a rejecting suffix will cause quadratic runtime because of this quantifier.",
 		},
 		schema: [
 			{

@@ -618,19 +618,27 @@ export const rule = createPatternRule({
 									left: mention(left),
 									right: mention(right),
 								},
-								fix: fixReplaceNode(aNode, () => {
-									if (involvesCapturingGroup) {
-										return null;
-									}
-
-									const before = aNode.raw.slice(0, left.start - aNode.start);
-									const after = aNode.raw.slice(right.end - aNode.start);
-
-									return before + replacement.raw + after;
-								}),
 								loc: getLoc(left, right, patternContext),
 								messageId: replacement.messageId,
 								node,
+								suggest: [
+									{
+										fix: fixReplaceNode(aNode, () => {
+											if (involvesCapturingGroup) {
+												return null;
+											}
+
+											const before = aNode.raw.slice(
+												0,
+												left.start - aNode.start,
+											);
+											const after = aNode.raw.slice(right.end - aNode.start);
+
+											return before + replacement.raw + after;
+										}),
+										messageId: "widen",
+									},
+								],
 							});
 						} else {
 							context.report({
@@ -640,16 +648,21 @@ export const rule = createPatternRule({
 									fix: mention(replacement.raw),
 									nested: mention(replacement.nested),
 								},
-								fix: fixReplaceNode(replacement.nested, () => {
-									if (involvesCapturingGroup) {
-										return null;
-									}
-
-									return replacement.raw;
-								}),
 								loc: getPatternLocation(replacement.nested),
 								messageId: replacement.messageId,
 								node,
+								suggest: [
+									{
+										fix: fixReplaceNode(replacement.nested, () => {
+											if (involvesCapturingGroup) {
+												return null;
+											}
+
+											return replacement.raw;
+										}),
+										messageId: "widen",
+									},
+								],
 							});
 						}
 					}
@@ -705,10 +718,12 @@ export const rule = createPatternRule({
 								cause,
 								quant: mention(quantifier),
 							},
-							fix: involvesCapturingGroup ? undefined : fix,
 							loc: getPatternLocation(quantifier),
 							messageId: "removeQuant",
 							node,
+							suggest: involvesCapturingGroup
+								? []
+								: [{ fix, messageId: "widen" }],
 						});
 					} else {
 						const cap = involvesCapturingGroup
@@ -722,10 +737,12 @@ export const rule = createPatternRule({
 								fix: mention(replacement),
 								quant: mention(quantifier),
 							},
-							fix: involvesCapturingGroup ? undefined : fix,
 							loc: getPatternLocation(quantifier),
 							messageId: "replaceQuant",
 							node,
+							suggest: involvesCapturingGroup
+								? []
+								: [{ fix, messageId: "widen" }],
 						});
 					}
 				},
@@ -742,7 +759,7 @@ export const rule = createPatternRule({
 			description: "Enforce that quantifiers next to each other don't overlap.",
 			stylistic: true,
 		},
-		fixable: "code",
+		hasSuggestions: true,
 		messages: {
 			combine:
 				"{{left}} and {{right}} can be combined into one quantifier {{fix}}.{{cap}}",
@@ -758,6 +775,8 @@ export const rule = createPatternRule({
 			replace: "{{left}} and {{right}} can be replaced with {{fix}}.{{cap}}",
 			replaceQuant:
 				"{{quant}} can be replaced with {{fix}} because of {{cause}}.{{cap}}",
+			widen:
+				"Make this change. It can widen the type arkregex infers, as when \\d\\d* becomes \\d+.",
 		},
 		schema: [
 			{

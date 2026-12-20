@@ -67,9 +67,9 @@ export function toStringContents(value: string, quote: string) {
 					: character,
 			)
 			// Anything that would be invisible, invalid, or combined with the character before it,
-			// other than the parts of emoji such as 👨‍👩‍👦
+			// other than the variation selector that makes an emoji such as ❤️ colored
 			.replaceAll(
-				/(?!(?<=[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{L}\p{Variation_Selector}])[\u200d\p{Variation_Selector}])(?:[\p{C}\p{DI}\p{Zl}\p{Zp}]|(?! )\p{Zs}|(?<![\p{L}\p{M}])\p{M})/gu,
+				/(?!(?<=\p{Extended_Pictographic})\p{Variation_Selector})(?:[\p{C}\p{DI}\p{Zl}\p{Zp}\u2800]|(?! )\p{Zs}|(?<![\p{L}\p{M}])\p{M})/gu,
 				(character) =>
 					stringEscapes.get(character) ?? toUnicodeEscape(character),
 			)
