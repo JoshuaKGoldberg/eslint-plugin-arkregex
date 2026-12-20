@@ -1,4 +1,9 @@
-import { ASTUtils, ESLintUtils, TSESTree } from "@typescript-eslint/utils";
+import {
+	AST_NODE_TYPES,
+	ASTUtils,
+	ESLintUtils,
+	TSESTree,
+} from "@typescript-eslint/utils";
 
 import { isRegexType } from "../arkregex/types.ts";
 import { createRule } from "../utils.ts";
@@ -44,10 +49,17 @@ export const rule = createRule<[], "runtimeInfer">({
 				);
 			},
 			"ObjectPattern > Property"(node: TSESTree.Property) {
+				const pattern = node.parent;
+
 				check(
 					node.key,
 					ASTUtils.getPropertyName(node, sourceCode.getScope(node)),
-					node.parent,
+					// TypeScript doesn't give types to patterns in assignments, as in
+					// ({ infer } = pattern), so the value's type is used
+					pattern.parent.type === AST_NODE_TYPES.AssignmentExpression &&
+						pattern.parent.left === pattern
+						? pattern.parent.right
+						: pattern,
 				);
 			},
 		};

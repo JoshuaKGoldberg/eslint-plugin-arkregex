@@ -34,6 +34,7 @@ console.log(regex("a").infer);
 			`const { infer } = a;`,
 			`const { inferCaptures: captures } = a;`,
 			`a["inferExecArray"];`,
+			`let y; ({ infer: y } = a);`,
 			`function f({ inferNamedCaptures }: typeof a) { return inferNamedCaptures; }`,
 		].map((code) => ({
 			code: `import { regex } from "arkregex"; const a = regex("a"); ${code}`,
@@ -43,6 +44,7 @@ console.log(regex("a").infer);
 	valid: [
 		`import { regex } from "arkregex"; const a = regex("a"); const { flags } = a;`,
 		`const { infer } = { infer: "" };`,
+		`let y; ({ infer: y } = { infer: "" });`,
 		`import { regex } from "arkregex"; const a = regex("a"); type A = typeof a.infer;`,
 		`import { regex } from "arkregex"; regex("a").flags;`,
 		`import { regex } from "arkregex"; regex.infer;`,

@@ -7,6 +7,7 @@ import { rule as noEmptyCharacterClass } from "./no-empty-character-class.ts";
 import { rule as noEmptyGroup } from "./no-empty-group.ts";
 import { rule as noInvisibleCharacter } from "./no-invisible-character.ts";
 import { rule as noMisleadingUnicodeCharacter } from "./no-misleading-unicode-character.ts";
+import { rule as noObscureRange } from "./no-obscure-range.ts";
 import { rule as noPotentiallyUselessBackreference } from "./no-potentially-useless-backreference.ts";
 import { rule as noRegexSpaces } from "./no-regex-spaces.ts";
 import { rule as noSuperLinearBacktracking } from "./no-super-linear-backtracking.ts";
@@ -1223,6 +1224,11 @@ ruleTester.run("checked types", noUselessFlag, {
 			'const a: T[] = [...[regex("0", "i")]];',
 			'let r: T; r = (0, regex("0", "i"));',
 			'const xs: T[] = ["a"].map(() => regex("0", "i"));',
+			'declare const f: "i"; switch (f) { case regex("0", "i").flags: }',
+			'const o = { i: 1 }; o[regex("0", "i").flags];',
+			'const x: "i" = `${regex("0", "i").flags}` as const;',
+			'const C: new () => { m(): T } = class { m() { return regex("0", "i"); } };',
+			'switch (0) { case 0: function g(): T; function g() { return regex("0", "i"); } }',
 		].map((code) => ({
 			code: typed(code),
 			errors: [{ messageId: "uselessIgnoreCaseFlag" as const }],
@@ -1574,5 +1580,76 @@ ruleTester.run("escaped NULs and backspaces", noControlCharacter, {
 		`import { regex } from "arkregex"; regex("\\x00");`,
 		`import { regex } from "arkregex"; regex("\\u0000");`,
 		`import { regex } from "arkregex"; regex("\\bword\\b");`,
+	],
+});
+
+/* Fourteenth review round */
+// arkregex's types for i use Uppercase and Lowercase, which don't match what i folds
+ruleTester.run("i flags on classes that change types", noUselessFlag, {
+	invalid: ["[ß]", "[ŉ]"].map((pattern) => ({
+		code: `import { regex } from "arkregex"; regex("${pattern}", "i");`,
+		errors: [{ messageId: "uselessIgnoreCaseFlag" as const }],
+		output: null,
+	})),
+	valid: [],
+});
+
+ruleTester.run("case variants whose types differ with i", useIgnoreCase, {
+	invalid: [],
+	valid: [
+		'regex("[ßẞ]", "u")',
+		'regex("^[σςΣ]$", "u")',
+		'regex("^[aA]ß$")',
+	].map((code) => `import { regex } from "arkregex"; ${code};`),
+});
+
+// Ranges written with string escapes are as clear as with pattern escapes
+ruleTester.run("ranges written as string escapes", noObscureRange, {
+	invalid: [],
+	valid: [
+		String.raw`import { regex } from "arkregex"; regex("[\u0300-\u036f]", "u");`,
+		String.raw`import { regex } from "arkregex"; regex("[\u4e00-\u9fff]", "u");`,
+		String.raw`import { regex } from "arkregex"; regex("[\xC0-\xFF]", "u");`,
+		String.raw`import { regex } from "arkregex"; regex("[\u200b-\u200d\ufeff]", "u");`,
+	],
+});
+
+ruleTester.run(
+	"ranges written as string escapes",
+	noMisleadingUnicodeCharacter,
+	{
+		invalid: [],
+		valid: [
+			String.raw`import { regex } from "arkregex"; regex("[\u0300-\u036f]", "u");`,
+			String.raw`import { regex } from "arkregex"; regex("[\u4e00-\u9fff]", "u");`,
+			String.raw`import { regex } from "arkregex"; regex("[\xC0-\xFF]", "u");`,
+			String.raw`import { regex } from "arkregex"; regex("[\u200b-\u200d\ufeff]", "u");`,
+		],
+	},
+);
+
+// Unrelated declarations aren't overloads
+ruleTester.run("functions after other declarations", noUselessFlag, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; declare function log(message: string): void; export function digits() { return regex("0", "i"); }`,
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: `import { regex } from "arkregex"; declare function log(message: string): void; export function digits() { return regex("0", ""); }`,
+		},
+		{
+			code: `import { regex } from "arkregex"; class C { log(): void; log() {} digits() { return regex("0", "i"); } }`,
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: `import { regex } from "arkregex"; class C { log(): void; log() {} digits() { return regex("0", ""); } }`,
+		},
+	],
+	valid: [],
+});
+
+// Empty classes are left to no-empty-character-class
+ruleTester.run("empty nested classes", noDupeCharactersCharacterClass, {
+	invalid: [],
+	valid: [
+		`import { regex } from "arkregex"; regex("[[]]", "v");`,
+		`import { regex } from "arkregex"; regex("[a[]]", "v");`,
 	],
 });

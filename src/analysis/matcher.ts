@@ -1,3 +1,4 @@
+import type { AST } from "@eslint-community/regexpp";
 import type { Concatenation, Element, Expression, Node, NoParent } from "refa";
 
 import { RegExpParser } from "@eslint-community/regexpp";
@@ -10,7 +11,8 @@ import {
 	visitAst,
 	Words,
 } from "refa";
-import { toCache } from "regexp-ast-analysis";
+import { hasSomeDescendant, toCache } from "regexp-ast-analysis";
+import { analyse } from "scslre";
 
 import { parsePattern } from "../patterns/parse.ts";
 import { hasStaleCaseFolding } from "./staleCaseFolding.ts";
@@ -24,17 +26,45 @@ const simplify = new CombinedTransformer([
 	Transformers.removeUnnecessaryAssertions(),
 ]);
 
+/** Strings the engine is run on when a pattern can't be modeled, short enough that backtracking stays quick. */
+const maxNativeLength = 16;
+
 /**
  * Creates a function that finds whether a pattern's .test() matches a string, in
  * time linear in the string, unlike the engine, which can backtrack exponentially.
- * Returns undefined for patterns it can't model, such as ones with backreferences,
- * or whose Unicode data refa has out of date.
+ * Patterns refa can't model, such as ones with lookarounds or modifiers, are run in
+ * the engine on short strings if they can't backtrack super-linearly.
+ * @returns The function, which returns undefined when it can't tell, or undefined.
  */
-export function getLinearMatcher(pattern: string, flags: string) {
+export function getMatcher(
+	pattern: string,
+	flags: string,
+): ((value: string) => boolean | undefined) | undefined {
+	const original = parsePattern(pattern, flags);
+
+	if (!original) {
+		return undefined;
+	}
+
+	// refa's assertion transformers aren't sound with lookarounds, its parser
+	// doesn't apply modifiers, as in (?i:a), and its Unicode data is out of date
+	const linear =
+		hasLookaroundsOrModifiers(original) || hasStaleProperty(original)
+			? undefined
+			: getLinearMatcher(pattern, flags);
+
+	return linear ?? getNativeMatcher(original, pattern, flags);
+}
+
+function getFlags(flags: string) {
+	return flagsParser.parseFlags(flags);
+}
+
+function getLinearMatcher(pattern: string, flags: string) {
 	// .test() finds a match anywhere, which this matches the whole string against
 	const ast = parsePattern(`[\\s\\S]*(?:${pattern})[\\s\\S]*`, flags);
 
-	if (!ast || hasStaleProperty(ast)) {
+	if (!ast) {
 		return undefined;
 	}
 
@@ -57,7 +87,8 @@ export function getLinearMatcher(pattern: string, flags: string) {
 
 		const nfa = NFA.fromRegex(
 			simplified,
-			{ maxCharacter },
+			// refa's parser gives 0xFFFF for the v flag, which has code points
+			{ maxCharacter: parsedFlags.unicodeSets ? 0x10ffff : maxCharacter },
 			{ assertions: "throw" },
 			new NFA.LimitedNodeFactory(maxNodes),
 		);
@@ -70,10 +101,6 @@ export function getLinearMatcher(pattern: string, flags: string) {
 	} catch {
 		return undefined;
 	}
-}
-
-function getFlags(flags: string) {
-	return flagsParser.parseFlags(flags);
 }
 
 function hasAssertions(expression: NoParent<Node>) {
@@ -108,6 +135,35 @@ function isCharacterCheck(assertion: NoParent<Element>) {
  * ^ or (?&lt;!\w) at the start, which refa leaves in the expression.
  * @returns The concatenation, or undefined if it can't match.
  */
+function getNativeMatcher(ast: AST.Pattern, pattern: string, flags: string) {
+	try {
+		const native = new RegExp(pattern, flags);
+
+		if (
+			analyse({ flags: flagsParser.parseFlags(flags), pattern: ast }).reports
+				.length
+		) {
+			return undefined;
+		}
+
+		return (value: string) =>
+			value.length > maxNativeLength ? undefined : native.test(value);
+	} catch {
+		// The engine running ESLint may not support some syntax, as in (?i:)
+		return undefined;
+	}
+}
+
+function hasLookaroundsOrModifiers(ast: AST.Pattern) {
+	return hasSomeDescendant(
+		ast,
+		(node) =>
+			(node.type === "Assertion" &&
+				(node.kind === "lookahead" || node.kind === "lookbehind")) ||
+			(node.type === "Group" && !!node.modifiers),
+	);
+}
+
 function resolveConcatenation(
 	{ elements }: NoParent<Concatenation>,
 	atStart: boolean,

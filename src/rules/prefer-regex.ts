@@ -1,3 +1,5 @@
+import type { AST } from "@eslint-community/regexpp";
+
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 
 import {
@@ -36,6 +38,9 @@ interface NativePattern {
 
 // arkregex can infer around 40 to 60, depending on the rest of the pattern
 const maximumInsensitiveLetters = 30;
+
+// arkregex's types fail at around 100,000 strings
+const maximumStrings = 20_000;
 
 export const rule = createRule<[Options?], MessageId>({
 	create(context) {
@@ -218,12 +223,57 @@ function getConstructorPattern(
 			};
 }
 
-/** Whether TypeScript might not be able to infer a pattern, as `i` can match each letter two ways. */
+/**
+ * Whether TypeScript might not be able to infer a pattern, as `i` can match each
+ * letter two ways, and arkregex's types list each string alternatives can make.
+ */
 function isComplex({ flags, pattern }: NativePattern) {
+	const ast = parsePattern(pattern, flags);
+
 	return (
-		flags.includes("i") &&
-		pattern.replaceAll(/\\.|[^a-z]/gi, "").length > maximumInsensitiveLetters
+		(flags.includes("i") &&
+			pattern.replaceAll(/\\.|[^a-z]/gi, "").length >
+				maximumInsensitiveLetters) ||
+		(!!ast && countStrings(ast) > maximumStrings)
 	);
+}
+
+/** Estimates how many strings arkregex's types list for a pattern, as in (?:a|b)(?:c|d). */
+function countStrings(node: AST.Node): number {
+	switch (node.type) {
+		case "Alternative":
+			return Math.min(
+				node.elements.reduce(
+					(count, element) => count * countStrings(element),
+					1,
+				),
+				Number.MAX_SAFE_INTEGER,
+			);
+
+		case "CapturingGroup":
+		case "Group":
+		case "Pattern":
+			return node.alternatives.reduce(
+				(count, alternative) => count + countStrings(alternative),
+				0,
+			);
+
+		case "CharacterClass":
+			return !node.negate &&
+				node.elements.every((element) => element.type === "Character")
+				? Math.max(node.elements.length, 1)
+				: 1;
+
+		case "Quantifier": {
+			const each = countStrings(node.element);
+			const repeats = Number.isFinite(node.max) ? node.max : node.min;
+
+			return Math.min(each ** repeats, Number.MAX_SAFE_INTEGER);
+		}
+
+		default:
+			return 1;
+	}
 }
 
 function isConstructorPattern(

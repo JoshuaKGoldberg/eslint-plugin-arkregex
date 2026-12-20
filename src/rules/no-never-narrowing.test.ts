@@ -29,6 +29,18 @@ function invalid(
 
 typedRuleTester.run("no-never-narrowing", rule, {
 	invalid: [
+		// Lookarounds and modifiers are run in the engine on short strings
+		...[
+			['"ab"', "\\\\b(?=\\\\w{3})(?=a)", ""],
+			['"a"', "(?=ab)(?=a)", ""],
+			['"\\n"', "^(?-s:.)$", "s"],
+			['"b"', "^(?!b)[ab]$", "v"],
+		].map(([value, pattern, flags]) =>
+			invalid(
+				`declare const a: ${value}; if (!regex("${pattern}", "${flags}").test(a)) { a; }`,
+				`declare const a: ${value}; if (regex("${pattern}", "${flags}").exec(a) === null) { a; }`,
+			),
+		),
 		// The engine could take exponential time on these, so they're matched in linear time
 		invalid(
 			'declare const a: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!"; if (!regex("^(?:a|a)*$").test(a)) { a; }',
@@ -335,6 +347,9 @@ word.exec(line) === null); });`,
 			`declare const a: "a" | "b"; if (!regex("^(a|b)$").test(a)) { a; }`,
 
 			// Patterns that would be unsafe to run, which are left to the types
+			`declare const a: "a"; if (!regex("(?<!b)(?<=a)").test(a)) { a; }`,
+			`declare const a: "YES"; if (!regex("^(?i:yes|no)$").test(a)) { a; }`,
+			`declare const a: "x\\ny"; if (!regex("^x(?s:.)y$").test(a)) { a; }`,
 			`declare const a: "hello world"; if (!regex("^(?:\\\\w+\\\\s?)+$").test(a)) { a; }`,
 			'declare const a: "a"; const r = regex.as<"a">("^a$", "x" as any); if (!r.test(a)) { a; }',
 

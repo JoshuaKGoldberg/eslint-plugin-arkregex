@@ -63,6 +63,8 @@ export function toStringContents(value: string, quote: string) {
 	let result = "";
 	let previous = "";
 	let previousEscaped = false;
+	// Characters written as themselves, which may join into graphemes, as in क्ष
+	let run: string[] = [];
 	let inClass = false;
 	let inString = false;
 	let backslashes = 0;
@@ -76,7 +78,7 @@ export function toStringContents(value: string, quote: string) {
 			!previousEscaped &&
 			!inString &&
 			(inClass || /^[*+?{]$/u.test(characters[index + 1] ?? "")) &&
-			joinsGrapheme(previous, character);
+			joinsGrapheme(run, character);
 		// The variation selector that makes an emoji such as ❤️ colored stays as it is
 		const colorsEmoji: boolean =
 			/^\p{Variation_Selector}$/u.test(character) &&
@@ -121,6 +123,8 @@ export function toStringContents(value: string, quote: string) {
 		backslashes = character === "\\" ? backslashes + 1 : 0;
 		previous = character;
 		previousEscaped = escaped;
+		// Graphemes are rarely longer than this, which keeps this linear
+		run = escaped ? [] : [...run.slice(-maximumGraphemeLength), character];
 	}
 
 	return result;
@@ -128,9 +132,14 @@ export function toStringContents(value: string, quote: string) {
 
 const segmenter = new Intl.Segmenter();
 
-function joinsGrapheme(previous: string, character: string) {
+const maximumGraphemeLength = 16;
+
+function joinsGrapheme(run: string[], character: string) {
+	const text = run.join("");
+
 	return (
-		previous !== "" && [...segmenter.segment(previous + character)].length === 1
+		text !== "" &&
+		[...segmenter.segment(text + character)].at(-1)?.segment !== character
 	);
 }
 

@@ -67,10 +67,7 @@ interface GraphemeProblem {
  */
 type IsWrittenRaw = (character: Character) => boolean;
 
-function getGraphemeBeforeQuant(
-	quant: Quantifier,
-	isWrittenRaw: IsWrittenRaw,
-): string {
+function getGraphemeBeforeQuant(quant: Quantifier): string {
 	const alt = quant.parent;
 
 	// find the start index of the first character left of
@@ -78,7 +75,7 @@ function getGraphemeBeforeQuant(
 	let start = quant.start;
 	for (let i = alt.elements.indexOf(quant) - 1; i >= 0; i--) {
 		const e = alt.elements[i];
-		if (e.type === "Character" && isWrittenRaw(e)) {
+		if (e.type === "Character" && !isEscapeSequence(e.raw)) {
 			start = e.start;
 		} else {
 			break;
@@ -134,8 +131,13 @@ function getGraphemeProblems(
 			);
 
 			if (
-				elements.some(
-					(element) => element.type === "Character" && !isWrittenRaw(element),
+				elements.some((element) =>
+					element.type === "CharacterClassRange"
+						? // The range's - isn't part of a grapheme, as in [\u0300-\u036f]
+							(start < element.max.start && end > element.min.end) ||
+							!isWrittenRaw(element.min) ||
+							!isWrittenRaw(element.max)
+						: element.type === "Character" && !isWrittenRaw(element),
 				)
 			) {
 				continue;
@@ -270,15 +272,27 @@ export const rule = createPatternRule({
 				onQuantifierEnter(qNode) {
 					if (
 						qNode.element.type !== "Character" ||
-						!isWrittenRaw(qNode.element)
+						isEscapeSequence(qNode.element.raw)
 					) {
 						return;
 					}
 
-					const grapheme = getGraphemeBeforeQuant(qNode, isWrittenRaw);
+					const grapheme = getGraphemeBeforeQuant(qNode);
 
 					const problem = getProblem(grapheme, flags);
-					if (problem === null) {
+					const graphemeStart = qNode.element.end - grapheme.length;
+
+					// Finding how characters are written is slower, so it's left until there's a problem
+					if (
+						problem === null ||
+						[...qNode.parent.elements, qNode.element].some(
+							(element) =>
+								element.type === "Character" &&
+								element.start >= graphemeStart &&
+								element.end <= qNode.element.end &&
+								!isWrittenRaw(element),
+						)
+					) {
 						return;
 					}
 

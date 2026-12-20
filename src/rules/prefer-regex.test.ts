@@ -52,6 +52,8 @@ ruleTester.run("prefer-regex", rule, {
 			[String.raw`/e\u0301?/`, String.raw`regex("e\u0301?")`],
 			[String.raw`/\u2764\uFE0F?/`, String.raw`regex("❤\ufe0f?")`],
 			[String.raw`/[e\u0301]/`, String.raw`regex("[e\\u0301]")`],
+			// Conjuncts join a consonant to the one before, after a sign that removes its vowel
+			[String.raw`/क्ष?/u`, String.raw`regex("क्\u0937?", "u")`],
 		].map(([code, output]) => ({
 			code: `${importRegex}${code}.exec("");`,
 			errors: [{ messageId: "preferRegex" as const }],
@@ -149,6 +151,17 @@ value.match(regex("a+", "g"));
 			code: `${importRegex}value.match(/first|second|third|fourth|fifth/i);`,
 			errors: [{ messageId: "preferRegex" }],
 			output: `${importRegex}value.match(regex("first|second|third|fourth|fifth", "i"));`,
+		},
+		// arkregex's types list every string, as in 7 ** 6 days
+		suggested(
+			`${importRegex}value.match(/^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$/);`,
+			`${importRegex}value.match(regex("^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$"));`,
+			"useRegexComplex",
+		),
+		{
+			code: `${importRegex}value.match(/^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$/);`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `${importRegex}value.match(regex("^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$"));`,
 		},
 		suggested(
 			`${importRegex}value.match(/first|second|third|fourth|fifth|sixth|seventh/i);`,

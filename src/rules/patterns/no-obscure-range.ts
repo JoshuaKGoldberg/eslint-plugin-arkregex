@@ -1,4 +1,4 @@
-import type { PatternVisitor } from "../../analysis/ast.ts";
+import type { Character, PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
 import {
@@ -23,10 +23,22 @@ export const rule = createPatternRule({
 		function createVisitor({
 			getPatternLocation,
 			node,
+			patternSource,
 		}: PatternContext): PatternVisitor {
+			// Characters written as string escapes, as in "[\u0300-\u036f]", are as
+			// clear as pattern escapes
+			function getWritten(character: Character) {
+				const text = patternSource.getSourceText(character);
+
+				return text?.startsWith("\\") && !text.startsWith("\\\\")
+					? text
+					: character.raw;
+			}
+
 			return {
 				onCharacterClassRangeEnter(rNode) {
-					const { max, min } = rNode;
+					const max = { ...rNode.max, raw: getWritten(rNode.max) };
+					const min = { ...rNode.min, raw: getWritten(rNode.min) };
 
 					if (min.value === max.value) {
 						// we don't deal with that
@@ -61,7 +73,10 @@ export const rule = createPatternRule({
 
 					context.report({
 						data: {
-							range: mentionChar(rNode),
+							range: mentionChar({
+								...rNode,
+								raw: `${min.raw}-${max.raw}`,
+							}),
 						},
 						loc: getPatternLocation(rNode),
 						messageId: "unexpected",

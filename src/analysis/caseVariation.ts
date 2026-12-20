@@ -16,6 +16,7 @@ import type {
 	CharacterSet,
 	Element,
 	ExpressionCharacterClass,
+	Node,
 	Pattern,
 	StringAlternative,
 } from "./ast.ts";
@@ -230,4 +231,37 @@ export function isCaseVariant(
 			);
 		},
 	);
+}
+
+/**
+ * Whether arkregex's types for the i flag, which use Uppercase and Lowercase, differ
+ * from what the flag matches for some character, as with ß, which i doesn't change
+ * but Uppercase makes SS, and σ, which i also matches with ς. Then adding or removing
+ * the flag, or merging case variants, would change the types.
+ */
+export function hasTypeCaseMismatch(node: Node, flags: ReadonlyFlags) {
+	const ignoreCaseFlags = getIgnoreCaseFlags(flags);
+
+	return hasSomeDescendant(node, (descendant) => {
+		if (descendant.type !== "Character") {
+			return false;
+		}
+
+		const char = String.fromCodePoint(descendant.value);
+		const typed = new Set([char, char.toLowerCase(), char.toUpperCase()]);
+		const folded = toUnicodeSet(descendant, ignoreCaseFlags).chars;
+		const foldedSize = folded.ranges.reduce(
+			(size, { max, min }) => size + max - min + 1,
+			0,
+		);
+
+		return (
+			foldedSize !== typed.size ||
+			[...typed].some(
+				(variant) =>
+					Array.from(variant).length !== 1 ||
+					!folded.has(variant.codePointAt(0) ?? -1),
+			)
+		);
+	});
 }

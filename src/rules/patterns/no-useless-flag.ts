@@ -1,13 +1,13 @@
 import type { Rule } from "eslint";
 import type { CallExpression, Expression, Node, Statement } from "estree";
 
-import { hasSomeDescendant } from "regexp-ast-analysis";
-
-import type { Pattern } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 import type { KnownMethodCall } from "../../analysis/nodes.ts";
 
-import { isCaseVariant } from "../../analysis/caseVariation.ts";
+import {
+	hasTypeCaseMismatch,
+	isCaseVariant,
+} from "../../analysis/caseVariation.ts";
 import {
 	compositingVisitors,
 	definePatternVisitor,
@@ -204,7 +204,7 @@ function createUselessIgnoreCaseFlagVisitor(context: Rule.RuleContext) {
 						context.report({
 							// arkregex's types use Uppercase and Lowercase, so they would change
 							// for characters like ß even though the pattern's matches wouldn't
-							fix: hasTypeCaseVariants(pattern)
+							fix: hasTypeCaseMismatch(pattern, flags)
 								? undefined
 								: fixRemoveFlag(patternContext, "i"),
 							loc: getFlagLocation("i"),
@@ -826,16 +826,3 @@ export const rule = createPatternRule({
 	},
 	name: "no-useless-flag",
 });
-
-/** Whether a pattern has characters outside classes that change with toUpperCase() or toLowerCase(). */
-function hasTypeCaseVariants(pattern: Pattern) {
-	return hasSomeDescendant(pattern, (node) => {
-		if (node.type !== "Character" || node.parent.type === "CharacterClass") {
-			return false;
-		}
-
-		const char = String.fromCodePoint(node.value);
-
-		return char.toUpperCase() !== char || char.toLowerCase() !== char;
-	});
-}

@@ -18,6 +18,7 @@ import type {
 
 import {
 	getIgnoreCaseFlags,
+	hasTypeCaseMismatch,
 	isCaseVariant,
 } from "../../analysis/caseVariation.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
@@ -205,7 +206,9 @@ export const rule = createPatternRule({
 			if (
 				isCaseVariant(patternAst, flags) ||
 				// as in /[aA]ƛ/, which would match U+A7DC with i
-				hasStaleCaseFolding(patternAst, flags)
+				hasStaleCaseFolding(patternAst, flags) ||
+				// as in /[σς]/ or /ß/, whose types for i would differ
+				hasTypeCaseMismatch(patternAst, flags)
 			) {
 				// We can't add the i flag
 				return {};

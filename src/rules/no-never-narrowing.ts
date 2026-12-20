@@ -7,7 +7,7 @@ import {
 	TSESTree,
 } from "@typescript-eslint/utils";
 
-import { getLinearMatcher } from "../analysis/matcher.ts";
+import { getMatcher } from "../analysis/matcher.ts";
 import {
 	getStaticFlags,
 	isMemberNamed,
@@ -157,11 +157,12 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 			// The engine could backtrack exponentially on values from the code
 			const matches =
 				pattern !== undefined && flags !== undefined
-					? getLinearMatcher(pattern, flags)
+					? getMatcher(pattern, flags)
 					: undefined;
+			const results = matches && values.map(matches);
 
-			return matches
-				? values.every(matches)
+			return results?.every((result) => result !== undefined)
+				? results.every(Boolean)
 				: !!getStringLiterals(predicateType);
 		}
 

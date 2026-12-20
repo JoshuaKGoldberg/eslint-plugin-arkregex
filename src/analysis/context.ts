@@ -685,11 +685,17 @@ export function canUnwrapped(
 	);
 }
 
-function hasHeritage(node: TSESTree.Node) {
+/**
+ * Whether a class's members can be checked against types, from what it implements or
+ * extends, or where a class expression is used, as in const C: F = class {}.
+ */
+function isClassChecked(node: TSESTree.Node) {
 	return (
 		(node.type === AST_NODE_TYPES.ClassDeclaration ||
 			node.type === AST_NODE_TYPES.ClassExpression) &&
-		(!!node.superClass || node.implements.length > 0)
+		(!!node.superClass ||
+			!!node.implements?.length ||
+			(node.type === AST_NODE_TYPES.ClassExpression && isTypeChecked(node)))
 	);
 }
 
@@ -719,7 +725,7 @@ function isTypeChecked(node: TSESTree.Node, fromFunction = false): boolean {
 		case AST_NODE_TYPES.PropertyDefinition:
 			return (
 				parent.value === node &&
-				(!!parent.typeAnnotation || hasHeritage(parent.parent.parent))
+				(!!parent.typeAnnotation || isClassChecked(parent.parent.parent))
 			);
 
 		case AST_NODE_TYPES.ArrayExpression:
@@ -758,12 +764,13 @@ function isTypeChecked(node: TSESTree.Node, fromFunction = false): boolean {
 		case AST_NODE_TYPES.ConditionalExpression:
 			return parent.test !== node && isTypeChecked(parent, fromFunction);
 
+		// Computed keys are checked against the object's keys, as in o[regex("a").flags]
 		case AST_NODE_TYPES.MemberExpression:
-			return parent.object === node && isTypeChecked(parent);
+			return parent.object === node ? isTypeChecked(parent) : parent.computed;
 
 		// Class members can be checked against what the class implements or extends
 		case AST_NODE_TYPES.MethodDefinition:
-			return hasHeritage(parent.parent.parent);
+			return isClassChecked(parent.parent.parent);
 
 		case AST_NODE_TYPES.Property:
 			return (
@@ -783,8 +790,14 @@ function isTypeChecked(node: TSESTree.Node, fromFunction = false): boolean {
 		case AST_NODE_TYPES.SequenceExpression:
 			return parent.expressions.at(-1) === node && isTypeChecked(parent);
 
+		case AST_NODE_TYPES.SwitchCase:
+			return parent.test === node;
+
 		case AST_NODE_TYPES.SwitchStatement:
 			return parent.discriminant === node;
+
+		case AST_NODE_TYPES.TemplateLiteral:
+			return isTypeChecked(parent);
 
 		case AST_NODE_TYPES.VariableDeclarator:
 			return !!parent.id.typeAnnotation;
@@ -818,12 +831,18 @@ function hasOverloads(fn: TSESTree.Node) {
 			? named.parent
 			: named;
 	const container = wrapped.parent;
+	// Switch cases hold statements in consequent, as other blocks do in body
+	const siblings =
+		container?.type === AST_NODE_TYPES.SwitchCase
+			? container.consequent
+			: container && "body" in container && Array.isArray(container.body)
+				? (container.body as TSESTree.Node[])
+				: undefined;
 
-	if (!container || !("body" in container) || !Array.isArray(container.body)) {
+	if (!siblings) {
 		return false;
 	}
 
-	const siblings = container.body as TSESTree.Node[];
 	const previous = siblings[siblings.indexOf(wrapped) - 1] as
 		TSESTree.Node | undefined;
 	const signature =
@@ -837,6 +856,37 @@ function hasOverloads(fn: TSESTree.Node) {
 		? (signature?.type === AST_NODE_TYPES.MethodDefinition ||
 				signature?.type === AST_NODE_TYPES.TSAbstractMethodDefinition) &&
 				signature.value.type === AST_NODE_TYPES.TSEmptyBodyFunctionExpression &&
-				signature.static === method.static
-		: signature?.type === AST_NODE_TYPES.TSDeclareFunction;
+				signature.static === method.static &&
+				isSameKey(signature, method)
+		: signature?.type === AST_NODE_TYPES.TSDeclareFunction &&
+				signature.id?.name ===
+					(fn.type === AST_NODE_TYPES.FunctionDeclaration
+						? fn.id?.name
+						: undefined);
+}
+
+/** Whether two methods might have the same name, which computed keys might. */
+function getKeyName({
+	computed,
+	key,
+}: TSESTree.MethodDefinition | TSESTree.TSAbstractMethodDefinition) {
+	if (key.type === AST_NODE_TYPES.Literal) {
+		return String(key.value);
+	}
+
+	return !computed && key.type === AST_NODE_TYPES.Identifier
+		? key.name
+		: key.type === AST_NODE_TYPES.PrivateIdentifier
+			? `#${key.name}`
+			: undefined;
+}
+
+function isSameKey(
+	a: TSESTree.MethodDefinition | TSESTree.TSAbstractMethodDefinition,
+	b: TSESTree.MethodDefinition,
+) {
+	const aName = getKeyName(a);
+	const bName = getKeyName(b);
+
+	return aName === undefined || bName === undefined || aName === bName;
 }

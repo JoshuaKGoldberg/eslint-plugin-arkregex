@@ -50,7 +50,7 @@ Some patterns don't have a fix or suggestion, such as if they:
 - Are in a file without any imports or exports, as it might not be a module
 - Are somewhere that the name `regex` already refers to something else
 
-Long patterns with the `i` flag only have a suggestion, as they can be too complex for TypeScript to infer.
+Long patterns with the `i` flag, and patterns that can match a great many strings, as in `(?:mon|tue|wed|thu|fri|sat|sun)` repeated six times, only have a suggestion, as they can be too complex for TypeScript to infer.
 If you see `Type instantiation is excessively deep and possibly infinite`, use `regex.as()` with type arguments.
 
 ## Unsupported Patterns

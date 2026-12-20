@@ -245,9 +245,12 @@ export const rule = createPatternRule({
 						characterSetAndClasses,
 						duplicates,
 					} = groupElements(ccNode.elements, flags);
+					// Empty classes, as in [[]], are left to no-empty-character-class
 					const elementsOtherThanCharacter = [
 						...characterRanges,
-						...characterSetAndClasses,
+						...characterSetAndClasses.filter(
+							(element) => !toUnicodeSet(element, flags).isEmpty,
+						),
 					];
 
 					// keep track of all reported subset elements
