@@ -505,12 +505,12 @@ regex("[\\S]")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[a-z\\p{L}]", "u")
+regex("[α-ω\\p{Script=Greek}]", "u")
 `,
 			errors: [{ column: 9, endColumn: 12, line: 3, messageId: "subset" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\p{L}]", "u")
+regex("[\\p{Script=Greek}]", "u")
 `,
 		},
 		{

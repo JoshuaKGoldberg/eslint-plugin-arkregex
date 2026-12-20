@@ -754,15 +754,8 @@ regex("(?:\\p{Lu}\\p{L}*|[A-Z]\\w*)", "u")
 					endColumn: 35,
 					line: 3,
 					messageId: "prefixSubset",
-					suggestions: [
-						{
-							messageId: "remove",
-							output: String.raw`
-import { regex } from "arkregex";
-regex("(?:\\p{Lu}\\p{L}*)", "u")
-`,
-						},
-					],
+					// refa's data for \p{L} and \p{Lu} is older than the engine's
+					suggestions: [],
 				},
 			],
 		},

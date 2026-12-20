@@ -116,12 +116,12 @@ regex("\\p{Script=Hiragana}", "u")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[^\\P{Ll}]", "u");
+regex("[^\\P{Lt}]", "u");
 `,
 			errors: [{ column: 8, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\p{Ll}", "u");
+regex("\\p{Lt}", "u");
 `,
 		},
 		{
@@ -184,12 +184,12 @@ const s ="[^\\w]"
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[^\\P{Lowercase_Letter}]", "iv")
+regex("[^\\P{Titlecase_Letter}]", "iv")
 `,
 			errors: [{ column: 8, endColumn: 32, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\p{Lowercase_Letter}", "iv")
+regex("\\p{Titlecase_Letter}", "iv")
 `,
 		},
 		{
@@ -228,7 +228,7 @@ regex("[a]", "iv")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[^[^\\P{Lowercase_Letter}]]", "iv")
+regex("[^[^\\P{Titlecase_Letter}]]", "iv")
 `,
 			errors: [
 				{ column: 8, endColumn: 35, line: 3, messageId: "unexpected" },
@@ -236,29 +236,29 @@ regex("[^[^\\P{Lowercase_Letter}]]", "iv")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\P{Lowercase_Letter}]", "iv")
+regex("[\\P{Titlecase_Letter}]", "iv")
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[^[^[\\p{Lowercase_Letter}&&[ABC]]]]", "iv")
+regex("[^[^[\\p{Titlecase_Letter}&&[ABC]]]]", "iv")
 `,
 			errors: [{ column: 8, endColumn: 44, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[[\\p{Lowercase_Letter}&&[ABC]]]", "iv")
+regex("[[\\p{Titlecase_Letter}&&[ABC]]]", "iv")
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[^[^[\\p{Lowercase_Letter}&&A]--B]]", "iv")
+regex("[^[^[\\p{Titlecase_Letter}&&A]--B]]", "iv")
 `,
 			errors: [{ column: 8, endColumn: 43, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[[\\p{Lowercase_Letter}&&A]--B]", "iv")
+regex("[[\\p{Titlecase_Letter}&&A]--B]", "iv")
 `,
 		},
 	],
@@ -277,7 +277,7 @@ regex("[^\\p{ASCII}]", "iu")
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\P{Ll}]", "iu")
+regex("[^\\P{Lt}]", "iu")
 `,
 		String.raw`
 import { regex } from "arkregex";
@@ -285,7 +285,7 @@ regex("[\\p{Basic_Emoji}]", "v")
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\P{Lowercase_Letter}]", "iu")
+regex("[^\\P{Titlecase_Letter}]", "iu")
 `,
 		`
 import { regex } from "arkregex";

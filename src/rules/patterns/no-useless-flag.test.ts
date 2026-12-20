@@ -40,10 +40,8 @@ regex("K", "i")
 					messageId: "uselessIgnoreCaseFlag",
 				},
 			],
-			output: `
-import { regex } from "arkregex";
-regex("K", "")
-`,
+			// arkregex's types would lose its Lowercase, k
+			output: null,
 		},
 		{
 			code: String.raw`

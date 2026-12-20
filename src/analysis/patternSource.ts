@@ -26,6 +26,7 @@ import {
 	getStringValueRange,
 	isStringLiteral,
 } from "./nodes.ts";
+import { hasStaleProperty } from "./staleProperties.ts";
 
 /** The range of a node/construct within a pattern. */
 export interface PatternRange {
@@ -179,6 +180,11 @@ export class PatternSource {
 	 * Whether a pattern can be changed to another one that means the same.
 	 * That isn't the case if arkregex's types would then reject it or be wrong.
 	 */
+
+	/**
+	 * Whether the pattern uses a Unicode property that refa has out of date data for.
+	 * Changes to it may rely on that data, so they're not made.
+	 */
 	accepts(pattern: string) {
 		const { as, node } = this.#regexCall;
 
@@ -196,6 +202,12 @@ export class PatternSource {
 			: this.#getRejections(pattern).every((rejection) =>
 					this.#getRejections(this.value).includes(rejection),
 				);
+	}
+
+	#hasStaleProperty() {
+		const ast = parsePattern(this.value, this.#flags);
+
+		return !!ast && hasStaleProperty(ast);
 	}
 
 	/**
@@ -265,7 +277,7 @@ export class PatternSource {
 				changed.slice(range.patternRange.end);
 		}
 
-		if (!this.accepts(changed)) {
+		if (!this.accepts(changed) || this.#hasStaleProperty()) {
 			return null;
 		}
 

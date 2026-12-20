@@ -38,6 +38,7 @@ import { extractCapturingGroupReferences } from "./groupReferences.ts";
 import { dereferenceOwnedVariable, isStringLiteral } from "./nodes.ts";
 import { PatternSource } from "./patternSource.ts";
 import { getQuantifierOffsets, quantToString } from "./quantifier.ts";
+import { hasStaleProperty } from "./staleProperties.ts";
 import { parseFlags } from "./syntax.ts";
 import { getUsageOfPattern } from "./usage.ts";
 import { cachedFn, lazy } from "./util.ts";
@@ -236,6 +237,8 @@ function createPatternContext(
 				if (
 					regexCall.node.typeArguments ||
 					(!regexCall.as && isTypeChecked(regexCall.node)) ||
+					// Which flags are useless can rely on out of date Unicode data
+					hasStaleProperty(patternAst) ||
 					!patternSource.acceptsFlags(newFlags)
 				) {
 					return null;
@@ -705,7 +708,7 @@ function isFunction(
  * a function's return type. Arguments aren't included, as their types are rarely that
  * specific.
  */
-function isTypeChecked(node: TSESTree.Node): boolean {
+function isTypeChecked(node: TSESTree.Node, fromFunction = false): boolean {
 	const { parent } = node;
 
 	switch (parent?.type) {
@@ -723,7 +726,7 @@ function isTypeChecked(node: TSESTree.Node): boolean {
 		case AST_NODE_TYPES.ObjectExpression:
 		case AST_NODE_TYPES.SpreadElement:
 		case AST_NODE_TYPES.TSNonNullExpression:
-			return isTypeChecked(parent);
+			return isTypeChecked(parent, fromFunction);
 
 		case AST_NODE_TYPES.ArrowFunctionExpression:
 			return parent.body === node && isReturnChecked(parent);
@@ -735,16 +738,22 @@ function isTypeChecked(node: TSESTree.Node): boolean {
 		case AST_NODE_TYPES.TSTypeAssertion:
 			return true;
 
+		// Comparisons check types, as in regex("a", "i").flags === "i"
+		case AST_NODE_TYPES.BinaryExpression:
+			return ["!=", "!==", "==", "==="].includes(parent.operator);
+
 		// Callbacks' results may be checked by the parameter's type, as in
 		// make(() => regex("a")), and the results of a function called right away
 		// or a method of a checked value are checked if the call's is, as in
 		// (() => regex("a"))() and [regex("a")].at(0)
 		case AST_NODE_TYPES.CallExpression:
 		case AST_NODE_TYPES.NewExpression:
-			return parent.callee === node ? isTypeChecked(parent) : isFunction(node);
+			return parent.callee === node
+				? isTypeChecked(parent)
+				: fromFunction || isFunction(node);
 
 		case AST_NODE_TYPES.ConditionalExpression:
-			return parent.test !== node && isTypeChecked(parent);
+			return parent.test !== node && isTypeChecked(parent, fromFunction);
 
 		case AST_NODE_TYPES.MemberExpression:
 			return parent.object === node && isTypeChecked(parent);
@@ -754,7 +763,9 @@ function isTypeChecked(node: TSESTree.Node): boolean {
 			return hasHeritage(parent.parent.parent);
 
 		case AST_NODE_TYPES.Property:
-			return parent.value === node && isTypeChecked(parent.parent);
+			return (
+				parent.value === node && isTypeChecked(parent.parent, fromFunction)
+			);
 
 		case AST_NODE_TYPES.ReturnStatement:
 		case AST_NODE_TYPES.YieldExpression: {
@@ -766,9 +777,11 @@ function isTypeChecked(node: TSESTree.Node): boolean {
 
 			return !!fn && isReturnChecked(fn);
 		}
-
 		case AST_NODE_TYPES.SequenceExpression:
 			return parent.expressions.at(-1) === node && isTypeChecked(parent);
+
+		case AST_NODE_TYPES.SwitchStatement:
+			return parent.discriminant === node;
 
 		case AST_NODE_TYPES.VariableDeclarator:
 			return !!parent.id.typeAnnotation;
@@ -784,55 +797,43 @@ function isReturnChecked(fn: TSESTree.Node): boolean {
 		!isFunction(fn) ||
 		!!fn.returnType ||
 		hasOverloads(fn) ||
-		(fn.type !== AST_NODE_TYPES.FunctionDeclaration && isTypeChecked(fn))
+		(fn.type !== AST_NODE_TYPES.FunctionDeclaration && isTypeChecked(fn, true))
 	);
 }
 
-/** Whether a function or method has overload signatures its results are checked against. */
+/**
+ * Whether a function or method has overload signatures its results are checked
+ * against. TypeScript requires them to come right before the implementation.
+ */
 function hasOverloads(fn: TSESTree.Node) {
-	const named =
-		fn.parent?.type === AST_NODE_TYPES.MethodDefinition ? fn.parent : fn;
-	const container =
+	const method =
+		fn.parent?.type === AST_NODE_TYPES.MethodDefinition ? fn.parent : undefined;
+	const named: TSESTree.Node = method ?? fn;
+	const wrapped =
 		named.parent?.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
 		named.parent?.type === AST_NODE_TYPES.ExportNamedDeclaration
-			? named.parent.parent
-			: named.parent;
-	const getName = (node: TSESTree.Node) =>
-		node.type === AST_NODE_TYPES.FunctionDeclaration ||
-		node.type === AST_NODE_TYPES.TSDeclareFunction
-			? node.id?.name
-			: (node.type === AST_NODE_TYPES.MethodDefinition ||
-						node.type === AST_NODE_TYPES.TSAbstractMethodDefinition) &&
-				  !node.computed &&
-				  node.key.type === AST_NODE_TYPES.Identifier
-				? `${String(node.static)} ${node.key.name}`
-				: undefined;
-	const name = getName(named);
+			? named.parent
+			: named;
+	const container = wrapped.parent;
 
-	if (
-		name === undefined ||
-		!container ||
-		!("body" in container) ||
-		!Array.isArray(container.body)
-	) {
+	if (!container || !("body" in container) || !Array.isArray(container.body)) {
 		return false;
 	}
 
-	return (container.body as TSESTree.Node[]).some((sibling) => {
-		const declaration =
-			(sibling.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
-				sibling.type === AST_NODE_TYPES.ExportNamedDeclaration) &&
-			sibling.declaration
-				? sibling.declaration
-				: sibling;
+	const siblings = container.body as TSESTree.Node[];
+	const previous = siblings[siblings.indexOf(wrapped) - 1] as
+		TSESTree.Node | undefined;
+	const signature =
+		(previous?.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
+			previous?.type === AST_NODE_TYPES.ExportNamedDeclaration) &&
+		previous.declaration
+			? previous.declaration
+			: previous;
 
-		return (
-			declaration !== named &&
-			getName(declaration) === name &&
-			(declaration.type === AST_NODE_TYPES.TSDeclareFunction ||
-				(declaration.type === AST_NODE_TYPES.MethodDefinition &&
-					declaration.value.type ===
-						AST_NODE_TYPES.TSEmptyBodyFunctionExpression))
-		);
-	});
+	return method
+		? (signature?.type === AST_NODE_TYPES.MethodDefinition ||
+				signature?.type === AST_NODE_TYPES.TSAbstractMethodDefinition) &&
+				signature.value.type === AST_NODE_TYPES.TSEmptyBodyFunctionExpression &&
+				signature.static === method.static
+		: signature?.type === AST_NODE_TYPES.TSDeclareFunction;
 }

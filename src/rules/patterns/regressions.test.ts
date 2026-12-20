@@ -1485,3 +1485,48 @@ ruleTester.run("flags of checked callbacks", requireUnicodeRegexp, {
 	})),
 	valid: [],
 });
+
+/* Thirteenth review round */
+
+// refa's Unicode property data is older than the engine's, as with letters added in Unicode 16
+ruleTester.run("properties with newer data", noDupeCharactersCharacterClass, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("[\\\\P{L}\\\\u1C89]", "u");`,
+			errors: [{ messageId: "subset" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+// Callbacks in arguments' objects and arrays, overloads with any names, and compared flags
+ruleTester.run("more flags of checked callbacks", requireUnicodeRegexp, {
+	invalid: [
+		`declare function use(o: unknown): void; use({ make: () => regex("0", "i") });`,
+		`declare function use(o: unknown): void; use({ make() { return regex("0", "i"); } });`,
+		`declare function use(o: unknown): void; use([() => regex("0", "i")]);`,
+		`declare const b: boolean; declare function use(o: unknown): void; use(b ? () => regex("0", "i") : null);`,
+		`class C { #m(): unknown; #m() { return regex("0", "i"); } }`,
+		`class C { "m"(): unknown; "m"() { return regex("0", "i"); } }`,
+		`export const a = regex("0", "i").flags === "i";`,
+		`switch (regex("0", "i").flags) { case "i": }`,
+	].map((code) => ({
+		code: `import { regex } from "arkregex"; ${code}`,
+		errors: [{ messageId: "require" as const }],
+		output: null,
+	})),
+	valid: [],
+});
+
+// arkregex's types use Uppercase and Lowercase, which change ß even though i doesn't
+ruleTester.run("i flags that change types", noUselessFlag, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^ß$", "i");`,
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
