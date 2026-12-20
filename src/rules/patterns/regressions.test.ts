@@ -19,6 +19,7 @@ import { rule as noUselessEscape } from "./no-useless-escape.ts";
 import { rule as noUselessFlag } from "./no-useless-flag.ts";
 import { rule as noUselessNonCapturingGroup } from "./no-useless-non-capturing-group.ts";
 import { rule as noUselessQuantifier } from "./no-useless-quantifier.ts";
+import { rule as noUselessSetOperand } from "./no-useless-set-operand.ts";
 import { rule as noUselessStringLiteral } from "./no-useless-string-literal.ts";
 import { rule as optimalQuantifierConcatenation } from "./optimal-quantifier-concatenation.ts";
 import { rule as preferCharacterClass } from "./prefer-character-class.ts";
@@ -1529,4 +1530,49 @@ ruleTester.run("i flags that change types", noUselessFlag, {
 		},
 	],
 	valid: [],
+});
+
+// Fixes leave flags that are already invalid to no-invalid-regex
+ruleTester.run("flags that are already invalid", requireUnicodeRegexp, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("a", "ii");`,
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("sorting flags that are already invalid", sortFlags, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("a", "xu");`,
+			errors: [{ messageId: "unsorted" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+// arkregex accepts empty classes nested in others, but not on their own
+ruleTester.run("fixes to empty classes", noUselessSetOperand, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("[[\\q{}\\q{bc}d]&&[]]", "v");`,
+			errors: [{ messageId: "intersectionDisjoint" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+// prefer-regex writes NULs as \x00, and "\b" string escapes are left to no-unescaped-boundaries
+ruleTester.run("escaped NULs and backspaces", noControlCharacter, {
+	invalid: [],
+	valid: [
+		`import { regex } from "arkregex"; regex("\\x00");`,
+		`import { regex } from "arkregex"; regex("\\u0000");`,
+		`import { regex } from "arkregex"; regex("\\bword\\b");`,
+	],
 });

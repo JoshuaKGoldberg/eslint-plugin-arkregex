@@ -434,29 +434,6 @@ regex("👍", "")
 			],
 		},
 		{
-			code: String.raw`
-import { regex } from "arkregex";
-regex("[\uD83D\uDC4D]", "")
-`,
-			errors: [
-				{
-					column: 9,
-					endColumn: 21,
-					line: 3,
-					messageId: "characterClass",
-					suggestions: [
-						{
-							messageId: "fixCharacterClass",
-							output: `
-import { regex } from "arkregex";
-regex("👍", "")
-`,
-						},
-					],
-				},
-			],
-		},
-		{
 			code: '\nimport { regex } from "arkregex";\nregex("[A\u0301]", "")\n',
 			errors: [
 				{
@@ -687,6 +664,10 @@ regex("(?:👨\u200d👩\u200d👦)+", "v")
 		},
 	],
 	valid: [
+		// Characters written as escapes don't look like one grapheme, as with pattern escapes
+		String.raw`import { regex } from "arkregex"; regex("[\uD83D\uDC4D]", "");`,
+		String.raw`import { regex } from "arkregex"; regex("\r\n?|\n", "");`,
+		String.raw`import { regex } from "arkregex"; regex("e\u0301?");`,
 		`
 import { regex } from "arkregex";
 regex("[👍]", "u")

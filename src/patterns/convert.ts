@@ -59,34 +59,79 @@ export function toStringLiteral(value: string) {
 
 /** Writes a string as the source code between the quotes of a string literal. */
 export function toStringContents(value: string, quote: string) {
+	const characters = Array.from(value);
 	let result = "";
 	let previous = "";
 	let previousEscaped = false;
+	let inClass = false;
+	let inString = false;
+	let backslashes = 0;
+	let backslashesBeforePrevious = 0;
 
-	for (const character of value) {
+	for (const [index, character] of characters.entries()) {
+		// Characters that join the one before into one grapheme only apply to themselves
+		// in classes and before quantifiers, so writing them as escapes shows that, as
+		// with é? or ❤️? where the mark or variation selector is all that's optional
+		const misleading: boolean =
+			!previousEscaped &&
+			!inString &&
+			(inClass || /^[*+?{]$/u.test(characters[index + 1] ?? "")) &&
+			joinsGrapheme(previous, character);
 		// The variation selector that makes an emoji such as ❤️ colored stays as it is
 		const colorsEmoji: boolean =
 			/^\p{Variation_Selector}$/u.test(character) &&
 			/^\p{Extended_Pictographic}$/u.test(previous) &&
 			!previousEscaped;
 		const escaped: boolean =
-			!colorsEmoji &&
-			// Anything that would be invisible or invalid
-			(/^(?:[\p{C}\p{DI}\p{Zl}\p{Zp}\u2800]|(?! )\p{Zs})$/u.test(character) ||
-				// marks that would combine with something other than a letter, such as an escape
-				(/^\p{M}$/u.test(character) &&
-					(previousEscaped || !/^[\p{L}\p{M}]$/u.test(previous))));
+			misleading ||
+			(!colorsEmoji &&
+				// Anything that would be invisible or invalid
+				(/^(?:[\p{C}\p{DI}\p{Zl}\p{Zp}\u2800]|(?! )\p{Zs})$/u.test(character) ||
+					// marks that would combine with something other than a letter, such as an escape
+					(/^\p{M}$/u.test(character) &&
+						(previousEscaped || !/^[\p{L}\p{M}]$/u.test(previous)))));
 
 		result += escaped
 			? (stringEscapes.get(character) ?? toUnicodeEscape(character))
 			: character === quote || character === "\\"
 				? `\\${character}`
 				: character;
+
+		// Classes are approximate, as nested ones in the v flag aren't tracked, and
+		// graphemes in \q{} strings are meant to be whole
+		if (backslashes % 2 === 0) {
+			if (character === "[") {
+				inClass = true;
+			} else if (character === "]") {
+				inClass = false;
+			} else if (character === "}") {
+				inString = false;
+			}
+		}
+
+		if (
+			character === "{" &&
+			previous === "q" &&
+			backslashesBeforePrevious % 2 === 1
+		) {
+			inString = true;
+		}
+
+		backslashesBeforePrevious = backslashes;
+		backslashes = character === "\\" ? backslashes + 1 : 0;
 		previous = character;
 		previousEscaped = escaped;
 	}
 
 	return result;
+}
+
+const segmenter = new Intl.Segmenter();
+
+function joinsGrapheme(previous: string, character: string) {
+	return (
+		previous !== "" && [...segmenter.segment(previous + character)].length === 1
+	);
 }
 
 /** Finds escaped characters outside of classes, as arkregex accepts all escapes inside them. */

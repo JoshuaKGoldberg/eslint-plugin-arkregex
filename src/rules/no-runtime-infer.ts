@@ -1,32 +1,54 @@
-import { ESLintUtils } from "@typescript-eslint/utils";
+import { ASTUtils, ESLintUtils, TSESTree } from "@typescript-eslint/utils";
 
-import { isMemberNamed } from "../arkregex/calls.ts";
 import { isRegexType } from "../arkregex/types.ts";
 import { createRule } from "../utils.ts";
+
+const names = new Set([
+	"infer",
+	"inferCaptures",
+	"inferExecArray",
+	"inferNamedCaptures",
+]);
 
 export const rule = createRule<[], "runtimeInfer">({
 	create(context) {
 		const services = ESLintUtils.getParserServices(context);
 		const checker = services.program.getTypeChecker();
+		const { sourceCode } = context;
+
+		/** Reports a property read from a pattern, as in .infer, ["infer"] or { infer }. */
+		function check(
+			key: TSESTree.Node,
+			name: null | string,
+			object: TSESTree.Node,
+		) {
+			if (
+				name !== null &&
+				names.has(name) &&
+				isRegexType(services.getTypeAtLocation(object), checker)
+			) {
+				context.report({
+					data: { name },
+					messageId: "runtimeInfer",
+					node: key,
+				});
+			}
+		}
 
 		return {
 			MemberExpression(node) {
-				if (
-					isMemberNamed(
-						node,
-						"infer",
-						"inferCaptures",
-						"inferExecArray",
-						"inferNamedCaptures",
-					) &&
-					isRegexType(services.getTypeAtLocation(node.object), checker)
-				) {
-					context.report({
-						data: { name: node.property.name },
-						messageId: "runtimeInfer",
-						node: node.property,
-					});
-				}
+				check(
+					node.property,
+					ASTUtils.getPropertyName(node, sourceCode.getScope(node)),
+					node.object,
+				);
+			},
+			"ObjectPattern > Property"(node: TSESTree.Property) {
+				check(
+					node.key,
+					ASTUtils.getPropertyName(node, sourceCode.getScope(node)),
+					node.parent,
+				);
 			},
 		};
 	},

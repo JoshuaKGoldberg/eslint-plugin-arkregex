@@ -33,7 +33,14 @@ export function getUnsupportedSyntax(pattern: AST.Pattern, flags: string) {
 			}
 		},
 		onCharacterClassEnter(node) {
-			if (!node.negate && node.elements.length === 0) {
+			// arkregex accepts empty classes nested in others, as in [a[]] with v
+			if (
+				!node.negate &&
+				node.elements.length === 0 &&
+				node.parent.type !== "CharacterClass" &&
+				node.parent.type !== "ClassIntersection" &&
+				node.parent.type !== "ClassSubtraction"
+			) {
 				unsupported ??= "empty character classes";
 			} else if (node.unicodeSets && isDigitsClass(node)) {
 				unsupported ??= "classes of only digit ranges with the v flag";

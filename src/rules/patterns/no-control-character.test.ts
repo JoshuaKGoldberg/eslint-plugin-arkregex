@@ -19,6 +19,8 @@ const validPatterns = [
 	"`a\\n`",
 	"`\\\\t`",
 	"`[\\\\b]`",
+	// no-unescaped-boundaries reports "\b" string escapes
+	String.raw`"\b"`,
 	// Backspaces, which are often intended, written as escapes
 	"`\\\\x08`",
 	"`\\\\u0008`",
@@ -32,7 +34,6 @@ ruleTester.run("no-control-character", rule, {
 			String.raw`import { regex } from "arkregex"; regex("\\cA");`,
 			String.raw`import { regex } from "arkregex"; regex("\\01");`,
 			String.raw`import { regex } from "arkregex"; regex("\\x07");`,
-			String.raw`import { regex } from "arkregex"; regex("\b");`,
 			'import { regex } from "arkregex"; regex(`\\x1f`);',
 		].map((code) => ({ code, errors: [{ messageId: "unexpected" as const }] })),
 		...[
@@ -98,10 +99,8 @@ regex('\x1f\x1e')
 import { regex } from "arkregex";
 regex('\x1fFOO\x00')
 `,
-			errors: [
-				{ column: 8, endColumn: 12, line: 3, messageId: "unexpected" },
-				{ column: 15, endColumn: 19, line: 3, messageId: "unexpected" },
-			],
+			// NULs written as escapes are fine, as prefer-regex writes them
+			errors: [{ column: 8, endColumn: 12, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: String.raw`

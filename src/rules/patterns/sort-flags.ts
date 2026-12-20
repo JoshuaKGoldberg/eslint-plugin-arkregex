@@ -2,6 +2,7 @@ import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 
 import { getRegexCalls } from "../../arkregex/calls.ts";
 import { sortFlags } from "../../patterns/flags.ts";
+import { getFlagsError } from "../../patterns/parse.ts";
 import { createRule } from "../../utils.ts";
 
 export const rule = createRule<[], "unsorted">({
@@ -23,14 +24,16 @@ export const rule = createRule<[], "unsorted">({
 					if (flags.value !== sorted) {
 						context.report({
 							data: { flags: flags.value, sorted },
-							// Type arguments such as regex<"a", "ig"> can include the flags
-							fix: node.typeArguments
-								? null
-								: (fixer) =>
-										fixer.replaceTextRange(
-											[flags.range[0] + 1, flags.range[1] - 1],
-											sorted,
-										),
+							// Type arguments such as regex<"a", "ig"> can include the flags, and
+							// flags that are already invalid are left to no-invalid-regex
+							fix:
+								node.typeArguments || getFlagsError(flags.value)
+									? null
+									: (fixer) =>
+											fixer.replaceTextRange(
+												[flags.range[0] + 1, flags.range[1] - 1],
+												sorted,
+											),
 							messageId: "unsorted",
 							node: flags,
 						});

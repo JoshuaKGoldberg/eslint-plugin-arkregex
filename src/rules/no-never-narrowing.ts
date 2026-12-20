@@ -1,14 +1,13 @@
 import type ts from "typescript";
 
-import { RegExpParser } from "@eslint-community/regexpp";
 import {
 	AST_NODE_TYPES,
 	ESLintUtils,
 	TSESLint,
 	TSESTree,
 } from "@typescript-eslint/utils";
-import { analyse } from "scslre";
 
+import { getLinearMatcher } from "../analysis/matcher.ts";
 import {
 	getStaticFlags,
 	isMemberNamed,
@@ -16,7 +15,6 @@ import {
 } from "../arkregex/calls.ts";
 import { isRegexType } from "../arkregex/types.ts";
 import { followsWord, getSurroundingFunction } from "../nodes.ts";
-import { parsePattern } from "../patterns/parse.ts";
 import { getStaticString } from "../patterns/strings.ts";
 import { createRule } from "../utils.ts";
 
@@ -156,13 +154,14 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 			const source = call?.node.arguments.at(0);
 			const pattern = source && getStaticString(source, sourceCode);
 
-			const native =
+			// The engine could backtrack exponentially on values from the code
+			const matches =
 				pattern !== undefined && flags !== undefined
-					? getSafeRegExp(pattern, flags)
+					? getLinearMatcher(pattern, flags)
 					: undefined;
 
-			return native
-				? values.every((value) => native.test(value))
+			return matches
+				? values.every(matches)
 				: !!getStringLiterals(predicateType);
 		}
 
@@ -563,29 +562,4 @@ function someDescendant(
 				),
 		)
 	);
-}
-
-/**
- * Creates a RegExp for a pattern if it's safe to run on values from the code: the
- * engine running ESLint accepts it, which older ones don't for some syntax, such as
- * (?i:), and it can't backtrack super-linearly, which could make linting hang.
- */
-function getSafeRegExp(pattern: string, flags: string) {
-	const ast = parsePattern(pattern, flags);
-
-	if (!ast) {
-		return undefined;
-	}
-
-	try {
-		const native = new RegExp(pattern, flags);
-		const { reports } = analyse({
-			flags: new RegExpParser().parseFlags(flags),
-			pattern: ast,
-		});
-
-		return reports.length ? undefined : native;
-	} catch {
-		return undefined;
-	}
 }

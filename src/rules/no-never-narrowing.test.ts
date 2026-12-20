@@ -29,7 +29,11 @@ function invalid(
 
 typedRuleTester.run("no-never-narrowing", rule, {
 	invalid: [
-		// Running this one could take exponential time, so it's left to the types
+		// The engine could take exponential time on these, so they're matched in linear time
+		invalid(
+			'declare const a: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!"; if (!regex("^(?:a|a)*$").test(a)) { a; }',
+			'declare const a: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!"; if (regex("^(?:a|a)*$").exec(a) === null) { a; }',
+		),
 		invalid(
 			'declare const a: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!"; if (!regex("^(?:a+)+$").test(a)) { a; }',
 			'declare const a: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa!"; if (regex("^(?:a+)+$").exec(a) === null) { a; }',
@@ -331,6 +335,7 @@ word.exec(line) === null); });`,
 			`declare const a: "a" | "b"; if (!regex("^(a|b)$").test(a)) { a; }`,
 
 			// Patterns that would be unsafe to run, which are left to the types
+			`declare const a: "hello world"; if (!regex("^(?:\\\\w+\\\\s?)+$").test(a)) { a; }`,
 			'declare const a: "a"; const r = regex.as<"a">("^a$", "x" as any); if (!r.test(a)) { a; }',
 
 			// Other causes of never, and correct ones

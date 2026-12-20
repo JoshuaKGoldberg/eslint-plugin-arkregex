@@ -29,8 +29,20 @@ console.log(regex("a").infer);
 			code: `import { regex } from "arkregex"; declare const a: ReturnType<typeof regex<"a">> | undefined; a?.infer;`,
 			errors: [{ messageId: "runtimeInfer" }],
 		},
+		// Destructured and computed, which are also values
+		...[
+			`const { infer } = a;`,
+			`const { inferCaptures: captures } = a;`,
+			`a["inferExecArray"];`,
+			`function f({ inferNamedCaptures }: typeof a) { return inferNamedCaptures; }`,
+		].map((code) => ({
+			code: `import { regex } from "arkregex"; const a = regex("a"); ${code}`,
+			errors: [{ messageId: "runtimeInfer" as const }],
+		})),
 	],
 	valid: [
+		`import { regex } from "arkregex"; const a = regex("a"); const { flags } = a;`,
+		`const { infer } = { infer: "" };`,
 		`import { regex } from "arkregex"; const a = regex("a"); type A = typeof a.infer;`,
 		`import { regex } from "arkregex"; regex("a").flags;`,
 		`import { regex } from "arkregex"; regex.infer;`,

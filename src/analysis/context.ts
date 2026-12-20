@@ -28,6 +28,7 @@ import type { UsageOfPattern } from "./usage.ts";
 
 import { getRegexCalls, getStaticFlagsArgument } from "../arkregex/calls.ts";
 import { parsePattern } from "../patterns/parse.ts";
+import { getFlagsError } from "../patterns/parse.ts";
 import { extractCaptures } from "./common.ts";
 import {
 	getFlagLocation,
@@ -239,6 +240,8 @@ function createPatternContext(
 					(!regexCall.as && isTypeChecked(regexCall.node)) ||
 					// Which flags are useless can rely on out of date Unicode data
 					hasStaleProperty(patternAst) ||
+					// Flags that are already invalid, as in "ii", are left to no-invalid-regex
+					(flagsString !== undefined && !!getFlagsError(flagsString)) ||
 					!patternSource.acceptsFlags(newFlags)
 				) {
 					return null;

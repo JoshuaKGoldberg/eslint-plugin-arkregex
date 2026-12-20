@@ -2,6 +2,7 @@ import type { Rule } from "eslint";
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
 import type {
+	Character,
 	CharacterClass,
 	CharacterClassElement,
 	Quantifier,
@@ -60,7 +61,16 @@ interface GraphemeProblem {
 	readonly elements: CharacterClassElement[];
 }
 
-function getGraphemeBeforeQuant(quant: Quantifier): string {
+/**
+ * Whether a character's written as itself in the source, rather than as an escape
+ * such as \\r in the pattern or \r in the string, which doesn't look like one grapheme.
+ */
+type IsWrittenRaw = (character: Character) => boolean;
+
+function getGraphemeBeforeQuant(
+	quant: Quantifier,
+	isWrittenRaw: IsWrittenRaw,
+): string {
 	const alt = quant.parent;
 
 	// find the start index of the first character left of
@@ -68,7 +78,7 @@ function getGraphemeBeforeQuant(quant: Quantifier): string {
 	let start = quant.start;
 	for (let i = alt.elements.indexOf(quant) - 1; i >= 0; i--) {
 		const e = alt.elements[i];
-		if (e.type === "Character" && !isEscapeSequence(e.raw)) {
+		if (e.type === "Character" && isWrittenRaw(e)) {
 			start = e.start;
 		} else {
 			break;
@@ -90,6 +100,7 @@ function getGraphemeBeforeQuant(quant: Quantifier): string {
 function getGraphemeProblems(
 	cc: CharacterClass,
 	flags: ReadonlyFlags,
+	isWrittenRaw: IsWrittenRaw,
 ): GraphemeProblem[] {
 	const offset = cc.negate ? 2 : 1;
 
@@ -118,8 +129,20 @@ function getGraphemeProblems(
 				continue;
 			}
 
+			const elements = cc.elements.filter(
+				(e) => e.start < end && e.end > start,
+			);
+
+			if (
+				elements.some(
+					(element) => element.type === "Character" && !isWrittenRaw(element),
+				)
+			) {
+				continue;
+			}
+
 			problems.push({
-				elements: cc.elements.filter((e) => e.start < end && e.end > start),
+				elements,
 				end,
 				grapheme: segment,
 				problem,
@@ -207,10 +230,13 @@ export const rule = createPatternRule({
 		function createVisitor(patternContext: PatternContext): PatternVisitor {
 			const { fixReplaceNode, flags, getPatternLocation, node, patternSource } =
 				patternContext;
+			const isWrittenRaw = (character: Character) =>
+				!isEscapeSequence(character.raw) &&
+				!patternSource.getSourceText(character)?.startsWith("\\");
 
 			return {
 				onCharacterClassEnter(ccNode) {
-					const problems = getGraphemeProblems(ccNode, flags);
+					const problems = getGraphemeProblems(ccNode, flags, isWrittenRaw);
 					if (problems.length === 0) {
 						return;
 					}
@@ -242,11 +268,14 @@ export const rule = createPatternRule({
 					});
 				},
 				onQuantifierEnter(qNode) {
-					if (qNode.element.type !== "Character") {
+					if (
+						qNode.element.type !== "Character" ||
+						!isWrittenRaw(qNode.element)
+					) {
 						return;
 					}
 
-					const grapheme = getGraphemeBeforeQuant(qNode);
+					const grapheme = getGraphemeBeforeQuant(qNode, isWrittenRaw);
 
 					const problem = getProblem(grapheme, flags);
 					if (problem === null) {

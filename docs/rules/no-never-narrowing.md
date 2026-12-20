@@ -79,7 +79,7 @@ Strings that aren't used after the test fails aren't reported:
 ```ts
 import { regex } from "arkregex";
 
-const version = regex("^v(\\d+)$");
+const version = regex("^v\\d+$");
 
 function assertVersion(value: string) {
 	if (!version.test(value)) {
@@ -95,7 +95,7 @@ Neither are patterns that infer every string they match, as `never` is correct f
 ```ts
 import { regex } from "arkregex";
 
-const direction = regex("^(left|right)$");
+const direction = regex("^(?:left|right)$");
 
 function move(value: "left" | "right") {
 	if (!direction.test(value)) {

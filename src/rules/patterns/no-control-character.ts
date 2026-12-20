@@ -25,18 +25,27 @@ export const rule = createPatternRule({
 		}: PatternContext): PatternVisitor {
 			return {
 				onCharacterEnter(character) {
+					if (character.value > 0x1f) {
+						return;
+					}
+
+					// Only found for control characters, as finding it is slow in long patterns
 					const written =
 						patternSource.getSourceText(character) ?? character.raw;
 					const escape = escapes.get(character.value);
 
 					if (
-						character.value > 0x1f ||
 						(escape && [`\\${escape}`, escape].includes(written)) ||
 						// [\b] is a backspace in a character class, which no-escape-backspace reports,
-						// and a backspace is often intended when written as \x08 or \u0008
+						// and backspaces and NULs are often intended when written as escapes,
+						// as in \x08 or \x00, which is how prefer-regex writes NULs
+						(character.value === 0x08 && character.raw === "\\b") ||
+						// no-unescaped-boundaries reports "\b" string escapes outside classes
 						(character.value === 0x08 &&
-							(character.raw === "\\b" ||
-								/^\\{1,2}(?:x08|u0008|u\{0*8\})$/iu.test(written)))
+							written === "\\b" &&
+							character.parent.type !== "CharacterClass") ||
+						((character.value === 0x00 || character.value === 0x08) &&
+							/^\\{1,2}(?:x0[08]|u000[08]|u\{0*[08]\})$/iu.test(written))
 					) {
 						return;
 					}

@@ -46,6 +46,17 @@ const zeroWidthSpace = "\u200b";
 
 ruleTester.run("prefer-regex", rule, {
 	invalid: [
+		// Characters that join the one before are kept as escapes before quantifiers and in
+		// classes, where they'd look like the whole grapheme was quantified or matched
+		...[
+			[String.raw`/e\u0301?/`, String.raw`regex("e\u0301?")`],
+			[String.raw`/\u2764\uFE0F?/`, String.raw`regex("❤\ufe0f?")`],
+			[String.raw`/[e\u0301]/`, String.raw`regex("[e\\u0301]")`],
+		].map(([code, output]) => ({
+			code: `${importRegex}${code}.exec("");`,
+			errors: [{ messageId: "preferRegex" as const }],
+			output: `${importRegex}${output}.exec("");`,
+		})),
 		// Safe uses, which are fixed
 		{
 			code: `
