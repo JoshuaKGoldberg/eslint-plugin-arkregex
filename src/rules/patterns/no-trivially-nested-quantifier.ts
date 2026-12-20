@@ -1,3 +1,7 @@
+import type { ReadonlyFlags } from "regexp-ast-analysis";
+
+import { getFirstConsumedChar } from "regexp-ast-analysis";
+
 import type { Group, Quantifier } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
@@ -119,6 +123,31 @@ function getSimplifiedChildQuant(
 }
 
 /**
+ * Whether other alternatives can't start where a quantifier's element does, so that
+ * taking turns with them between repetitions, as in (?:a|b?)+ for (?:a|b*)+, finds
+ * the same matches. It finds different ones in (?:b c|b*)+, as b c can match after
+ * one b, but not after several.
+ */
+function canTakeTurns(group: Group, child: Quantifier, flags: ReadonlyFlags) {
+	// i is added, as some characters can be under (?i:)
+	const anyCase = { ...flags, ignoreCase: true };
+	const { char } = getFirstConsumedChar(child.element, "ltr", anyCase);
+
+	return group.alternatives.every((alternative) => {
+		if (
+			alternative.elements.length === 1 &&
+			alternative.elements[0] === child
+		) {
+			return true;
+		}
+
+		const first = getFirstConsumedChar(alternative, "ltr", anyCase);
+
+		return !first.empty && first.char.isDisjointWith(char);
+	});
+}
+
+/**
  * Returns whether the given quantifier is a trivial constant zero or constant
  * one quantifier.
  */
@@ -146,6 +175,7 @@ export const rule = createPatternRule({
 		function createVisitor({
 			fixReplaceNode,
 			fixReplaceQuant,
+			flags,
 			getPatternLocation,
 			node,
 		}: PatternContext): PatternVisitor {
@@ -188,7 +218,7 @@ export const rule = createPatternRule({
 							// this isn't the only child of the parent quantifier
 
 							const quant = getSimplifiedChildQuant(qNode, child);
-							if (!quant) {
+							if (!quant || !canTakeTurns(element, child, flags)) {
 								continue;
 							}
 

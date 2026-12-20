@@ -152,6 +152,10 @@ regex("[\\q{a}]+", "v")
 		},
 	],
 	valid: [
+		// b c can start after one b, but not after several
+		'import { regex } from "arkregex"; regex("(?:b c|b*)+")',
+		'import { regex } from "arkregex"; regex("(?:B c|(?i:b)*)+")',
+		'import { regex } from "arkregex"; regex("(?:(?=b)|b*)+")',
 		`
 import { regex } from "arkregex";
 regex("(a?)+")
