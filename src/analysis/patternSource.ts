@@ -463,6 +463,15 @@ export class PatternSource {
 	}
 
 	#getSegments(range: PatternRange) {
+		// An empty range at the end of one segment is in it, as in the "a|" of "a|" + "|"
+		if (range.start === range.end) {
+			const segment = this.#segments.find(
+				({ end, start }) => start <= range.start && range.end <= end,
+			);
+
+			return segment ? [segment] : [];
+		}
+
 		return this.#segments.filter(
 			(segment) => segment.start < range.end && range.start < segment.end,
 		);
@@ -562,7 +571,7 @@ function getRawTemplateRange(
 	indices.push(raw.length);
 
 	let rawRangeStart = indices[start];
-	let rawRangeEnd = start === end ? rawRangeStart : indices[end - 1] + 1;
+	let rawRangeEnd = indices[end - 1] + 1;
 
 	// \r\n is one character, and so is a surrogate pair
 	if (raw[rawRangeStart - 1] === "\r" && raw[rawRangeStart] === "\n") {

@@ -5,6 +5,25 @@ const importRegex = `import { regex } from "arkregex"; `;
 
 ruleTester.run("no-unescaped-boundaries", rule, {
 	invalid: [
+		// Type arguments would need the same change
+		{
+			code: `${importRegex}regex<"\\ba">("\\ba");`,
+			errors: [{ messageId: "unescaped", suggestions: [] }],
+		},
+		{
+			code: `${importRegex}regex.as<"x">("\\ba");`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: `${importRegex}regex.as<"x">("\\\\ba");`,
+						},
+					],
+				},
+			],
+		},
 		// An edit would make this a type error
 		{
 			code: `${importRegex}regex('\\ba' satisfies '\\ba');`,

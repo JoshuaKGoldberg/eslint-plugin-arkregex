@@ -976,6 +976,11 @@ ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 			'"^([^a])(?i:\\\\1)*A*$"',
 			'"^((?-i:a))(?i:\\\\1)*A*$"',
 			'"^(^a)(?i:\\\\1)*A*$"',
+			// Groups that might not have matched yet
+			'"^(?i:([:;])?[a-z]+\\\\1[a-z0-9]*)$"',
+			'"(?i:(x)?a+\\\\1a+!)"',
+			// Copies after large classes
+			'"\\\\p{L}(a)(?i:\\\\1)*A*!", "u"',
 		].map((args) => ({
 			code: call(args),
 			errors: [{ messageId: "trade" as const }],
@@ -991,6 +996,11 @@ ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 				{ messageId: "self" },
 			],
 		},
+		// Loops with other ways to match what a copy does
+		{
+			code: call('"^(?i:(\\\\w+):(?:\\\\1|.)*)$"'),
+			errors: [{ messageId: "self" }],
+		},
 	],
 	valid: [
 		call('"^(?:(\\\\w+)\\\\s(?i:\\\\1)\\\\s?)+$"'),
@@ -998,3 +1008,74 @@ ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 		call('"^(\\\\w+)(?:,(?i:\\\\1))*$"'),
 	],
 });
+
+/* Seventh review round */
+
+ruleTester.run("empty ranges in strings", noDupeDisjunctions, {
+	invalid: [
+		{
+			code: call('"a||"'),
+			errors: [
+				{
+					column: 45,
+					endColumn: 45,
+					messageId: "duplicate",
+					suggestions: [{ messageId: "remove", output: call('"a|"') }],
+				},
+			],
+		},
+		...[
+			['"a|" + "|"', 50],
+			['`a|${"|"}`', 48],
+		].map(([args, column]) => ({
+			code: call(args as string),
+			errors: [
+				{
+					column: column as number,
+					endColumn: column as number,
+					messageId: "duplicate" as const,
+				},
+			],
+		})),
+		{
+			code: call('"a|||b"'),
+			errors: [
+				{
+					column: 45,
+					endColumn: 45,
+					messageId: "duplicate",
+					suggestions: [{ messageId: "remove", output: call('"a||b"') }],
+				},
+				{
+					column: 46,
+					endColumn: 47,
+					messageId: "prefixSubset",
+					suggestions: [{ messageId: "remove", output: call('"a||"') }],
+				},
+			],
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run(
+	"String.raw ranges that start at a line break",
+	noControlCharacter,
+	{
+		invalid: [
+			{
+				code: call("String.raw`a\r\nb`"),
+				errors: [
+					{
+						column: 53,
+						endColumn: 1,
+						endLine: 2,
+						line: 1,
+						messageId: "unexpected",
+					},
+				],
+			},
+		],
+		valid: [],
+	},
+);

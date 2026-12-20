@@ -10,7 +10,9 @@ export const rule = createRule<[], "escapeBoundary" | "unescaped">({
 			CallExpression(node) {
 				const pattern = node.arguments.at(0);
 
-				if (!pattern || !getRegexCall(node, sourceCode)) {
+				const call = getRegexCall(node, sourceCode);
+
+				if (!pattern || !call) {
 					return;
 				}
 
@@ -20,17 +22,19 @@ export const rule = createRule<[], "escapeBoundary" | "unescaped">({
 					context.report({
 						messageId: "unescaped",
 						node: pattern,
-						suggest: fixable
-							? [
-									{
-										fix: (fixer) =>
-											ranges.map((range) =>
-												fixer.insertTextBeforeRange(range, "\\"),
-											),
-										messageId: "escapeBoundary",
-									},
-								]
-							: [],
+						// Type arguments, as in regex<"\\ba">("\\ba"), would need the same change
+						suggest:
+							fixable && (call.as || !node.typeArguments)
+								? [
+										{
+											fix: (fixer) =>
+												ranges.map((range) =>
+													fixer.insertTextBeforeRange(range, "\\"),
+												),
+											messageId: "escapeBoundary",
+										},
+									]
+								: [],
 					});
 				}
 			},

@@ -66,6 +66,8 @@ regex("a");
 		),
 		invalid('(<typeof regex>regex).as("a");', '(<typeof regex>regex)("a");'),
 		invalid('regex!.as("a");', 'regex!("a");'),
+		invalid('regex?.as("a");', 'regex("a");'),
+		invalid('regex.as?.("a");', 'regex?.("a");'),
 		invalid(`regex.as('a', "g");`, `regex('a', "g");`),
 		invalid(`regex.as("\\\\/");`, `regex("/");`),
 		invalid(`regex.as(String.raw\`\\d\`);`, `regex("\\\\d");`),

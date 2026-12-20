@@ -2,7 +2,13 @@ import type { AST } from "@eslint-community/regexpp";
 import type { CharSet, JS } from "refa";
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
-import { Chars, hasSomeDescendant, toUnicodeSet } from "regexp-ast-analysis";
+import {
+	Chars,
+	hasSomeDescendant,
+	isEmptyBackreference,
+	isStrictBackreference,
+	toUnicodeSet,
+} from "regexp-ast-analysis";
 
 import type { PatternContext } from "./context.ts";
 
@@ -65,6 +71,9 @@ export function getModifierFreePattern(
 	const quantifiers = new Map<string, AST.Quantifier>();
 	const copying = new Set<AST.CapturingGroup>();
 	const maxLength = Math.max(10_000, patternAst.raw.length * 20);
+	// How long copies are, so other large parts of the pattern don't stop them
+	let copied = 0;
+	let copyBase = 0;
 	let output = "";
 
 	function writeCharacters(
@@ -202,7 +211,7 @@ export function getModifierFreePattern(
 				if (
 					!rewriteIgnoreCase ||
 					(!local.ignoreCase && !copying.size) ||
-					output.length > maxLength
+					copied + (copying.size ? output.length - copyBase : 0) > maxLength
 				) {
 					output += node.raw;
 					return;
@@ -215,10 +224,16 @@ export function getModifierFreePattern(
 
 				// A backreference in its own group only matches the empty string
 				if (
+					(!Array.isArray(node.resolved) &&
+						isEmptyBackreference(node, flags)) ||
 					groups.some((group) => copying.has(group) || isInside(node, group))
 				) {
 					output += "(?:)";
 					return;
+				}
+
+				if (!copying.size) {
+					copyBase = output.length;
 				}
 
 				output += "(?:";
@@ -241,7 +256,16 @@ export function getModifierFreePattern(
 					copying.delete(group);
 				});
 
-				output += ")";
+				// Groups that might not have matched yet leave it empty
+				output +=
+					!Array.isArray(node.resolved) && isStrictBackreference(node)
+						? ")"
+						: "|)";
+
+				if (!copying.size) {
+					copied += output.length - copyBase;
+				}
+
 				return;
 			}
 

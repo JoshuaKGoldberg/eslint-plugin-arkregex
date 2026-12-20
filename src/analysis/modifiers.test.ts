@@ -70,6 +70,12 @@ describe("backreferences under i", () => {
 		["^(?s:(.))(?i:\\1)$", "", ["\n\n", "aA"]],
 		["^(?:(?<n>a)|(?<n>b))(?i:\\k<n>)$", "v", ["aA", "bB"]],
 		["^(a)(?-i:\\1)$", "i", ["aa", "AA"]],
+		["^([:;])?[a-z]+(?i:\\1)$", "", ["abc", ":abc:"]],
+		["^((?i:(?:\\2.){2}(.)))$", "iu", ["  a"]],
+		["^([\\q{ab|c}])(?i:\\1)$", "v", ["abAB", "cC"]],
+		["^((a)(?-i:\\2))(?i:\\1)$", "", ["aaAA"]],
+		["^(s)(?i:\\1)$", "u", ["sS", "s\u017f"]],
+		["^\\p{L}(a)(?i:\\1)$", "u", ["xaA"]],
 	])("%s with %j", (pattern, flags, strings) => {
 		const original = new RegExp(pattern, flags);
 		const rewritten = rewrite(pattern, flags);
@@ -83,6 +89,12 @@ describe("backreferences under i", () => {
 			new RegExp(`${regex.source}|`, regex.flags).exec("")!.length;
 
 		expect(groups(rewrite("(?i:((a)b)\\1)", ""))).toBe(3);
+	});
+
+	it("only adds the cases that the flags give", () => {
+		expect(rewrite("^(s)(?i:\\1)$", "").test("s\u017f")).toBe(false);
+		// Forward references only match the empty string
+		expect(rewrite("^(?i:\\1(a))$", "").test("aa")).toBe(false);
 	});
 
 	it("keeps backreferences that aren't under i", () => {

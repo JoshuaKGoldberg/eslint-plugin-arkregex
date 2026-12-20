@@ -1,7 +1,7 @@
 import type { AST } from "@eslint-community/regexpp";
 import type { Position, SourceLocation } from "estree";
 
-import { hasSomeDescendant } from "regexp-ast-analysis";
+import { hasSomeDescendant, toUnicodeSet } from "regexp-ast-analysis";
 import { analyse } from "scslre";
 
 import type { PatternVisitor } from "../../analysis/ast.ts";
@@ -103,10 +103,26 @@ export const rule = createPatternRule({
 					// Copies of groups, written for backreferences, can put a group's
 					// quantifier in a loop it isn't in
 					if (
-						!isInside(
+						(!isInside(
 							getOriginal(report.quant),
 							getOriginal(report.parentQuant),
-						) ||
+						) &&
+							!hasSomeDescendant(
+								getOriginal(report.parentQuant).element,
+								(descendant) =>
+									(descendant.type === "Character" ||
+										descendant.type === "CharacterClass" ||
+										descendant.type === "CharacterSet" ||
+										descendant.type === "ExpressionCharacterClass") &&
+									!toUnicodeSet(descendant, {
+										...patternContext.flags,
+										ignoreCase: true,
+									}).chars.isDisjointWith(report.character.set),
+								(descendant) =>
+									descendant.type !== "CharacterClass" &&
+									descendant.type !== "ExpressionCharacterClass" &&
+									descendant.type !== "Assertion",
+							)) ||
 						isRepeated(
 							report.type,
 							getOriginal(report.quant),
