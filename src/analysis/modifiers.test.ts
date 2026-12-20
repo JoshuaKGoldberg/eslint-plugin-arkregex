@@ -77,6 +77,15 @@ describe("backreferences under i", () => {
 		["^(s)(?i:\\1)$", "u", ["sS", "s\u017f"]],
 		["^\\p{L}(a)(?i:\\1)$", "u", ["xaA"]],
 		["^(?-i:([\\q{|a}--A]))\\1$", "vi", ["aa", "aA"]],
+		["^(a)(?!(?!(?i:\\1)))A$", "", ["aA"]],
+		["^(?i:([\\q{|A}&&\\q{|a}]))(?i:\\1)$", "v", ["aA", ""]],
+		[
+			"^(abcdefghijklmnopqrstuvwxyz0123456789)(?i:\\1)$",
+			"",
+			[
+				"abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789",
+			],
+		],
 		[
 			"^<(\\w+)>(?:(?!<\\/(?i:\\1)>)[^])*<\\/(?i:\\1)>$",
 			"",
@@ -122,7 +131,7 @@ describe("backreferences under i", () => {
 		).join("");
 
 		expect(rewrite(`(?i:(a)${pattern})`, "").source.length).toBeLessThan(
-			100_000,
+			50_000,
 		);
 	});
 });

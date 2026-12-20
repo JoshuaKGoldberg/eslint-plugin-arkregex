@@ -3,6 +3,12 @@ import { rule } from "./no-useless-flag.ts";
 
 ruleTester.run("no-useless-flag", rule, {
 	invalid: [
+		// The result's type would have to change too
+		{
+			code: `import { regex, type Regex } from "arkregex"; const r: Regex<string, { flags: "i" }> = regex("0", "i");`,
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: null,
+		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";

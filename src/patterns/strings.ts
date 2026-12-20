@@ -91,9 +91,15 @@ export function getBackspaceEscapes(
 				break;
 
 			case AST_NODE_TYPES.TemplateLiteral:
-				for (const quasi of node.quasis) {
+				node.quasis.forEach((quasi, index) => {
 					visitText(...getTemplateElementRange(quasi, sourceCode));
-				}
+
+					const expression = node.expressions.at(index);
+
+					if (expression) {
+						visit(expression);
+					}
+				});
 
 				break;
 

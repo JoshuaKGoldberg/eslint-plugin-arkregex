@@ -158,6 +158,8 @@ regex(s)
 		},
 	],
 	valid: [
+		// A quantifier tries the next alternative after an empty match, as in a lookahead
+		'import { regex } from "arkregex"; regex("(?:(?=b)|b|)")',
 		`
 import { regex } from "arkregex";
 regex("a?")

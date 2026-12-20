@@ -1,8 +1,34 @@
 import { ruleTester } from "../ruleTester.ts";
 import { rule } from "./require-unicode-regexp.ts";
 
+const zeroWidthSpace = "\u200b";
+
 ruleTester.run("require-unicode-regexp", rule, {
 	invalid: [
+		// u would make regex() reject these
+		{
+			code: `import { regex } from "arkregex"; regex("^[^\\\\s${zeroWidthSpace}]+$");`,
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
+		// The result's type would have to change too
+		...[
+			`const r: Regex<string, { flags: "y" }> = regex("a", "y");`,
+			`const r = regex("a", "y") satisfies Regex<string, { flags: "y" }>;`,
+			`function f(): Regex<string, { flags: "y" }> { return regex("a", "y"); }`,
+			`const f = (): Regex<string, { flags: "y" }> => regex("a", "y");`,
+			`class C { r: Regex<string, { flags: "y" }> = regex("a", "y"); }`,
+			`const o: { r: Regex<string, { flags: "y" }> } = { r: regex("a", "y") };`,
+		].map((code) => ({
+			code: `import { regex, type Regex } from "arkregex"; ${code}`,
+			errors: [{ messageId: "require" as const }],
+			output: null,
+		})),
+		{
+			code: `import { regex, type Regex } from "arkregex"; const r: Regex = regex.as("a", "y");`,
+			errors: [{ messageId: "require" }],
+			output: `import { regex, type Regex } from "arkregex"; const r: Regex = regex.as("a", "uy");`,
+		},
 		{
 			code: `
 import { regex } from "arkregex";

@@ -12,7 +12,10 @@ import {
 	getTemplateElementRange,
 	unwrapLooseTypes,
 } from "../patterns/strings.ts";
-import { getUnsupportedSyntax } from "../patterns/unsupported.ts";
+import {
+	getUnsupportedSyntax,
+	hasZeroWidthSpaceInClass,
+} from "../patterns/unsupported.ts";
 import {
 	astRangeToLocation,
 	dereferenceOwnedVariable,
@@ -155,6 +158,18 @@ export class PatternSource {
 		return this.#getRejections(
 			this.value.slice(0, start) + text + this.value.slice(end),
 		).every((rejection) => rejections.includes(rejection));
+	}
+
+	/** Whether `regex()` accepts the pattern with other flags, if it does now. */
+	acceptsFlags(flags: string) {
+		const rejections = this.#getRejections(this.value);
+
+		return (
+			this.#regexCall.as ||
+			this.#getRejections(this.value, flags).every((rejection) =>
+				rejections.includes(rejection),
+			)
+		);
 	}
 
 	/**
@@ -443,15 +458,20 @@ export class PatternSource {
 	}
 
 	/** Finds why `regex()` may reject a pattern. That can include reasons it wouldn't. */
-	#getRejections(pattern: string) {
-		const ast = parsePattern(pattern, this.#flags);
+	#getRejections(pattern: string, flags = this.#flags) {
+		const ast = parsePattern(pattern, flags);
 
 		return [
 			!ast && "invalid",
-			ast && getUnsupportedSyntax(ast, this.#flags),
-			convertPattern(pattern, this.#flags) !== pattern && "escapes",
+			ast && getUnsupportedSyntax(ast, flags),
+			convertPattern(pattern, flags) !== pattern && "escapes",
 			// arkregex's error messages end with one, so it thinks such a pattern is an error
 			pattern.endsWith("\u200b") && "trailing zero-width space",
+			// and it rejects one in a character class, which is checked on its own, as
+			// getUnsupportedSyntax only finds one reason
+			ast &&
+				hasZeroWidthSpaceInClass(ast, flags) &&
+				"zero-width space in a class",
 		].filter(Boolean);
 	}
 

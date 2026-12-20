@@ -108,6 +108,7 @@ regex("a");
 	valid: [
 		// regex() would reject these
 		`import { regex } from "arkregex"; regex.as("[${zeroWidthSpace}-\u200d]", "g");`,
+		`import { regex } from "arkregex"; regex.as("a\\u200b");`,
 		`import { regex } from "./regex"; regex.as("a");`,
 		`regex.as("a");`,
 		...[

@@ -5,6 +5,20 @@ const importRegex = `import { regex } from "arkregex"; `;
 
 ruleTester.run("no-unescaped-boundaries", rule, {
 	invalid: [
+		{
+			code: `${importRegex}const source = "\\ba"; regex.as(\`x\${source}\`);`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: `${importRegex}const source = "\\\\ba"; regex.as(\`x\${source}\`);`,
+						},
+					],
+				},
+			],
+		},
 		// Owned variables
 		{
 			code: `${importRegex}const source = "\\ba"; regex(source);`,

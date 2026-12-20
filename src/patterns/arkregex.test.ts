@@ -8,6 +8,8 @@ import { getUnsupportedSyntax } from "./unsupported.ts";
 
 // These check this plugin's understanding of patterns against arkregex's real types
 
+const zeroWidthSpace = "\u200b";
+
 const supported: [pattern: string, flags?: string][] = [
 	["(?:^a)+"],
 	["^(\\w+)(?:\\s|$)(.*)$"],
@@ -45,6 +47,12 @@ const supported: [pattern: string, flags?: string][] = [
 	["a(?<=^a)b"],
 	["a(?m:^)b"],
 	["é\\é😀"],
+	[`a${zeroWidthSpace}b`],
+	[`(?:a${zeroWidthSpace})`],
+	[`[^${zeroWidthSpace}a]`],
+	[`[^${zeroWidthSpace}\\s]`],
+	[`[^${zeroWidthSpace}\\]]`, "u"],
+	[`[\\q{${zeroWidthSpace}}]`, "v"],
 ];
 
 const unsupported: [pattern: string, flags?: string][] = [
@@ -81,6 +89,15 @@ const unsupported: [pattern: string, flags?: string][] = [
 	["a$b"],
 	["a^b"],
 	["x(?:a|^)b"],
+	[`a${zeroWidthSpace}`],
+	[`a|b${zeroWidthSpace}`],
+	["a\\u200b"],
+	[`[${zeroWidthSpace}]`],
+	[`[a\\${zeroWidthSpace}]`],
+	[`[a${zeroWidthSpace}]`, "v"],
+	[`[^${zeroWidthSpace}\\s]`, "u"],
+	[`[^${zeroWidthSpace}a-b]`],
+	[`[^${zeroWidthSpace}]`, "v"],
 ];
 
 const samples = [
@@ -129,7 +146,7 @@ describe("arkregex", () => {
 	}
 });
 
-/** Type checks calls to the real regex(), each on its own line after the import. */
+/** Type checks calls to the real regex() and their results, each on its own line after the import. */
 function getRejectedLines(patterns: [pattern: string, flags?: string][]) {
 	const fileName = fileURLToPath(new URL("virtual.ts", import.meta.url));
 	const text = [
@@ -139,7 +156,8 @@ function getRejectedLines(patterns: [pattern: string, flags?: string][]) {
 
 			assert.isDefined(converted, pattern);
 
-			return `regex(${toStringLiteral(converted)}, "${flags}");`;
+			// Some rejected patterns give an error message type instead of a regex
+			return `regex(${toStringLiteral(converted)}, "${flags}").test("");`;
 		}),
 	].join("\n");
 	const options: ts.CompilerOptions = {

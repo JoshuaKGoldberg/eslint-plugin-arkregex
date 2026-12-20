@@ -50,6 +50,22 @@ export function getUnsupportedSyntax(pattern: AST.Pattern, flags: string) {
 		unsupported = "zero-width spaces in classes";
 	}
 
+	// arkregex's error messages end with one, so it thinks such a pattern is an error.
+	// An escape such as \u200b is accepted, but it's rejected here, as escapes are
+	// converted to what they match.
+	if (
+		!unsupported &&
+		hasSomeDescendant(
+			pattern,
+			(node) =>
+				node.type === "Character" &&
+				node.value === 0x200b &&
+				node.end === pattern.end,
+		)
+	) {
+		unsupported = "trailing zero-width spaces";
+	}
+
 	return unsupported;
 }
 
@@ -195,6 +211,16 @@ function isString({ elements }: AST.Alternative) {
 }
 
 /** Whether a node could match characters, or is itself an anchor. */
+function getAncestors(node: AST.Node) {
+	const ancestors: AST.Node[] = [];
+
+	for (let parent = node.parent; parent; parent = parent.parent) {
+		ancestors.push(parent);
+	}
+
+	return ancestors;
+}
+
 function occupiesPattern(node: AST.Element): boolean {
 	switch (node.type) {
 		case "Assertion":
@@ -215,17 +241,7 @@ function occupiesPattern(node: AST.Element): boolean {
 }
 
 /** Finds whether arkregex rejects a zero-width space in a class, as in [\u200b]. */
-function getAncestors(node: AST.Node) {
-	const ancestors: AST.Node[] = [];
-
-	for (let parent = node.parent; parent; parent = parent.parent) {
-		ancestors.push(parent);
-	}
-
-	return ancestors;
-}
-
-function hasZeroWidthSpaceInClass(pattern: AST.Pattern, flags: string) {
+export function hasZeroWidthSpaceInClass(pattern: AST.Pattern, flags: string) {
 	return hasSomeDescendant(pattern, (node) => {
 		// as in [\u200b] or [\\\u200b], but not [\\u200b]
 		if (node.type !== "Character" || !/^\\?\u200b$/.test(node.raw)) {

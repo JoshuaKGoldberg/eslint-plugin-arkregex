@@ -1016,6 +1016,23 @@ ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 			code: call('"(?i:(\\\\w+)=(?:\\\\1|\\\\w)+;)"'),
 			errors: [{ messageId: "self" }],
 		},
+		// Copies that can be skipped or swapped move what's around them
+		{
+			code: call('"^(\\\\w+)=(?:(?i:\\\\1)?\\\\w)*$"'),
+			errors: [{ messageId: "self" }],
+		},
+		{
+			code: call('"^(\\\\w+)=(?:(?:(?i:\\\\1)|)\\\\w)*$"'),
+			errors: [{ messageId: "self" }],
+		},
+		{
+			code: call('"^(\\\\w+)=(?:(?i:\\\\1)\\\\w|(?i:\\\\1))*$"'),
+			errors: [{ messageId: "self" }],
+		},
+		{
+			code: call('"^(\\\\w+)=(?:(?i:\\\\1)|\\\\w(?i:\\\\1))*$"'),
+			errors: [{ messageId: "self" }],
+		},
 		// Loops with other ways to match what a copy does
 		{
 			code: call('"^(?i:(\\\\w+):(?:\\\\1|.)*)$"'),
@@ -1024,6 +1041,8 @@ ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 	],
 	valid: [
 		// Backreferences match fixed text, which doesn't trade
+		// Loops in copies match fixed text too
+		call('"^([a-z]+)=((?:\\\\1|[A-Z])+);(?i:\\\\2)$"'),
 		call('"^(?i:(\\\\s*)[a-z]+(?:\\\\n\\\\1\\\\s*[a-z]+)*)$"'),
 		call('"^(\\\\w+)(?:\\\\s(?i:\\\\1)\\\\w*)*$"'),
 		call('"^(\\\\w+)\\\\s+(?i:\\\\1)\\\\w*$"'),

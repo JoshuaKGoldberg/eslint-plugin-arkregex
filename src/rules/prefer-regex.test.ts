@@ -220,6 +220,11 @@ value.match(regex("a+", "g"));
 			`${importRegex}use(/[${zeroWidthSpace}]/);`,
 			"zero-width spaces in classes",
 		),
+		unsupported(
+			`${importRegex}use(/x${zeroWidthSpace}/);`,
+			"trailing zero-width spaces",
+		),
+		unsupported(`${importRegex}use(/x\\u200b/);`, "trailing zero-width spaces"),
 		unsupported(`${importRegex}use(/(?=a)*/);`, "quantified lookaheads"),
 		unsupported(`${importRegex}use(/\\1(a)/);`, "references to later groups"),
 		unsupported(

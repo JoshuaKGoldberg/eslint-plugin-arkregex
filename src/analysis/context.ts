@@ -1,9 +1,10 @@
-import type { TSESLint } from "@typescript-eslint/utils";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import type { AST, Rule, SourceCode } from "eslint";
 import type * as ESTree from "estree";
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
 import { RegExpParser, visitRegExpAST } from "@eslint-community/regexpp";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import { hasSomeDescendant, toCache } from "regexp-ast-analysis";
 
 import type { RegexCall } from "../arkregex/calls.ts";
@@ -229,8 +230,13 @@ function createPatternContext(
 			(newFlags, includePattern = true) =>
 			(fixer) => {
 				// The types of flags would have to change too
-				// Type arguments such as regex<"a", "i"> can include the flags
-				if (regexCall.node.typeArguments) {
+				// Type arguments such as regex<"a", "i"> can include the flags, and so can
+				// types the result is checked against, as in const r: Regex<…> = regex()
+				if (
+					regexCall.node.typeArguments ||
+					(!regexCall.as && isTypeChecked(regexCall.node)) ||
+					!patternSource.acceptsFlags(newFlags)
+				) {
 					return null;
 				}
 
@@ -638,4 +644,62 @@ export function canUnwrapped(node: Element, text: string): boolean {
 		!mightCreateNewElement(textBefore, text) &&
 		!mightCreateNewElement(text, textAfter)
 	);
+}
+
+/**
+ * Whether a value is checked against a type that's written out, such as a variable's or
+ * a function's return type. Arguments aren't included, as their types are rarely that
+ * specific.
+ */
+function isTypeChecked(node: TSESTree.Node): boolean {
+	const { parent } = node;
+
+	switch (parent?.type) {
+		case AST_NODE_TYPES.ArrayExpression:
+		case AST_NODE_TYPES.ChainExpression:
+		case AST_NODE_TYPES.ConditionalExpression:
+		case AST_NODE_TYPES.LogicalExpression:
+		case AST_NODE_TYPES.TSNonNullExpression:
+			return parent.type !== AST_NODE_TYPES.ConditionalExpression ||
+				parent.test !== node
+				? isTypeChecked(parent)
+				: false;
+
+		case AST_NODE_TYPES.ArrowFunctionExpression:
+			return parent.body === node && !!parent.returnType;
+
+		case AST_NODE_TYPES.AssignmentExpression:
+		case AST_NODE_TYPES.AssignmentPattern:
+		case AST_NODE_TYPES.TSAsExpression:
+		case AST_NODE_TYPES.TSSatisfiesExpression:
+		case AST_NODE_TYPES.TSTypeAssertion:
+			return true;
+
+		case AST_NODE_TYPES.Property:
+			return parent.value === node && isTypeChecked(parent.parent);
+
+		case AST_NODE_TYPES.PropertyDefinition:
+			return !!parent.typeAnnotation;
+
+		case AST_NODE_TYPES.ReturnStatement: {
+			let fn: TSESTree.Node | undefined = parent;
+
+			while (
+				fn &&
+				fn.type !== AST_NODE_TYPES.ArrowFunctionExpression &&
+				fn.type !== AST_NODE_TYPES.FunctionDeclaration &&
+				fn.type !== AST_NODE_TYPES.FunctionExpression
+			) {
+				fn = fn.parent;
+			}
+
+			return !!fn?.returnType;
+		}
+
+		case AST_NODE_TYPES.VariableDeclarator:
+			return !!parent.id.typeAnnotation;
+
+		default:
+			return false;
+	}
 }

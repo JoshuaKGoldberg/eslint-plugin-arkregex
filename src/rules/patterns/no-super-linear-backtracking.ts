@@ -3,7 +3,11 @@ import type { Position, SourceLocation } from "estree";
 import type { CharSet } from "refa";
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
-import { hasSomeDescendant, toUnicodeSet } from "regexp-ast-analysis";
+import {
+	hasSomeDescendant,
+	isPotentiallyZeroLength,
+	toUnicodeSet,
+} from "regexp-ast-analysis";
 import { analyse } from "scslre";
 
 import type { PatternVisitor } from "../../analysis/ast.ts";
@@ -109,6 +113,8 @@ export const rule = createPatternRule({
 					// quantifier in a loop it isn't in, which only matters if something
 					// else there can match a varying amount of the same characters
 					if (
+						// A loop in a copy matches fixed text, and its original is analyzed on its own
+						isCopy(report.parentQuant) ||
 						(isCopy(report.quant) &&
 							!isInside(
 								getOriginal(report.quant),
@@ -234,6 +240,34 @@ function canMatchOtherwise(
 	chars: CharSet,
 	flags: ReadonlyFlags,
 ) {
+	// A backreference that can be skipped or matched instead of something else moves
+	// the fixed characters around it, as in (?:\1?\w)* or (?:\1\w|\1)*
+	const movesOthers = hasSomeDescendant(
+		loop.element,
+		(node) =>
+			node.type === "Backreference" &&
+			hasSomeAncestor(
+				node,
+				(ancestor) =>
+					(ancestor.type === "Quantifier" && ancestor.min !== ancestor.max) ||
+					(ancestor.type === "Alternative" &&
+						ancestor.parent.alternatives.some(
+							(other) =>
+								other !== ancestor &&
+								(isPotentiallyZeroLength(other, flags) ||
+									hasSomeDescendant(
+										other,
+										(child) =>
+											child.type === "Backreference" ||
+											(isCharacters(child) && overlaps(child, chars, flags)),
+										(child) =>
+											!isCharacters(child) && child.type !== "Assertion",
+									)),
+						)),
+				loop,
+			),
+	);
+
 	return hasSomeDescendant(
 		loop.element,
 		(node) =>
@@ -242,7 +276,7 @@ function canMatchOtherwise(
 				node.type === "CharacterSet" ||
 				node.type === "ExpressionCharacterClass") &&
 			overlaps(node, chars, flags) &&
-			isVariable(node, loop),
+			(movesOthers || isVariable(node, loop)),
 		(node) =>
 			node.type !== "Assertion" &&
 			node.type !== "CharacterClass" &&
@@ -251,6 +285,39 @@ function canMatchOtherwise(
 }
 
 /** Whether a node is in a quantifier or an alternative without backreferences. */
+function hasSomeAncestor(
+	node: AST.Node,
+	test: (ancestor: AST.Node) => boolean,
+	stop: AST.Node,
+) {
+	for (
+		let parent = node.parent;
+		parent && parent !== stop;
+		parent = parent.parent
+	) {
+		if (test(parent)) {
+			return true;
+		}
+	}
+
+	return false;
+}
+
+function isCharacters(
+	node: AST.Node,
+): node is
+	| AST.Character
+	| AST.CharacterClass
+	| AST.CharacterSet
+	| AST.ExpressionCharacterClass {
+	return (
+		node.type === "Character" ||
+		node.type === "CharacterClass" ||
+		node.type === "CharacterSet" ||
+		node.type === "ExpressionCharacterClass"
+	);
+}
+
 function isVariable(node: AST.Node, loop: AST.Quantifier) {
 	for (
 		let parent = node.parent;
