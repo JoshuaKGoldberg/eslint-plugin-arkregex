@@ -315,7 +315,7 @@ export const rule = createPatternRule({
 });
 
 /**
- * Whether arkregex's types might widen differently for a quantifier, as they repeat
+ * Whether arkregex's types might widen differently for a quantifier, or fail, as they repeat
  * an element whose type is a union, such as [01] or a with i, only twice before
  * widening to string, as in (?:[01]{2}){2}, which is exact, and [01]{4}, which isn't.
  */
@@ -328,7 +328,12 @@ function widensTypes(
 		element.type !== "Character" ||
 		(getLocalFlags(element, flags).ignoreCase && isCased(element.value));
 
-	return (
-		isUnion && (quant.min > 2 || (quant.max > 2 && quant.max !== Infinity))
-	);
+	const finiteMax = Number.isFinite(quant.max) ? quant.max : 0;
+	// arkregex's types fail at around 1,000 repeats, as in ={1200} from (?:={40}){30}
+	const exceedsRepeats =
+		quant.min > maximumRepeats || finiteMax > maximumRepeats;
+
+	return exceedsRepeats || (isUnion && (quant.min > 2 || finiteMax > 2));
 }
+
+const maximumRepeats = 500;

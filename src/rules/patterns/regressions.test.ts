@@ -1716,7 +1716,9 @@ ruleTester.run("merging quantifiers of unions", noTriviallyNestedQuantifier, {
 			output: `import { regex } from "arkregex"; regex("^[01]+$");`,
 		},
 	],
-	valid: ['"^(?:[01]{2}){2}$"', '"^(?:a{2}){2}$", "i"'].map(
-		(args) => `import { regex } from "arkregex"; regex(${args});`,
-	),
+	valid: [
+		'"^(?:[01]{2}){2}$"',
+		'"^(?:a{2}){2}$", "i"',
+		'"^(?:={40}){30}$"',
+	].map((args) => `import { regex } from "arkregex"; regex(${args});`),
 });

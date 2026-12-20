@@ -3,6 +3,7 @@ import type { ParserServicesWithTypeInformation } from "@typescript-eslint/utils
 
 import { visitRegExpAST } from "@eslint-community/regexpp";
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
+import { hasSomeDescendant } from "regexp-ast-analysis";
 
 import { isCased } from "../analysis/caseVariation.ts";
 import { hasCapturingGroup } from "../analysis/common.ts";
@@ -49,10 +50,10 @@ const maximumInsensitiveLetters = 30;
 const maximumStrings = 4000;
 // - 1,000 combinations of what groups capture, which .exec() lists
 const maximumCaptureCombinations = 250;
-// - 30 alternatives of plain text in one group, 22 with other elements, as in s?, and
-//   15 with groups, as in (?:day)?
-const maximumAlternatives = 25;
-const maximumFlatAlternatives = 18;
+// - 30 alternatives of plain text in one group, 22 with one escape or other element
+//   each, as in \\.js or s?, 18 with two, 16 with three, and 15 with groups, as in
+//   (?:day)?, which these allow 25, 18, 15, 12 and 9 of
+const maximumAlternativeSteps = 75;
 const maximumNestedAlternatives = 9;
 // - 35 strings from one group's alternatives, as in mon(?:day)?|fri(?:day)?|...
 const maximumAlternationStrings = 30;
@@ -291,12 +292,15 @@ function isComplex({ flags, pattern }: NativePattern) {
 		counter.exceeded ||
 		countVariableParts(ast) > maximumVariableParts ||
 		getNesting(ast) > maximumNesting ||
-		counter.countCaptures(ast) > maximumCaptureCombinations
+		counter.countCaptures(ast) > maximumCaptureCombinations ||
+		counter.casedLetters > maximumInsensitiveLetters
 	);
 }
 
 /** Estimates how many strings arkregex's types list for parts of a pattern. */
 class StringCounter {
+	/** How many letters have cases, under the i flag or in (?i:) groups. */
+	casedLetters = 0;
 	exceeded = false;
 	// Counts are kept, as backreferences and nested groups count the same nodes again
 	readonly #counts = new Map<string, number>();
@@ -413,6 +417,9 @@ class StringCounter {
 			case "Assertion":
 				if (node.kind === "lookahead" || node.kind === "lookbehind") {
 					this.#countAlternatives(node.alternatives, ignoreCase);
+					// arkregex's types start listing case variants again after lookarounds,
+					// which is deep with captures in them, as in \\d(?=([ab])?a)b
+					this.#limit(ignoreCase && hasCapturingGroup(node));
 				}
 
 				return 1;
@@ -434,7 +441,12 @@ class StringCounter {
 				return this.#countAlternatives(node.alternatives, ignoreCase);
 
 			case "Character":
-				return ignoreCase && isCased(node.value) ? 2 : 1;
+				if (ignoreCase && isCased(node.value)) {
+					this.casedLetters++;
+					return 2;
+				}
+
+				return 1;
 
 			case "CharacterClass":
 				return node.negate
@@ -514,33 +526,35 @@ class StringCounter {
 						0,
 					)
 				: count;
-			const plain = alternatives.every((alternative) =>
-				alternative.elements.every((element) => element.type === "Character"),
-			);
-			const flat = alternatives.every((alternative) =>
-				alternative.elements.every(
+			// Each alternative's escapes, assertions, classes and quantifiers take
+			// arkregex's types another step, and groups take many more
+			const nested = alternatives.some((alternative) =>
+				alternative.elements.some(
 					(element) =>
-						element.type !== "CapturingGroup" &&
-						element.type !== "Group" &&
-						!(
-							element.type === "Assertion" &&
-							(element.kind === "lookahead" || element.kind === "lookbehind")
-						) &&
-						!(
-							element.type === "Quantifier" &&
+						element.type === "CapturingGroup" ||
+						element.type === "Group" ||
+						(element.type === "Assertion" &&
+							(element.kind === "lookahead" ||
+								element.kind === "lookbehind")) ||
+						(element.type === "Quantifier" &&
 							(element.element.type === "CapturingGroup" ||
-								element.element.type === "Group")
-						),
+								element.element.type === "Group")),
+				),
+			);
+			const steps = Math.max(
+				...alternatives.map(
+					(alternative) =>
+						alternative.elements.filter(
+							(element) =>
+								element.type !== "Character" || element.raw.startsWith("\\"),
+						).length,
 				),
 			);
 
 			this.#limit(
-				alternatives.length >
-					(plain
-						? maximumAlternatives
-						: flat
-							? maximumFlatAlternatives
-							: maximumNestedAlternatives) ||
+				(nested
+					? alternatives.length > maximumNestedAlternatives
+					: alternatives.length * (steps + 3) > maximumAlternativeSteps) ||
 					plainCount > maximumAlternationStrings,
 			);
 		}
@@ -609,12 +623,14 @@ function countVariableParts(ast: AST.Pattern) {
 	return count;
 }
 
+/** Whether an element is or wraps a group of alternatives, as in (?:(?:a|b)c)?. */
 function isAlternation(element: AST.Element) {
-	const group = element.type === "Quantifier" ? element.element : element;
-
-	return (
-		(group.type === "CapturingGroup" || group.type === "Group") &&
-		group.alternatives.length > 1
+	return hasSomeDescendant(
+		element,
+		(node) =>
+			(node.type === "CapturingGroup" || node.type === "Group") &&
+			node.alternatives.length > 1,
+		(node) => node.type !== "Assertion",
 	);
 }
 

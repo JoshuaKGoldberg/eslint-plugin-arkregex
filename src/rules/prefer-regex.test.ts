@@ -157,6 +157,10 @@ value.match(regex("a+", "g"));
 		},
 		// Shapes that are too deep for arkregex's types
 		...[
+			String.raw`/^(sm:|md:|lg:|xl:)?(dark:)?(hover:)?(focus:)?(-)?(m|p)([b-t])?-(\d+)$/`,
+			String.raw`/^(?i:(?:january|february|march|april|may|june|july|august|september|october|november|december)) (\d+)$/`,
+			String.raw`/(\.js|\.jsx|\.ts|\.tsx|\.mjs|\.cjs|\.mts|\.cts|\.json|\.md|\.css|\.scss|\.less|\.html|\.vue|\.yml|\.yaml|\.toml|\.xml|\.svg|\.png|\.jpg)$/`,
+			String.raw`/\s(?:\ba\b|\ban\b|\bthe\b|\bof\b|\bin\b|\bon\b|\bat\b|\bto\b|\bby\b|\bor\b|\band\b|\bis\b|\bit\b|\bas\b|\bbe\b|\bso\b|\bif\b|\bno\b)\s/`,
 			String.raw`/^(ctrl-)?(alt-)?(shift-)?(meta-)?(cmd-)?(opt-)?(fn-)?(super-)?(hyper-)?(win-)?(\w)$/`,
 			String.raw`/^(mon|tue|wed)?-(tue|wed|thu)?-(wed|thu|fri)?-(thu|fri|sat)?-(fri|sat|sun)?$/`,
 			String.raw`/(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|b))))))))))))/`,
