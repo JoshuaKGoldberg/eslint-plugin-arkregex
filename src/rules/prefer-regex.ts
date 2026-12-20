@@ -159,7 +159,7 @@ export const rule = createRule<[Options?], MessageId>({
 			useRegex:
 				"Use regex(). Its .test() may narrow values to never when they don't match.",
 			useRegexComplex:
-				"Use regex(). With the i flag, this many letters may be too complex for TypeScript to infer.",
+				"Use regex(). This pattern may be too complex for TypeScript to infer its types.",
 		},
 		schema: [
 			{
