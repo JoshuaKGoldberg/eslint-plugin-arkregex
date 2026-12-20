@@ -23,6 +23,15 @@ export const rule = createPatternRule({
 						return;
 					}
 
+					// arkregex's types count the characters toward the case variants they
+					// list for i, but not ranges, so the change would make them less precise
+					if (
+						getLocalFlags(ccrNode, flags).ignoreCase &&
+						(isCased(ccrNode.min.value) || isCased(ccrNode.max.value))
+					) {
+						return;
+					}
+
 					context.report({
 						fix: fixReplaceNode(ccrNode, () => {
 							const parent = ccrNode.parent;
@@ -31,15 +40,6 @@ export const rule = createPatternRule({
 								ccrNode.start - parent.start,
 							);
 							const rawAfter = parent.raw.slice(ccrNode.end - parent.start);
-
-							// arkregex's types count the characters toward the case variants
-							// they list for i, but not ranges
-							if (
-								getLocalFlags(ccrNode, flags).ignoreCase &&
-								(isCased(ccrNode.min.value) || isCased(ccrNode.max.value))
-							) {
-								return null;
-							}
 
 							if (/\\(?:x[\dA-Fa-f]?|u[\dA-Fa-f]{0,3})?$/u.test(rawBefore)) {
 								// It will not autofix because it is preceded

@@ -25,3 +25,13 @@ import { regex } from "arkregex";
 regex("a+");
 regex("a{6}");
 ```
+
+arkregex's types list each string that up to two repeats of a class or alternation can match, and widen any more to `string`.
+Nested quantifiers that keep the types precise aren't reported:
+
+```ts
+import { regex } from "arkregex";
+
+// "00" | "01" | ... | "1111", which [01]{4} would widen to string
+regex("^(?:[01]{2}){2}$");
+```

@@ -5,6 +5,7 @@ import { visitRegExpAST } from "@eslint-community/regexpp";
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 
 import { isCased } from "../analysis/caseVariation.ts";
+import { hasCapturingGroup } from "../analysis/common.ts";
 import {
 	getStaticFlagsArgument,
 	isMemberNamed,
@@ -29,12 +30,7 @@ export interface Options {
 }
 
 type MessageId =
-	| "dynamic"
-	| "preferRegex"
-	| "unsupported"
-	| "useRegex"
-	| "useRegexComplex"
-	| "useRegexStrict";
+	"dynamic" | "preferRegex" | "unsupported" | "useRegex" | "useRegexComplex";
 
 interface NativePattern {
 	flags: string;
@@ -67,6 +63,8 @@ const maximumAdjacentAlternations = 40;
 const maximumReferencedStrings = 20;
 // - 1,000 repeats
 const maximumRepeats = 500;
+// - 24 nested groups, or 16 with optional groups in each
+const maximumNesting = 10;
 // - 16 wildcards between text, as in d.] repeated, or 30 parts such as \\w+
 const maximumVariableParts = 12;
 // - and in ways not worth modeling, as with long classes such as identifier characters,
@@ -78,8 +76,7 @@ export const rule = createRule<[Options?], MessageId>({
 		const { checkDynamic = false, importSource = "arkregex" } =
 			context.options[0] ?? {};
 		const { sourceCode } = context;
-		// arkregex's types need strictNullChecks, without which classes infer never,
-		// so the fix is only suggested when types show it's off
+		// Types show whether strictNullChecks is off
 		const program = (
 			sourceCode.parserServices as
 				Partial<ParserServicesWithTypeInformation> | undefined
@@ -117,19 +114,22 @@ export const rule = createRule<[Options?], MessageId>({
 				return;
 			}
 
+			// arkregex's types need strictNullChecks, without which classes infer never
+			if (lacksStrictNullChecks) {
+				return;
+			}
+
 			const fix = getFix(node, native);
 
 			context.report({
 				messageId: "preferRegex",
 				node,
 				...(fix &&
-					(lacksStrictNullChecks
-						? { suggest: [{ fix, messageId: "useRegexStrict" }] }
-						: isComplex(native)
-							? { suggest: [{ fix, messageId: "useRegexComplex" }] }
-							: !isSafeToFix(node, sourceCode)
-								? { suggest: [{ fix, messageId: "useRegex" }] }
-								: { fix })),
+					(isComplex(native)
+						? { suggest: [{ fix, messageId: "useRegexComplex" }] }
+						: !isSafeToFix(node, sourceCode)
+							? { suggest: [{ fix, messageId: "useRegex" }] }
+							: { fix })),
 			});
 		}
 
@@ -199,8 +199,6 @@ export const rule = createRule<[Options?], MessageId>({
 				"Use regex(). Its .test() may narrow values to never when they don't match.",
 			useRegexComplex:
 				"Use regex(). This pattern may be too complex for TypeScript to infer its types.",
-			useRegexStrict:
-				"Use regex(). Its types need TypeScript's strictNullChecks, which is off.",
 		},
 		schema: [
 			{
@@ -292,21 +290,105 @@ function isComplex({ flags, pattern }: NativePattern) {
 		counter.count(ast) > maximumStrings ||
 		counter.exceeded ||
 		countVariableParts(ast) > maximumVariableParts ||
-		counter.captureCombinations > maximumCaptureCombinations
+		getNesting(ast) > maximumNesting ||
+		counter.countCaptures(ast) > maximumCaptureCombinations
 	);
 }
 
 /** Estimates how many strings arkregex's types list for parts of a pattern. */
 class StringCounter {
-	captureCombinations = 1;
 	exceeded = false;
+	// Counts are kept, as backreferences and nested groups count the same nodes again
+	readonly #counts = new Map<string, number>();
 	readonly #ignoreCase: boolean;
+	// Counts strings without case variants, for limits that only depend on depth
+	readonly #plain: StringCounter;
 
 	constructor(ignoreCase: boolean) {
 		this.#ignoreCase = ignoreCase;
+		this.#plain = ignoreCase ? new StringCounter(false) : this;
 	}
 
 	count(node: AST.Node, ignoreCase = this.#ignoreCase): number {
+		const key = `${String(node.start)}-${String(node.end)}-${node.type}-${String(ignoreCase)}`;
+		let count = this.#counts.get(key);
+
+		if (count === undefined) {
+			count = this.#countUncached(node, ignoreCase);
+			this.#counts.set(key, count);
+		}
+
+		return count;
+	}
+
+	/**
+	 * Estimates how many combinations of what groups capture .exec() lists, including
+	 * undefined for groups that are optional or in alternatives that aren't taken.
+	 */
+	countCaptures(node: AST.Node, ignoreCase = this.#ignoreCase): number {
+		switch (node.type) {
+			case "Alternative":
+				return node.elements.reduce(
+					(count, element) =>
+						Math.min(count * this.countCaptures(element, ignoreCase), Infinity),
+					1,
+				);
+
+			case "Assertion":
+				return node.kind === "lookahead" || node.kind === "lookbehind"
+					? this.#countAlternativeCaptures(node.alternatives, ignoreCase)
+					: 1;
+
+			case "CapturingGroup":
+				return node.alternatives.reduce(
+					(count, alternative) =>
+						count +
+						this.count(alternative, ignoreCase) *
+							this.countCaptures(alternative, ignoreCase),
+					0,
+				);
+
+			case "Group":
+				return this.#countAlternativeCaptures(
+					node.alternatives,
+					node.modifiers?.add.ignoreCase
+						? true
+						: node.modifiers?.remove?.ignoreCase
+							? false
+							: ignoreCase,
+				);
+
+			case "Pattern":
+				return this.#countAlternativeCaptures(node.alternatives, ignoreCase);
+
+			// Groups that might not match capture undefined, as in (a)?
+			case "Quantifier": {
+				const count = this.countCaptures(node.element, ignoreCase);
+
+				return count > 1 || hasCapturingGroup(node.element)
+					? count + (node.min === 0 ? 1 : 0)
+					: count;
+			}
+
+			default:
+				return 1;
+		}
+	}
+
+	#countAlternativeCaptures(
+		alternatives: readonly AST.Alternative[],
+		ignoreCase: boolean,
+	) {
+		return alternatives.some((alternative) => hasCapturingGroup(alternative))
+			? alternatives.reduce(
+					(count, alternative) =>
+						count + this.countCaptures(alternative, ignoreCase),
+					0,
+				)
+			: 1;
+	}
+
+	#countUncached(node: AST.Node, ignoreCase: boolean): number {
 		switch (node.type) {
 			case "Alternative": {
 				let alternations = 0;
@@ -319,7 +401,7 @@ class StringCounter {
 
 					// Groups of alternatives next to each other are deeper than classes
 					if (isAlternation(element)) {
-						alternations += plainCounter.count(element);
+						alternations += this.#plain.count(element);
 					}
 				}
 
@@ -348,16 +430,8 @@ class StringCounter {
 
 				return 1;
 
-			case "CapturingGroup": {
-				const count = this.#countAlternatives(node.alternatives, ignoreCase);
-
-				this.captureCombinations = Math.min(
-					this.captureCombinations * count,
-					Infinity,
-				);
-
-				return count;
-			}
+			case "CapturingGroup":
+				return this.#countAlternatives(node.alternatives, ignoreCase);
 
 			case "Character":
 				return ignoreCase && isCased(node.value) ? 2 : 1;
@@ -436,7 +510,7 @@ class StringCounter {
 			// listing them after six letters
 			const plainCount = ignoreCase
 				? alternatives.reduce(
-						(total, alternative) => total + plainCounter.count(alternative),
+						(total, alternative) => total + this.#plain.count(alternative),
 						0,
 					)
 				: count;
@@ -479,6 +553,27 @@ class StringCounter {
 	}
 }
 
+/** Finds how deeply groups and lookarounds are nested. */
+function getNesting(node: AST.Node): number {
+	const nested =
+		node.type === "Assertion" ||
+		node.type === "CapturingGroup" ||
+		node.type === "Group";
+	const children: readonly AST.Node[] =
+		"alternatives" in node
+			? node.alternatives
+			: "elements" in node
+				? node.elements
+				: node.type === "Quantifier"
+					? [node.element]
+					: [];
+
+	return (
+		(nested ? 1 : 0) +
+		children.reduce((deepest, child) => Math.max(deepest, getNesting(child)), 0)
+	);
+}
+
 /**
  * Counts parts that arkregex's types write as string or number, as in . or \\w+,
  * which make template literal types deeper.
@@ -513,9 +608,6 @@ function countVariableParts(ast: AST.Pattern) {
 
 	return count;
 }
-
-/** Counts strings without case variants, for limits that only depend on depth. */
-const plainCounter = new StringCounter(false);
 
 function isAlternation(element: AST.Element) {
 	const group = element.type === "Quantifier" ? element.element : element;

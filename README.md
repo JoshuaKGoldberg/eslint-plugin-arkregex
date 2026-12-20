@@ -65,6 +65,9 @@ export default defineConfig([
 ]);
 ```
 
+The configs don't set a parser or which files they apply to.
+To lint TypeScript files, include a parser for them, such as [typescript-eslint](https://typescript-eslint.io/getting-started)'s configs.
+
 arkregex's types need TypeScript's [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks), which `strict` turns on.
 
 Some rules need [typed linting](https://typescript-eslint.io/getting-started/typed-linting).

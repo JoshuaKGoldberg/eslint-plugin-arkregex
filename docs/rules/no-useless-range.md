@@ -26,3 +26,11 @@ regex("[a]");
 regex("[ab]");
 regex("[a-c]");
 ```
+
+arkregex's types list the cases of characters for the `i` flag, but not of ranges, so ranges of cased characters with `i` aren't reported:
+
+```ts
+import { regex } from "arkregex";
+
+regex("^[c-c]ase$", "i");
+```

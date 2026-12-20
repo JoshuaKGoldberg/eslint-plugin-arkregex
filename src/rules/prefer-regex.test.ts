@@ -16,7 +16,7 @@ function reported(
 function suggested(
 	code: string,
 	output: string,
-	messageId: "useRegex" | "useRegexComplex" | "useRegexStrict" = "useRegex",
+	messageId: "useRegex" | "useRegexComplex" = "useRegex",
 ) {
 	return {
 		code,
@@ -157,6 +157,9 @@ value.match(regex("a+", "g"));
 		},
 		// Shapes that are too deep for arkregex's types
 		...[
+			String.raw`/^(ctrl-)?(alt-)?(shift-)?(meta-)?(cmd-)?(opt-)?(fn-)?(super-)?(hyper-)?(win-)?(\w)$/`,
+			String.raw`/^(mon|tue|wed)?-(tue|wed|thu)?-(wed|thu|fri)?-(thu|fri|sat)?-(fri|sat|sun)?$/`,
+			String.raw`/(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|b))))))))))))/`,
 			String.raw`/^(\d+)(px|em|rem|%|vh|vw)\s+(\d+)(px|em|rem|%|vh|vw)\s+(\d+)(px|em|rem|%|vh|vw)\s+(\d+)(px|em|rem|%|vh|vw)$/`,
 			String.raw`/^(?!(?:break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|finally|for|function|if|import|in|instanceof|new|return|super|switch|this|throw|try)$)[A-Za-z_$][\\w$]*$/`,
 			// cspell:disable-next-line -- the ends of month names
@@ -566,12 +569,6 @@ const looseRuleTester = new RuleTester({
 });
 
 looseRuleTester.run("prefer-regex without strictNullChecks", rule, {
-	invalid: [
-		suggested(
-			`${importRegex}value.split(/[\\s,]+/);`,
-			`${importRegex}value.split(regex("[\\\\s,]+"));`,
-			"useRegexStrict",
-		),
-	],
-	valid: [],
+	invalid: [],
+	valid: [`${importRegex}value.split(/[\\s,]+/);`],
 });

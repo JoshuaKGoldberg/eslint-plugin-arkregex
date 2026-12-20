@@ -231,14 +231,17 @@ export const rule = createPatternRule({
 								continue;
 							}
 
+							// The simpler quantifier would make arkregex's types less precise
+							if (widensTypes(child.element, quant, flags)) {
+								continue;
+							}
+
 							const quantStr = quantToString(quant);
 							const replacement = child.element.raw + quantStr;
 
 							context.report({
 								data: { quant: quantStr },
-								fix: widensTypes(child.element, quant, flags)
-									? null
-									: fixReplaceNode(qNode, replacement),
+								fix: fixReplaceNode(qNode, replacement),
 								loc: getPatternLocation(qNode),
 								messageId: "nested",
 								node,
@@ -260,11 +263,13 @@ export const rule = createPatternRule({
 								continue;
 							}
 
-							const widens = widensTypes(child.element, quant, flags);
+							if (widensTypes(child.element, quant, flags)) {
+								continue;
+							}
 
 							if (quant.min === 1 && quant.max === 1) {
 								context.report({
-									fix: widens ? null : fixReplaceNode(child, child.element.raw),
+									fix: fixReplaceNode(child, child.element.raw),
 									loc: getPatternLocation(child),
 									messageId: "childOne",
 									node,
@@ -274,7 +279,7 @@ export const rule = createPatternRule({
 
 								context.report({
 									data: { quant: quantToString(quant) },
-									fix: widens ? null : fixReplaceQuant(child, quant),
+									fix: fixReplaceQuant(child, quant),
 									loc: getPatternLocation(child),
 									messageId: "childSimpler",
 									node,

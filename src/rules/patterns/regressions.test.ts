@@ -1678,17 +1678,12 @@ ruleTester.run("adding i past arkregex's case variants", useIgnoreCase, {
 ruleTester.run("cased ranges with i", noUselessRange, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^[a-a]bcdefg$", "i");`,
-			errors: [{ messageId: "unexpected" }],
-			output: null,
-		},
-		{
 			code: `import { regex } from "arkregex"; regex("^[a-a]bcdefg$");`,
 			errors: [{ messageId: "unexpected" }],
 			output: `import { regex } from "arkregex"; regex("^[a]bcdefg$");`,
 		},
 	],
-	valid: [],
+	valid: [`import { regex } from "arkregex"; regex("^[a-a]bcdefg$", "i");`],
 });
 
 ruleTester.run("cased ranges with i", noUselessCharacterClass, {
@@ -1698,14 +1693,8 @@ ruleTester.run("cased ranges with i", noUselessCharacterClass, {
 
 /* Sixteenth review round */
 ruleTester.run("cased ranges in (?i:)", noUselessRange, {
-	invalid: [
-		{
-			code: `import { regex } from "arkregex"; regex("^(?i:[a-b]cdefgh)$");`,
-			errors: [{ messageId: "unexpected" }],
-			output: null,
-		},
-	],
-	valid: [],
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex("^(?i:[a-b]cdefgh)$");`],
 });
 
 ruleTester.run("cased ranges in (?i:)", noUselessCharacterClass, {
@@ -1716,11 +1705,6 @@ ruleTester.run("cased ranges in (?i:)", noUselessCharacterClass, {
 // arkregex's types repeat unions twice before widening them to string
 ruleTester.run("merging quantifiers of unions", noTriviallyNestedQuantifier, {
 	invalid: [
-		...['"^(?:[01]{2}){2}$"', '"^(?:a{2}){2}$", "i"'].map((args) => ({
-			code: `import { regex } from "arkregex"; regex(${args});`,
-			errors: [{ messageId: "nested" as const }],
-			output: null,
-		})),
 		{
 			code: `import { regex } from "arkregex"; regex("^(?:a{2}){2}$");`,
 			errors: [{ messageId: "nested" }],
@@ -1732,5 +1716,7 @@ ruleTester.run("merging quantifiers of unions", noTriviallyNestedQuantifier, {
 			output: `import { regex } from "arkregex"; regex("^[01]+$");`,
 		},
 	],
-	valid: [],
+	valid: ['"^(?:[01]{2}){2}$"', '"^(?:a{2}){2}$", "i"'].map(
+		(args) => `import { regex } from "arkregex"; regex(${args});`,
+	),
 });

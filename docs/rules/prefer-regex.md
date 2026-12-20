@@ -55,7 +55,7 @@ These are patterns over 150 characters long, and patterns that can match or capt
 If you see `Type instantiation is excessively deep and possibly infinite`, use `regex.as()` with type arguments.
 
 arkregex's types need TypeScript's [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks).
-With [typed linting](https://typescript-eslint.io/getting-started/typed-linting), this rule only has a suggestion if it's off.
+With [typed linting](https://typescript-eslint.io/getting-started/typed-linting), this rule doesn't report anything if it's off.
 
 ## Unsupported Patterns
 
