@@ -1245,7 +1245,7 @@ ruleTester.run("checked types", noUselessFlag, {
 		{
 			code: typed('function f() { return regex("0", "i"); }'),
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: typed('function f() { return regex("0"); }'),
+			output: null,
 		},
 	],
 	valid: [],
@@ -1638,23 +1638,6 @@ ruleTester.run(
 		],
 	},
 );
-
-// Unrelated declarations aren't overloads
-ruleTester.run("functions after other declarations", noUselessFlag, {
-	invalid: [
-		{
-			code: `import { regex } from "arkregex"; declare function log(message: string): void; export function digits() { return regex("0", "i"); }`,
-			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: `import { regex } from "arkregex"; declare function log(message: string): void; export function digits() { return regex("0"); }`,
-		},
-		{
-			code: `import { regex } from "arkregex"; class C { log(): void; log() {} digits() { return regex("0", "i"); } }`,
-			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: `import { regex } from "arkregex"; class C { log(): void; log() {} digits() { return regex("0"); } }`,
-		},
-	],
-	valid: [],
-});
 
 // Empty classes are left to no-empty-character-class
 ruleTester.run("empty nested classes", noDupeCharactersCharacterClass, {
@@ -2387,7 +2370,7 @@ ruleTester.run("patterns of values that are written again", negation, {
 		{
 			code: `import { regex } from "arkregex"; class F { readonly separator = regex("[^\\\\D]"); #other = regex("[^\\\\D]"); }`,
 			errors: [{ messageId: "unexpected" }, { messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; class F { readonly separator = regex("\\\\d"); #other = regex("\\\\d"); }`,
+			output: `import { regex } from "arkregex"; class F { readonly separator = regex("[^\\\\D]"); #other = regex("\\\\d"); }`,
 		},
 	],
 	valid: [],
@@ -2431,7 +2414,7 @@ ruleTester.run("patterns whose types are taken in other ways", negation, {
 			`export class C { private readonly re = regex("%D"); f(b: boolean) { let s = this.re; if (b) s = regex(","); return s; } }`,
 			`export class C { readonly #re = regex("%D"); f(b: boolean) { let { re } = { re: this.#re }; if (b) re = regex(","); return re; } }`,
 			`export class C { readonly sep = regex("%D"); } export const c: C = { sep: regex(",") };`,
-			`class B { private readonly sep = regex("%D"); } class D extends B { private override readonly sep = regex(","); }`,
+			`class B { protected readonly sep = regex("%D"); } class D extends B { protected override readonly sep = regex(","); }`,
 		].map((code) => ({
 			code: `import { regex } from "arkregex"; ${code.replaceAll("%D", "[^\\\\D]")}`,
 			errors: [{ messageId: "unexpected" as const }],
@@ -2460,18 +2443,49 @@ ruleTester.run(
 				`const re = regex("1"); export const f: typeof re.flags = "";`,
 				`const re = regex("1"); export function g(b: boolean) { let f = re.flags; if (b) f = regex("x").flags; return f; }`,
 				// Subclasses' fields must take their bases' flags
-				`export class ParseError extends Error { private readonly digit = regex("1"); }`,
+				`class Base { protected readonly digit = regex("1"); } export class ParseError extends Base { protected override readonly digit = regex("2"); }`,
 			].map((code) => ({
 				code: `import { regex } from "arkregex"; ${code}`,
-				errors: [
-					{ messageId: "require" as const },
-					...(code.includes('regex("x")')
-						? [{ messageId: "require" as const }]
-						: []),
-				],
+				errors: Array.from(code.matchAll(/regex\(/g), () => ({
+					messageId: "require" as const,
+				})),
 				output: null,
 			})),
 		],
 		valid: [],
 	},
 );
+
+/* Thirty-first review round */
+
+// Changes to types are only made where every use is known not to rely on them
+ruleTester.run("uses that rely on types", requireUnicodeRegexp, {
+	invalid: [
+		...[
+			`const r = regex("a"); let x = regex("b", "u"); x = r; export { x };`,
+			`const r = regex("a"); export const c = r satisfies RegExp;`,
+			`const r = regex("a"); export const c = r as RegExp;`,
+			`export class Parser { public readonly separator = regex("a"); }`,
+			`function same<T>(a: T, b: T) { return a === b; } const r = regex("a"); export const x = same(r, r);`,
+			`namespace N { export const sep = regex("a"); }`,
+			`const r = regex("a"); export const f = r.flags;`,
+		].map((code) => ({
+			code: `import { regex } from "arkregex"; ${code}`,
+			errors: Array.from(code.matchAll(/regex\("[ab]"\)/g), () => ({
+				messageId: "require" as const,
+			})),
+			output: null,
+		})),
+		...[
+			`const r = regex("a"); export function f(s: string) { r.lastIndex = 0; let p = r.lastIndex; p = r.lastIndex; return r.test(s) && p > 0 && r.source; }`,
+			`const r = regex("a"); export const parts = (s: string) => s.split(r).concat(s.replace(r, "")).concat(String(r.exec(s)));`,
+			`export class C { static readonly #r = regex("a"); f(s: string) { return C.#r.test(s); } }`,
+			`export class C { private readonly r = regex("a"); f(s: string) { return s.match(this.r); } }`,
+		].map((code) => ({
+			code: `import { regex } from "arkregex"; ${code}`,
+			errors: [{ messageId: "require" as const }],
+			output: `import { regex } from "arkregex"; ${code.replace('regex("a")', 'regex("a", "u")')}`,
+		})),
+	],
+	valid: [],
+});

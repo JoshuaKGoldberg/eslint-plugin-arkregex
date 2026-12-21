@@ -422,11 +422,8 @@ const clone = regex(orig, '');
 					messageId: "uselessIgnoreCaseFlag",
 				},
 			],
-			output: String.raw`
-import { regex } from "arkregex";
-const orig = regex("\\w", "y");
-const clone = regex(orig, '');
-`,
+			// regex() may take the copy's types from it
+			output: null,
 		},
 		{
 			code: String.raw`
@@ -442,11 +439,8 @@ const clone = regex(orig);
 					messageId: "uselessIgnoreCaseFlag",
 				},
 			],
-			output: String.raw`
-import { regex } from "arkregex";
-const orig = regex("\\w");
-const clone = regex(orig);
-`,
+			// regex() may take the copy's types from it
+			output: null,
 		},
 		{
 			code: `

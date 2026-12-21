@@ -111,15 +111,15 @@ It supports `regex` from `arkregex` 0.0.18 or later, and from `arktype` 3.0.2 or
 Rules for patterns check the ones they can read statically, such as string literals and `const` strings.
 They skip patterns whose flags they can't read, such as a `flags` parameter, since flags can change how a pattern is parsed and what it matches.
 
-Fixes try to keep code that type-checks doing so.
-Changing flags changes a regex's type, and some pattern changes do too, as `[^\D]` to `\d` does.
-So fixes don't make those changes to a regex whose type something else is checked against: an annotated variable, a variable, field or default that may be assigned again, a value copied into one, or one whose type is taken, as in `typeof digits.infer`.
-That includes fields that aren't `readonly` or `#private`, which code anywhere instances go can assign, and `readonly` fields of classes without private members, which objects may be checked against.
+Fixes keep code that type-checks doing so.
+Changing flags changes a regex's type, and some changes to patterns do too, as `[^\D]` to `\d` does.
+Fixes only make those changes where every use of the regex is known not to rely on its type: calling `.test()` or `.exec()` on it, reading members `RegExp` has such as `.source`, passing it to a string method such as `.replace()`, or not using it at all.
+It can be held in variables that aren't exported or assigned again, and in private fields, that are only used in those ways.
+Anywhere else, such as where it's exported, annotated, assigned, returned or stored in an object, these fixes aren't made.
 
-Fixes only look at the file they're in, though, and can't follow values into arrays, objects, or what functions return.
-Other files can still rely on the types of what a file exports, as with a subclass in another file, or a copy of an exported regex that's assigned again.
-Types that are more precise can also make TypeScript report comparisons that could never be true, as with `digits.test(text) && text !== ""`.
-With typed linting and [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks) off, they don't add classes that arkregex rejects without it, and rules don't advise them.
+The types of what `.test()` and `.exec()` give can still become more precise, which can make TypeScript report comparisons that could never be true, as with `digits.test(text) && text !== ""`.
+
+With typed linting and [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks) off, fixes don't add classes that arkregex rejects without it, and rules don't advise them.
 
 ### Rules
 

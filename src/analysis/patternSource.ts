@@ -33,11 +33,12 @@ import {
 	getStringValueRange,
 	isStringLiteral,
 } from "./nodes.ts";
-import { isReassigned } from "./reassignment.ts";
 import { countSequenceSteps, maximumSequenceSteps } from "./sequenceSteps.ts";
 import { hasStaleCaseFolding } from "./staleCaseFolding.ts";
 import { hasStaleProperty } from "./staleProperties.ts";
 import { parseFlags } from "./syntax.ts";
+import { isTypeReliedOn } from "./typeReliance.ts";
+import { changesTypes } from "./typeSignature.ts";
 
 /** The range of a node/construct within a pattern. */
 export interface PatternRange {
@@ -109,10 +110,10 @@ export class PatternSource {
 	#caseRisk: boolean | undefined;
 	readonly #flags: string;
 	#noStrictNullChecks: boolean | undefined;
-	readonly #reassigned: (boolean | undefined)[] = [];
 	readonly #regexCall: RegexCall;
 	readonly #segments: readonly PatternSegment[];
 	readonly #sourceCode: SourceCode;
+	#typeReliedOn: boolean | undefined;
 
 	private constructor(
 		sourceCode: SourceCode,
@@ -237,7 +238,8 @@ export class PatternSource {
 			!parsePattern(pattern, this.#flags) ||
 			// regex<"a">("a") would no longer match its type argument
 			(!as && node.typeArguments) ||
-			(pattern !== this.value && this.isReassigned())
+			// Other code may rely on the types it gives
+			(changesTypes(this.value, pattern, this.#flags) && this.isTypeReliedOn())
 		) {
 			return false;
 		}
@@ -646,18 +648,13 @@ export class PatternSource {
 		return !this.#regexCall.as && this.#lacksStrictNullChecks();
 	}
 
-	/**
-	 * Whether later assignments are checked against the type this call gives, as in
-	 * let r = regex("a"); r = regex("b"), so changes that narrow it could break them.
-	 */
-	isReassigned(forFlags = false) {
-		const index = Number(forFlags);
-		this.#reassigned[index] ??= isReassigned(
+	/** Whether other code may rely on the types this call gives. */
+	isTypeReliedOn() {
+		this.#typeReliedOn ??= isTypeReliedOn(
 			this.#regexCall.node,
 			this.#sourceCode,
-			forFlags,
 		);
-		return this.#reassigned[index];
+		return this.#typeReliedOn;
 	}
 
 	#lacksStrictNullChecks() {

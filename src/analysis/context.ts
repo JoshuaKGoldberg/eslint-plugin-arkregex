@@ -1,10 +1,9 @@
-import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import type { TSESLint } from "@typescript-eslint/utils";
 import type { AST, Rule, SourceCode } from "eslint";
 import type * as ESTree from "estree";
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
 import { RegExpParser, visitRegExpAST } from "@eslint-community/regexpp";
-import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import { hasSomeDescendant, toCache } from "regexp-ast-analysis";
 
 import type { RegexCall } from "../arkregex/calls.ts";
@@ -27,6 +26,7 @@ import type { Quant } from "./quantifier.ts";
 import type { UsageOfPattern } from "./usage.ts";
 
 import { getRegexCalls, getStaticFlagsArgument } from "../arkregex/calls.ts";
+import { sortFlags } from "../patterns/flags.ts";
 import { parsePattern } from "../patterns/parse.ts";
 import { getFlagsError } from "../patterns/parse.ts";
 import { extractCaptures } from "./common.ts";
@@ -239,13 +239,14 @@ function createPatternContext(
 			(newFlags, includePattern = true) =>
 			(fixer) => {
 				// The types of flags would have to change too
-				// Type arguments such as regex<"a", "i"> can include the flags, and so can
-				// types the result is checked against, as in const r: Regex<…> = regex()
+				// Type arguments such as regex<"a", "i"> can include the flags, and other
+				// code may rely on the types, as in const r: Regex<…> = regex(), but not
+				// on their order, which arkregex sorts
 				if (
 					regexCall.node.typeArguments ||
 					(!regexCall.as &&
-						(isTypeChecked(regexCall.node) ||
-							patternSource.isReassigned(true))) ||
+						sortFlags(newFlags) !== sortFlags(flagsString ?? "") &&
+						patternSource.isTypeReliedOn()) ||
 					// Which flags are useless can rely on out of date Unicode data
 					hasStaleProperty(patternAst) ||
 					// Flags that are already invalid, as in "ii", are left to no-invalid-regex
@@ -720,228 +721,4 @@ export function canUnwrapped(
 		!mightCreateNewElement(text, textAfter, inClass) &&
 		!mightCreateNewElement(textBefore + text, textAfter, inClass)
 	);
-}
-
-/**
- * Whether a class's members can be checked against types, from what it implements or
- * extends, or where a class expression is used, as in const C: F = class {}.
- */
-function isClassChecked(node: TSESTree.Node) {
-	return (
-		(node.type === AST_NODE_TYPES.ClassDeclaration ||
-			node.type === AST_NODE_TYPES.ClassExpression) &&
-		(!!node.superClass ||
-			!!node.implements?.length ||
-			(node.type === AST_NODE_TYPES.ClassExpression && isTypeChecked(node)))
-	);
-}
-
-function isFunction(
-	node: TSESTree.Node,
-): node is
-	| TSESTree.ArrowFunctionExpression
-	| TSESTree.FunctionDeclaration
-	| TSESTree.FunctionExpression {
-	return (
-		node.type === AST_NODE_TYPES.ArrowFunctionExpression ||
-		node.type === AST_NODE_TYPES.FunctionDeclaration ||
-		node.type === AST_NODE_TYPES.FunctionExpression
-	);
-}
-
-/**
- * Whether a value is checked against a type that's written out, such as a variable's or
- * a function's return type. Arguments aren't included, as their types are rarely that
- * specific.
- */
-function isTypeChecked(node: TSESTree.Node, fromFunction = false): boolean {
-	const { parent } = node;
-
-	switch (parent?.type) {
-		// Fields that can be changed take the type their value gives, which what's
-		// assigned to them later is checked against
-		case AST_NODE_TYPES.AccessorProperty:
-		case AST_NODE_TYPES.PropertyDefinition:
-			return parent.key === node
-				? parent.computed
-				: parent.value === node &&
-						(!!parent.typeAnnotation ||
-							!parent.readonly ||
-							isClassChecked(parent.parent.parent));
-
-		case AST_NODE_TYPES.ArrayExpression:
-		case AST_NODE_TYPES.AwaitExpression:
-		case AST_NODE_TYPES.ChainExpression:
-		case AST_NODE_TYPES.LogicalExpression:
-		case AST_NODE_TYPES.ObjectExpression:
-		case AST_NODE_TYPES.SpreadElement:
-		case AST_NODE_TYPES.TSNonNullExpression:
-			return isTypeChecked(parent, fromFunction);
-
-		case AST_NODE_TYPES.ArrowFunctionExpression:
-			return parent.body === node && isReturnChecked(parent);
-
-		case AST_NODE_TYPES.AssignmentExpression:
-		case AST_NODE_TYPES.AssignmentPattern:
-		case AST_NODE_TYPES.TSAsExpression:
-		case AST_NODE_TYPES.TSSatisfiesExpression:
-		case AST_NODE_TYPES.TSTypeAssertion:
-			return true;
-
-		// Comparisons check types, as in regex("a", "i").flags === "i"
-		// Comparisons narrow by literal types, as does in with its key
-		case AST_NODE_TYPES.BinaryExpression:
-			return (
-				["!=", "!==", "==", "==="].includes(parent.operator) ||
-				(parent.operator === "in" && parent.left === node)
-			);
-
-		// Callbacks' results may be checked by the parameter's type, as in
-		// make(() => regex("a")), and the results of a function called right away
-		// or a method of a checked value are checked if the call's is, as in
-		// (() => regex("a"))() and [regex("a")].at(0)
-		case AST_NODE_TYPES.CallExpression:
-		case AST_NODE_TYPES.NewExpression:
-			return parent.callee === node
-				? isTypeChecked(parent)
-				: fromFunction || isFunction(node);
-
-		case AST_NODE_TYPES.ConditionalExpression:
-			return parent.test !== node && isTypeChecked(parent, fromFunction);
-
-		// Computed keys are checked against the object's keys, as in o[regex("a").flags]
-		case AST_NODE_TYPES.MemberExpression:
-			return parent.object === node ? isTypeChecked(parent) : parent.computed;
-
-		// Class members can be checked against what the class implements or extends
-		case AST_NODE_TYPES.MethodDefinition:
-			return (
-				(parent.key === node && parent.computed) ||
-				isClassChecked(parent.parent.parent)
-			);
-
-		// Computed keys are checked against the object's keys, as in { [key]: value }
-		case AST_NODE_TYPES.Property:
-			return parent.key === node
-				? parent.computed
-				: parent.value === node && isTypeChecked(parent.parent, fromFunction);
-
-		case AST_NODE_TYPES.ReturnStatement:
-		case AST_NODE_TYPES.YieldExpression: {
-			let fn: TSESTree.Node | undefined = parent;
-
-			while (fn && !isFunction(fn)) {
-				fn = fn.parent;
-			}
-
-			return !!fn && isReturnChecked(fn);
-		}
-		case AST_NODE_TYPES.SequenceExpression:
-			return parent.expressions.at(-1) === node && isTypeChecked(parent);
-
-		case AST_NODE_TYPES.SwitchCase:
-			return parent.test === node;
-
-		case AST_NODE_TYPES.SwitchStatement:
-			return parent.discriminant === node;
-
-		case AST_NODE_TYPES.TemplateLiteral:
-			return isTypeChecked(parent);
-
-		// Likewise lets and vars, as in let r = regex("a"); r = regex("b")
-		case AST_NODE_TYPES.VariableDeclarator:
-			return (
-				!!parent.id.typeAnnotation ||
-				(parent.parent.kind !== "const" &&
-					parent.parent.kind !== "using" &&
-					parent.parent.kind !== "await using")
-			);
-
-		default:
-			return false;
-	}
-}
-
-/** Whether a function's results are checked, by its own type or where it's written. */
-function isReturnChecked(fn: TSESTree.Node): boolean {
-	return (
-		!isFunction(fn) ||
-		!!fn.returnType ||
-		hasOverloads(fn) ||
-		(fn.type !== AST_NODE_TYPES.FunctionDeclaration && isTypeChecked(fn, true))
-	);
-}
-
-/**
- * Whether a function or method has overload signatures its results are checked
- * against. TypeScript requires them to come right before the implementation.
- */
-function hasOverloads(fn: TSESTree.Node) {
-	const method =
-		fn.parent?.type === AST_NODE_TYPES.MethodDefinition ? fn.parent : undefined;
-	const named: TSESTree.Node = method ?? fn;
-	const wrapped =
-		named.parent?.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
-		named.parent?.type === AST_NODE_TYPES.ExportNamedDeclaration
-			? named.parent
-			: named;
-	const container = wrapped.parent;
-	// Switch cases hold statements in consequent, as other blocks do in body
-	const siblings =
-		container?.type === AST_NODE_TYPES.SwitchCase
-			? container.consequent
-			: container && "body" in container && Array.isArray(container.body)
-				? (container.body as TSESTree.Node[])
-				: undefined;
-
-	if (!siblings) {
-		return false;
-	}
-
-	const previous = siblings[siblings.indexOf(wrapped) - 1] as
-		TSESTree.Node | undefined;
-	const signature =
-		(previous?.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
-			previous?.type === AST_NODE_TYPES.ExportNamedDeclaration) &&
-		previous.declaration
-			? previous.declaration
-			: previous;
-
-	return method
-		? (signature?.type === AST_NODE_TYPES.MethodDefinition ||
-				signature?.type === AST_NODE_TYPES.TSAbstractMethodDefinition) &&
-				signature.value.type === AST_NODE_TYPES.TSEmptyBodyFunctionExpression &&
-				signature.static === method.static &&
-				isSameKey(signature, method)
-		: signature?.type === AST_NODE_TYPES.TSDeclareFunction &&
-				signature.id?.name ===
-					(fn.type === AST_NODE_TYPES.FunctionDeclaration
-						? fn.id?.name
-						: undefined);
-}
-
-/** Whether two methods might have the same name, which computed keys might. */
-function getKeyName({
-	computed,
-	key,
-}: TSESTree.MethodDefinition | TSESTree.TSAbstractMethodDefinition) {
-	if (key.type === AST_NODE_TYPES.Literal) {
-		return String(key.value);
-	}
-
-	return !computed && key.type === AST_NODE_TYPES.Identifier
-		? key.name
-		: key.type === AST_NODE_TYPES.PrivateIdentifier
-			? `#${key.name}`
-			: undefined;
-}
-
-function isSameKey(
-	a: TSESTree.MethodDefinition | TSESTree.TSAbstractMethodDefinition,
-	b: TSESTree.MethodDefinition,
-) {
-	const aName = getKeyName(a);
-	const bName = getKeyName(b);
-
-	return aName === undefined || bName === undefined || aName === bName;
 }

@@ -201,17 +201,17 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 					const other = parent.left === current ? parent.right : parent.left;
 
 					// The other side's type changes too if it's read from the same, as in
-					// m[1] === m[2]
-					if (readsSame(other, current)) {
-						return true;
-					}
-
+					// m[1] === m[2], so its type now can't be gone by
 					if (["!=", "!==", "==", "==="].includes(parent.operator)) {
-						return !overlaps(execTypes, services.getTypeAtLocation(other));
+						return (
+							readsSame(other, current) ||
+							!overlaps(execTypes, services.getTypeAtLocation(other))
+						);
 					}
 
 					if (
 						parent.operator === "+" &&
+						!readsSame(other, current) &&
 						isStringLike(services.getTypeAtLocation(other))
 					) {
 						return false;
@@ -450,7 +450,7 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 
 				for (const owner of owners) {
 					// Elements of tuples like [string, undefined] read as never otherwise
-					if (checker.isTupleType(owner)) {
+					if (/^\d+$/.test(name) && checker.isTupleType(owner)) {
 						const element = checker
 							.getTypeArguments(owner as ts.TypeReference)
 							.at(Number(name));
@@ -551,6 +551,26 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 					return;
 				}
 
+				/**
+				 * What the text needs before it: a space after a word, as in return…, or a
+				 * semicolon where a statement starting with ( would continue the one
+				 * before, as in log()\n(pattern as Regex&lt;"a">).exec(…).
+				 */
+				function getPrefix(replaced: TSESTree.Node, text: string) {
+					if (followsWord(replaced, sourceCode)) {
+						return " ";
+					}
+
+					const before = sourceCode.getTokenBefore(replaced);
+
+					return /^[([`]/.test(text) &&
+						startsStatement(replaced) &&
+						before &&
+						![";", "{", "}"].includes(before.value)
+						? ";"
+						: "";
+				}
+
 				context.report({
 					messageId: "preferExec",
 					node: callee.property,
@@ -563,7 +583,7 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 										fix: (fixer) =>
 											fixer.replaceText(
 												node,
-												`${followsWord(node, sourceCode) ? " " : ""}${getPatternText(pattern)}.exec(${getArgumentText(callee.object)})`,
+												`${getPrefix(node, getPatternText(pattern))}${getPatternText(pattern)}.exec(${getArgumentText(callee.object)})`,
 											),
 										messageId: "useExec",
 									},
@@ -731,13 +751,6 @@ function getGroupNameRead(node: TSESTree.MemberExpression) {
 		: undefined;
 }
 
-function isStringLike(type: ts.Type) {
-	return (type.isUnion() ? type.types : [type]).every(
-		(member) => !!(member.flags & ts.TypeFlags.StringLike),
-	);
-}
-
-/** Whether two values are read from the same variable, as in m[1] and m[2]. */
 function getRoot(node: TSESTree.Node): TSESTree.Node {
 	switch (node.type) {
 		case AST_NODE_TYPES.ChainExpression:
@@ -754,6 +767,13 @@ function isNullish(type: ts.Type) {
 	return !!(type.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined));
 }
 
+function isStringLike(type: ts.Type) {
+	return (type.isUnion() ? type.types : [type]).every(
+		(member) => !!(member.flags & ts.TypeFlags.StringLike),
+	);
+}
+
+/** Whether two values are read from the same variable, as in m[1] and m[2]. */
 function readsSame(node: TSESTree.Node, other: TSESTree.Node) {
 	const root = getRoot(node);
 	const otherRoot = getRoot(other);
@@ -780,4 +800,19 @@ function canBeFalsy(type: ts.Type) {
 	}
 
 	return !(type.flags & ts.TypeFlags.Object);
+}
+
+/** Whether a node is what an expression statement starts with, as in m.exec(…). */
+function startsStatement(node: TSESTree.Node) {
+	let current = node;
+
+	while (current.parent?.range[0] === node.range[0]) {
+		if (current.parent.type === AST_NODE_TYPES.ExpressionStatement) {
+			return true;
+		}
+
+		current = current.parent;
+	}
+
+	return false;
 }

@@ -70,6 +70,33 @@ typedRuleTester.run("prefer-exec", rule, {
 			code: `${declarations}${code}`,
 			errors: [{ messageId: "preferExec" as const, suggestions: [] }],
 		})),
+		// Statements starting with ( would continue the one before
+		{
+			code: `
+import { regex, type Regex } from "arkregex"
+declare const value: string
+declare function log(): (x: unknown) => void
+log()
+value.match(regex("^a$") as Regex<"a">)
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex, type Regex } from "arkregex"
+declare const value: string
+declare function log(): (x: unknown) => void
+log()
+;(regex("^a$") as Regex<"a">).exec(value)
+`,
+						},
+					],
+				},
+			],
+		},
 		{
 			code: `
 import { regex } from "arkregex";
@@ -120,6 +147,15 @@ regex("a").exec(value);
 				`declare function use(s: string): void; const m = value.match(regex("^(a)?b$")); ${code}`,
 				`declare function use(s: string): void; const m = regex("^(a)?b$").exec(value); ${code}`,
 			]),
+			// Arithmetic and concatenation of parts of the same match
+			[
+				`export function f() { const m = value.match(regex("^(a)b$")); if (m) return m.index! + m[0].length; return 0; }`,
+				`export function f() { const m = regex("^(a)b$").exec(value); if (m) return m.index! + m[0].length; return 0; }`,
+			],
+			[
+				`declare function use(s: string): void; const m = value.match(regex("^(a)(b)$")); if (m) use(m[1]! + m[2]!);`,
+				`declare function use(s: string): void; const m = regex("^(a)(b)$").exec(value); if (m) use(m[1]! + m[2]!);`,
+			],
 			[
 				`declare function use(s: string): void; const m = value.match(regex("^(?<k>a)=(?<v>b)$")); if (m) use(m.groups!.k);`,
 				`declare function use(s: string): void; const m = regex("^(?<k>a)=(?<v>b)$").exec(value); if (m) use(m.groups!.k);`,

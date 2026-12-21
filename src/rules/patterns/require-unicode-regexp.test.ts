@@ -35,10 +35,8 @@ import { regex } from "arkregex";
 function f(RegExp) { return regex('foo') }
 `,
 			errors: [{ column: 29, endColumn: 41, line: 3, messageId: "require" }],
-			output: `
-import { regex } from "arkregex";
-function f(RegExp) { return regex('foo', "u") }
-`,
+			// What functions return may be relied on
+			output: null,
 		},
 		{
 			code: `
