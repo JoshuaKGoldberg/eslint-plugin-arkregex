@@ -18,7 +18,8 @@ export const maximumSequenceSteps = 80;
  * - Escapes, classes, sets and assertions take one
  * - Runs of plain text take about one and a half, though each character takes one
  *   under i, as does each {, } and ] without u or v
- * - Groups and lookarounds take about one and a half, and what they contain
+ * - Groups take about one and a half, and capturing groups and lookarounds two, as
+ *   well as what they contain
  * - Quantifiers take one more
  * - Each alternative takes one and what it contains
  * - Backreferences under i take one for each character of what they refer to
@@ -123,18 +124,19 @@ export function countSequenceSteps(ast: AST.Pattern, flags: string) {
 		switch (element.type) {
 			case "Assertion":
 				return element.kind === "lookahead" || element.kind === "lookbehind"
-					? 3 + countAlternatives(element.alternatives)
+					? 4 + countAlternatives(element.alternatives)
 					: 2;
 			case "Backreference":
 				return ignoreCase ? countBackreference(element) : 2;
 			case "CapturingGroup":
-			case "Group":
-				return 3 + countAlternatives(element.alternatives);
+				return 4 + countAlternatives(element.alternatives);
 			case "Character":
 				return ignoreCase && unicode && element.value > 0xffff ? 4 : 2;
 			case "CharacterClass":
 			case "ExpressionCharacterClass":
 				return countClass(element);
+			case "Group":
+				return 3 + countAlternatives(element.alternatives);
 			case "Quantifier":
 				return countElement(element.element) + 2;
 			default:

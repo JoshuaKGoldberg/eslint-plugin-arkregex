@@ -158,7 +158,7 @@ function getEscapes(pattern: AST.Pattern) {
 	return escapes;
 }
 
-/** Describes what a pattern matches, regardless of how its characters are written. */
+/** Whether a node is in a character class. */
 export function isInClass(node: AST.Node | null): boolean {
 	return (
 		node?.type === "CharacterClass" ||
@@ -167,6 +167,7 @@ export function isInClass(node: AST.Node | null): boolean {
 	);
 }
 
+/** Describes what a pattern matches, regardless of how its characters are written. */
 function getMeaning(pattern: AST.Pattern) {
 	return JSON.stringify(pattern, (key, value: unknown) =>
 		["end", "parent", "raw", "references", "resolved", "start"].includes(key)

@@ -58,6 +58,11 @@ looseRuleTester.run(
 	{
 		invalid: [
 			{
+				code: `import { regex } from "arkregex"; regex("^[^\\\\]a]+$");`,
+				errors: [{ messageId: "require" }],
+				output: `import { regex } from "arkregex"; regex("^[^\\\\]a]+$", "u");`,
+			},
+			{
 				code: `import { regex } from "arkregex"; regex("^[^@]+$");`,
 				errors: [{ messageId: "require" }],
 				output: `import { regex } from "arkregex"; regex("^[^@]+$", "u");`,

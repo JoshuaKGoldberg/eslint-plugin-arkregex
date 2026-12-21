@@ -1,6 +1,7 @@
 import { rule as noUnescapedBoundaries } from "../no-unescaped-boundaries.ts";
 import { ruleTester } from "../ruleTester.ts";
 import { rule as matchAny } from "./match-any.ts";
+import { rule as negation } from "./negation.ts";
 import { rule as noContradictionWithAssertion } from "./no-contradiction-with-assertion.ts";
 import { rule as noControlCharacter } from "./no-control-character.ts";
 import { rule as noDupeCharactersCharacterClass } from "./no-dupe-characters-character-class.ts";
@@ -2356,6 +2357,43 @@ ruleTester.run("flags of values that can change", requireUnicodeRegexp, {
 				.map(() => ({ messageId: "require" as const })),
 			output: null,
 		})),
+	],
+	valid: [],
+});
+
+// Later writes are checked against the type the first value gives
+ruleTester.run("patterns of values that are written again", negation, {
+	invalid: [
+		...[
+			`export function count(text: string, digit = regex("[^\\\\D]")) { digit = regex("x"); return text.split(digit); }`,
+			`export class A { constructor(public separator = regex("[^\\\\D]")) {} }`,
+			`export class B { separator = regex("[^\\\\D]"); }`,
+			`class C { separator = regex("[^\\\\D]"); swap() { [this.separator] = [regex(",")]; } }`,
+			`class D { separator = regex("[^\\\\D]"); all() { for (this.separator of [regex(",")]); } }`,
+			`class E { separator = regex("[^\\\\D]"); reset() { this.separator! = regex(","); } }`,
+			`namespace N { export let r = regex("[^\\\\D]"); }`,
+		].map((code) => ({
+			code: `import { regex } from "arkregex"; ${code}`,
+			errors: [{ messageId: "unexpected" as const }],
+			output: null,
+		})),
+		{
+			code: `import { regex } from "arkregex"; class F { separator = regex("[^\\\\D]"); }`,
+			errors: [{ messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; class F { separator = regex("\\\\d"); }`,
+		},
+	],
+	valid: [],
+});
+
+// Directly nested capturing groups take arkregex's types two steps each
+ruleTester.run("nested capturing groups", noRegexSpaces, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("((((((((((((((((((((x  y\\.\\.\\.\\.\\.))))))))))))))))))))");`,
+			errors: [{ messageId: "spaces" }],
+			output: null,
+		},
 	],
 	valid: [],
 });

@@ -845,8 +845,8 @@ function isListedClass(node: RegexpAST.CharacterClass) {
 /**
  * Counts the parts of a pattern that arkregex rejects without strictNullChecks:
  * - Classes, apart from negated ones of only characters other than -, which may
- *   also be \d, \s and \w without u or v, but must be written as they are with u.
- *   With v, only [^] is left
+ *   also be \d, \s and \w without u or v, but must be written as they are with u,
+ *   apart from \]. With v, only [^] is left
  * - Properties
  * - Literal {s outside classes
  */
@@ -867,7 +867,7 @@ function countNullableSets(ast: RegexpAST.Pattern, flags: string) {
 				? element.value !== 0x2d &&
 					(!flags.includes("u") ||
 						!element.raw.startsWith("\\") ||
-						(element.raw === "\\]" && node.elements.length === 1))
+						element.raw === "\\]")
 				: !flags.includes("u") &&
 					element.type === "CharacterSet" &&
 					element.kind !== "property",
@@ -924,12 +924,22 @@ function isReassigned(call: TSESTree.Node, sourceCode: SourceCode) {
 		parent = node.parent;
 	}
 
+	// Defaults, as in (pattern = regex("a")) => …, take the type the same way
+	if (parent?.type === AST_NODE_TYPES.AssignmentPattern) {
+		return parent.right === node;
+	}
+
 	if (
 		parent?.type === AST_NODE_TYPES.VariableDeclarator &&
 		parent.init === node &&
 		!parent.id.typeAnnotation &&
 		parent.parent.kind !== "const"
 	) {
+		// Namespaces' can be written from outside, as in N.r = …
+		if (parent.parent.parent.type === AST_NODE_TYPES.ExportNamedDeclaration) {
+			return true;
+		}
+
 		const { id } = parent;
 
 		return sourceCode
@@ -951,49 +961,148 @@ function isReassigned(call: TSESTree.Node, sourceCode: SourceCode) {
 	) {
 		const { key } = parent;
 
-		// Without a name it can't be found, so it might be written anywhere
-		return (
+		// Without a name it can't be found, so it might be written anywhere, as can
+		// public fields of exported classes, in other files
+		if (
 			parent.computed ||
+			(key.type !== AST_NODE_TYPES.PrivateIdentifier &&
+				parent.accessibility !== "private" &&
+				isExportedClass(parent.parent.parent)) ||
 			(key.type !== AST_NODE_TYPES.Identifier &&
-				key.type !== AST_NODE_TYPES.PrivateIdentifier) ||
-			hasMemberWrite(
-				sourceCode.ast as unknown as TSESTree.Node,
-				key.name,
-				sourceCode,
-			)
-		);
+				key.type !== AST_NODE_TYPES.PrivateIdentifier)
+		) {
+			return true;
+		}
+
+		const written = getWrittenMembers(sourceCode);
+
+		return written.has(key.name) || written.has(anyMember);
 	}
 
 	return false;
 }
 
-/** Whether a member with a name is assigned anywhere under a node, as in this.r = …. */
-function hasMemberWrite(
-	node: TSESTree.Node,
-	name: string,
-	sourceCode: SourceCode,
-): boolean {
-	const target =
-		node.type === AST_NODE_TYPES.AssignmentExpression
-			? node.left
-			: node.type === AST_NODE_TYPES.UpdateExpression
-				? node.argument
-				: undefined;
+const anyMember = Symbol("any member");
+const writtenMembers = new WeakMap<
+	SourceCode,
+	Set<string | typeof anyMember>
+>();
 
-	if (
-		target?.type === AST_NODE_TYPES.MemberExpression &&
-		!target.computed &&
-		target.property.name === name
-	) {
-		return true;
+/**
+ * Finds the names of members assigned anywhere in a file, as in this.r = …, with
+ * anyMember for ones that could be any, as in this[key] = ….
+ */
+function getStaticName(node: TSESTree.MemberExpression) {
+	return !node.computed && node.property.type === AST_NODE_TYPES.Identifier
+		? node.property.name
+		: undefined;
+}
+
+function getWrittenMembers(sourceCode: SourceCode) {
+	let written = writtenMembers.get(sourceCode);
+	if (written) {
+		return written;
 	}
 
-	return (sourceCode.visitorKeys[node.type] ?? []).some((key) =>
-		[(node as unknown as Record<string, unknown>)[key]]
-			.flat()
-			.some(
-				(child) => isNode(child) && hasMemberWrite(child, name, sourceCode),
-			),
+	const names = new Set<string | typeof anyMember>();
+
+	function addTarget(target: null | TSESTree.Node | undefined): void {
+		switch (target?.type) {
+			case AST_NODE_TYPES.ArrayPattern:
+				target.elements.forEach(addTarget);
+				break;
+			case AST_NODE_TYPES.AssignmentPattern:
+				addTarget(target.left);
+				break;
+			case AST_NODE_TYPES.MemberExpression: {
+				const { property } = target;
+				if (
+					!target.computed &&
+					(property.type === AST_NODE_TYPES.Identifier ||
+						property.type === AST_NODE_TYPES.PrivateIdentifier)
+				) {
+					names.add(property.name);
+				} else if (
+					property.type === AST_NODE_TYPES.Literal &&
+					typeof property.value === "string"
+				) {
+					names.add(property.value);
+				} else {
+					names.add(anyMember);
+				}
+
+				break;
+			}
+			case AST_NODE_TYPES.ObjectPattern:
+				for (const property of target.properties) {
+					addTarget(
+						property.type === AST_NODE_TYPES.Property
+							? property.value
+							: property.argument,
+					);
+				}
+
+				break;
+			case AST_NODE_TYPES.RestElement:
+				addTarget(target.argument);
+				break;
+			case AST_NODE_TYPES.TSAsExpression:
+			case AST_NODE_TYPES.TSNonNullExpression:
+			case AST_NODE_TYPES.TSSatisfiesExpression:
+			case AST_NODE_TYPES.TSTypeAssertion:
+				addTarget(target.expression);
+				break;
+		}
+	}
+
+	function visit(node: TSESTree.Node) {
+		switch (node.type) {
+			case AST_NODE_TYPES.AssignmentExpression:
+				addTarget(node.left);
+				break;
+			// Object.assign(this, …) can write any of them
+			case AST_NODE_TYPES.CallExpression:
+				if (
+					node.callee.type === AST_NODE_TYPES.MemberExpression &&
+					node.callee.object.type === AST_NODE_TYPES.Identifier &&
+					node.callee.object.name === "Object" &&
+					getStaticName(node.callee) === "assign"
+				) {
+					names.add(anyMember);
+				}
+
+				break;
+			case AST_NODE_TYPES.ForInStatement:
+			case AST_NODE_TYPES.ForOfStatement:
+				addTarget(node.left);
+				break;
+			case AST_NODE_TYPES.UpdateExpression:
+				addTarget(node.argument);
+				break;
+		}
+
+		for (const key of sourceCode.visitorKeys[node.type] ?? []) {
+			for (const child of [
+				(node as unknown as Record<string, unknown>)[key],
+			].flat()) {
+				if (isNode(child)) {
+					visit(child);
+				}
+			}
+		}
+	}
+
+	visit(sourceCode.ast as unknown as TSESTree.Node);
+	written = names;
+	writtenMembers.set(sourceCode, written);
+
+	return written;
+}
+
+function isExportedClass(node: TSESTree.Node) {
+	return (
+		node.parent?.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
+		node.parent?.type === AST_NODE_TYPES.ExportNamedDeclaration
 	);
 }
 

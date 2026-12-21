@@ -31,6 +31,18 @@ typedRuleTester.run("prefer-exec", rule, {
 			// Methods and groups take the types of its elements
 			`export const has = value.match(regex("^(a)$"))?.includes("b");`,
 			`export const g = value.match(regex("^(?<a>x)$"))?.groups?.b;`,
+			// Optional groups read into places that take strings
+			`export function parseEnv(lines: string[]) { const env = new Map<string, string>(); for (const line of lines) { const m = line.match(regex("^(\\w+)(?:=(.*))?$")); if (m) env.set(m[1], m[2]); } return env; }`,
+			`declare function use(s: string): void; use(value.match(regex("^(a)?b$"))![1]);`,
+			`export function f(): number { const m = value.match(regex("^(a)?b$")); return m ? m[1].length : 0; }`,
+			// Consts whose uses break
+			`function kindOf(line: string) { const kind = line.match(regex("^(foo|bar)"))?.[1]; return kind; } export let k = kindOf(value);`,
+			`function b() { const m = value.match(regex("^(foo|bar)$")); return m; } export let bm = b();`,
+			`const m = value.match(regex("^(foo|bar)$")); export const all = [m];`,
+			`const m = value.match(regex("^(a)b$")); declare function use(s?: string): void; if (m) use(m.groups?.x);`,
+			`export const versionMatch = value.match(regex("^(\\d+)\\.(\\d+)(?:\\.(\\d+))?$"));`,
+			// Generic classes infer types from it
+			`class Box<T> { constructor(public v: T | undefined) {} } export const b = new Box(value.match(regex("^(foo|bar)$"))?.[1]);`,
 			// Lets through commas and satisfies
 			`let m = (0, value.match(regex("^(a)$"))); m = "x".match(/y/);`,
 			`let n = value.match(regex("^(a)$")) satisfies unknown; n = "x".match(/y/);`,
@@ -70,6 +82,11 @@ regex("a").exec(value);
 				`const a = regex("a"); a.exec(value)?.[0];`,
 			],
 			[`"a".match(regex("a", "i"));`, `regex("a", "i").exec("a");`],
+			// Required groups read into places that take strings
+			[
+				`declare function use(s: string): void; const m = value.match(regex("^(a)b$")); if (m) use(m[1]);`,
+				`declare function use(s: string): void; const m = regex("^(a)b$").exec(value); if (m) use(m[1]);`,
+			],
 			// Places that only test it, or callbacks whose results are only tested
 			[
 				`[value].filter((l) => l.match(regex("^(a)?b$")));`,

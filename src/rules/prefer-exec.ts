@@ -45,43 +45,36 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 
 		/**
 		 * Whether .exec() in place of .match() could break code that relies on
-		 * .match()'s type. This follows the result through ?., !, ?? and the like to
-		 * where it ends up:
+		 * .match()'s type. This follows the result through ?., !, ?? and the like, and
+		 * reads of indexes and groups, comparing the types .exec() and .match() give
+		 * there, to where it ends up:
 		 * - Where it's only tested, as in if (…) or … !== null, it's safe
 		 * - Where it can be changed later, as in a let or an array, it isn't, as what's
 		 *   assigned later is checked against the type it gives
-		 * - Where a function without a return type returns it, it isn't, as the function's
-		 *   type comes from it
+		 * - Where a function without a return type returns it, or a generic function is
+		 *   given it, it isn't, as their types come from it
 		 * - Where a callback returns it, it's safe only if what the callback returns
 		 *   isn't used for its type, as with .filter()
-		 * - Where a generic function is given it, it isn't, as types are inferred from it
-		 * - In a const, it's safe if every use of the const is
-		 * - Elsewhere, it's safe if arkregex's exec array fits .match()'s type, which it
-		 *   doesn't when a group is optional, or if only an index, a group or the like is
-		 *   read from it. Methods such as .includes() take the types of its elements.
+		 * - In a const, it's safe if every use of the const is, and it isn't exported
+		 * - Elsewhere, it's safe if .exec()'s type fits .match()'s, which it doesn't when
+		 *   a group is optional. Methods such as .includes() take the types of elements.
 		 */
 		function keepsMatchType(
 			node: TSESTree.CallExpression,
 			pattern: TSESTree.Node,
 		) {
 			const execType = getExecType(pattern);
-			const fits =
-				!!execType &&
-				// Added in TypeScript 5.4
-				typeof checker.isTypeAssignableTo === "function" &&
-				checker.isTypeAssignableTo(execType, services.getTypeAtLocation(node));
 
-			return breaksAt(node, execType, fits, true);
+			return !execType || breaksAt(node, [execType], 0);
 		}
 
 		function breaksAt(
 			start: TSESTree.Node,
-			execType: ts.Type | undefined,
-			fits: boolean,
-			followConst: boolean,
+			startExecTypes: ts.Type[],
+			depth: number,
 		): boolean {
 			let current = start;
-			let read = false;
+			let execTypes = narrowLike(startExecTypes, start);
 
 			for (;;) {
 				const parent: TSESTree.Node | undefined = current.parent;
@@ -89,9 +82,18 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 					return true;
 				}
 
+				// ! takes out undefined as well as null
+				if (parent.type === AST_NODE_TYPES.TSNonNullExpression) {
+					current = parent;
+					execTypes = execTypes.filter(
+						(type) =>
+							!(type.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined)),
+					);
+					continue;
+				}
+
 				if (
 					parent.type === AST_NODE_TYPES.ChainExpression ||
-					parent.type === AST_NODE_TYPES.TSNonNullExpression ||
 					parent.type === AST_NODE_TYPES.TSSatisfiesExpression ||
 					parent.type === AST_NODE_TYPES.LogicalExpression ||
 					(parent.type === AST_NODE_TYPES.SequenceExpression &&
@@ -110,38 +112,24 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 					break;
 				}
 
-				const name = getMemberName(parent);
-
-				if (name === "groups") {
-					// Only names in the pattern are in exec's groups, as in .groups?.[name]
-					const group = parent.parent;
-					const groupName =
-						group.type === AST_NODE_TYPES.MemberExpression &&
-						group.object === parent
-							? getMemberName(group)
-							: undefined;
-
-					if (typeof groupName !== "string" || !hasGroup(execType, groupName)) {
-						return true;
-					}
-
-					read = true;
-					current = group;
-					continue;
-				}
-
 				// Methods such as .includes() take the types of its elements
+				const name = getMemberName(parent);
 				if (
-					typeof name !== "number" &&
-					name !== "index" &&
-					name !== "input" &&
-					name !== "length"
+					name === undefined ||
+					(typeof name === "string" &&
+						!["groups", "index", "input", "length"].includes(name) &&
+						name !== getGroupNameRead(parent))
 				) {
 					return true;
 				}
 
-				read = true;
+				const properties = getPropertyTypes(execTypes, String(name), parent);
+				if (!properties) {
+					return true;
+				}
+
 				current = parent;
+				execTypes = narrowLike(properties, current);
 			}
 
 			const { parent } = current;
@@ -159,6 +147,8 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 				case AST_NODE_TYPES.ArrayExpression:
 				case AST_NODE_TYPES.AssignmentExpression:
 				case AST_NODE_TYPES.AssignmentPattern:
+				case AST_NODE_TYPES.ExportDefaultDeclaration:
+				case AST_NODE_TYPES.ExportSpecifier:
 				case AST_NODE_TYPES.Property:
 				case AST_NODE_TYPES.PropertyDefinition:
 				case AST_NODE_TYPES.SpreadElement:
@@ -166,30 +156,7 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 				case AST_NODE_TYPES.ExpressionStatement:
 					return false;
 				case AST_NODE_TYPES.VariableDeclarator:
-					if (parent.parent.kind !== "const") {
-						return true;
-					}
-
-					// Consts keep what they're given, so they're as safe as their uses
-					if (
-						followConst &&
-						!fits &&
-						!read &&
-						parent.id.type === AST_NODE_TYPES.Identifier
-					) {
-						const { id } = parent;
-						return sourceCode
-							.getDeclaredVariables(parent)
-							.some((variable) =>
-								variable.references.some(
-									(reference) =>
-										reference.identifier !== id &&
-										breaksAt(reference.identifier, execType, fits, false),
-								),
-							);
-					}
-
-					break;
+					return breaksInConst(parent, execTypes, depth);
 			}
 
 			const contextual = checker.getContextualType(
@@ -228,7 +195,131 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 				return true;
 			}
 
-			return !read && !fits;
+			// What it's given to decides what it must fit, as in use(s: string)
+			return !fitsAt(
+				execTypes,
+				contextual ?? services.getTypeAtLocation(current),
+			);
+		}
+
+		/** Whether a const could break, as it's as safe as its uses. */
+		function breaksInConst(
+			declarator: TSESTree.VariableDeclarator,
+			execTypes: ts.Type[],
+			depth: number,
+		) {
+			const declaration = declarator.parent;
+			if (
+				declaration.kind !== "const" ||
+				declarator.id.type !== AST_NODE_TYPES.Identifier ||
+				// Other modules may use it
+				declaration.parent.type === AST_NODE_TYPES.ExportNamedDeclaration ||
+				depth > 4
+			) {
+				return true;
+			}
+
+			const { id } = declarator;
+
+			return sourceCode
+				.getDeclaredVariables(declarator)
+				.some((variable) =>
+					variable.references.some(
+						(reference) =>
+							reference.identifier !== id &&
+							breaksAt(reference.identifier, execTypes, depth + 1),
+					),
+				);
+		}
+
+		/** Whether what .exec() gives, which may be any of some types, fits a type. */
+		function fitsAt(execTypes: ts.Type[], target: ts.Type) {
+			// Added in TypeScript 5.4
+			return (
+				typeof checker.isTypeAssignableTo === "function" &&
+				execTypes.every((execType) =>
+					checker.isTypeAssignableTo(execType, target),
+				)
+			);
+		}
+
+		/**
+		 * Narrows what .exec() gives like what .match() gives at a node, as in
+		 * if (m) m[1], where .match()'s isn't null. This only takes null out, not
+		 * undefined, which a group that didn't match gives.
+		 */
+		function narrowLike(execTypes: ts.Type[], node: TSESTree.Node) {
+			const members = (type: ts.Type) => (type.isUnion() ? type.types : [type]);
+			const isNull = (type: ts.Type) => !!(type.flags & ts.TypeFlags.Null);
+			const nullable = members(services.getTypeAtLocation(node)).some(isNull);
+			const types = execTypes.flatMap(members);
+
+			return nullable ? types : types.filter((type) => !isNull(type));
+		}
+
+		/**
+		 * The types of a property, as in [1] or .groups, of what .exec() gives.
+		 * arkregex's exec arrays are built on unions of tuples, as in
+		 * ["b" | "ab", "a"] | ["b" | "ab", undefined], where TypeScript reads an index
+		 * as any of their elements, so this takes the element of each.
+		 */
+		function getPropertyTypes(
+			execTypes: ts.Type[],
+			name: string,
+			node: TSESTree.MemberExpression,
+		) {
+			const location = services.esTreeNodeToTSNodeMap.get(node);
+			const types: ts.Type[] = [];
+
+			// null and undefined have no properties, so only ?. can skip them
+			for (const execType of execTypes) {
+				if (execType.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined)) {
+					if (!node.optional) {
+						return undefined;
+					}
+
+					continue;
+				}
+
+				const type = checker.getNonNullableType(execType);
+				const tuples =
+					/^\d+$/.test(name) &&
+					(type.symbol as ts.Symbol | undefined)?.name === "RegexExecArray"
+						? checker.getTypeArguments(type as ts.TypeReference).at(0)
+						: undefined;
+				const owners = tuples
+					? tuples.isUnion()
+						? tuples.types
+						: [tuples]
+					: type.isUnion()
+						? type.types
+						: [type];
+
+				for (const owner of owners) {
+					// Elements of tuples like [string, undefined] read as never otherwise
+					if (checker.isTupleType(owner)) {
+						const element = checker
+							.getTypeArguments(owner as ts.TypeReference)
+							.at(Number(name));
+						if (!element) {
+							return undefined;
+						}
+
+						types.push(element);
+						continue;
+					}
+
+					const property = checker.getPropertyOfType(owner, name);
+					if (!property) {
+						return undefined;
+					}
+
+					types.push(checker.getTypeOfSymbolAtLocation(property, location));
+				}
+			}
+
+			// Nothing has it, as in .groups.name where exec's groups are undefined
+			return types.length ? types : undefined;
 		}
 
 		/** What the pattern's .exec() returns. */
@@ -249,30 +340,6 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 			return signature && checker.getReturnTypeOfSignature(signature);
 		}
 
-		/** Whether exec's groups have a name, as in (?&lt;name>…). */
-		function hasGroup(execType: ts.Type | undefined, name: string) {
-			if (!execType) {
-				return false;
-			}
-
-			const groups = checker.getPropertyOfType(
-				checker.getNonNullableType(execType),
-				"groups",
-			);
-			const declaration = groups?.valueDeclaration ?? groups?.declarations?.[0];
-
-			return (
-				!!groups &&
-				!!declaration &&
-				!!checker.getPropertyOfType(
-					checker.getNonNullableType(
-						checker.getTypeOfSymbolAtLocation(groups, declaration),
-					),
-					name,
-				)
-			);
-		}
-
 		/** Whether a call's function is generic, so types are inferred from its arguments. */
 		function isGenericCall(
 			node: TSESTree.CallExpression | TSESTree.NewExpression,
@@ -284,7 +351,13 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 			// Signatures that TypeScript makes up, as for unions, have no declaration
 			const declaration = signature?.getDeclaration();
 
-			return !!declaration?.typeParameters?.length;
+			// Classes' constructors take the class's, as in new Box<T>(value: T)
+			return (
+				!!declaration?.typeParameters?.length ||
+				(!!declaration &&
+					ts.isConstructorDeclaration(declaration) &&
+					!!declaration.parent.typeParameters?.length)
+			);
 		}
 
 		function getPatternText(node: TSESTree.Node) {
@@ -485,4 +558,19 @@ function getReturningFunction(node: TSESTree.Node) {
 		: parent?.type === AST_NODE_TYPES.ReturnStatement
 			? getEnclosingFunction(parent)
 			: undefined;
+}
+
+/**
+ * The name of a group read from .groups, as in .groups.name, which is only a name
+ * exec's groups have if its type has it.
+ */
+function getGroupNameRead(node: TSESTree.MemberExpression) {
+	const { object } = node;
+	const name = getMemberName(node);
+
+	return object.type === AST_NODE_TYPES.MemberExpression &&
+		getMemberName(object) === "groups" &&
+		typeof name === "string"
+		? name
+		: undefined;
 }
