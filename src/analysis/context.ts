@@ -244,7 +244,8 @@ function createPatternContext(
 				if (
 					regexCall.node.typeArguments ||
 					(!regexCall.as &&
-						(isTypeChecked(regexCall.node) || patternSource.isReassigned())) ||
+						(isTypeChecked(regexCall.node) ||
+							patternSource.isReassigned(true))) ||
 					// Which flags are useless can rely on out of date Unicode data
 					hasStaleProperty(patternAst) ||
 					// Flags that are already invalid, as in "ii", are left to no-invalid-regex

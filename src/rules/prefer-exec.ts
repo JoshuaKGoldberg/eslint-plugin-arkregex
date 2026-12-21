@@ -89,11 +89,29 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 						parent.left === current &&
 						parent.operator !== "&&")
 				) {
+					// What's on the right can then be given too, as in m[1] ?? fallback,
+					// if the left could be nullish, or falsy for ||
+					const givesRight =
+						parent.type === AST_NODE_TYPES.LogicalExpression &&
+						execTypes.some((type) =>
+							parent.operator === "??" ? isNullish(type) : canBeFalsy(type),
+						);
+
+					execTypes = execTypes.filter((type) => !isNullish(type));
+
+					if (givesRight) {
+						const right = services.getTypeAtLocation(parent.right);
+						const rightTypes = right.isUnion() ? right.types : [right];
+
+						// null can't be told apart from .match()'s, which narrowing takes out
+						if (rightTypes.some((type) => type.flags & ts.TypeFlags.Null)) {
+							return true;
+						}
+
+						execTypes.push(...rightTypes);
+					}
+
 					current = parent;
-					execTypes = execTypes.filter(
-						(type) =>
-							!(type.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined)),
-					);
 					continue;
 				}
 
@@ -181,6 +199,13 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 				// Comparisons need types that overlap, as in m[1] === "a"
 				case AST_NODE_TYPES.BinaryExpression: {
 					const other = parent.left === current ? parent.right : parent.left;
+
+					// The other side's type changes too if it's read from the same, as in
+					// m[1] === m[2]
+					if (readsSame(other, current)) {
+						return true;
+					}
+
 					if (["!=", "!==", "==", "==="].includes(parent.operator)) {
 						return !overlaps(execTypes, services.getTypeAtLocation(other));
 					}
@@ -203,21 +228,18 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 							!overlaps(execTypes, services.getTypeAtLocation(switchCase.test)),
 					);
 				// Template literals take anything, apart from tags' generic functions
+				// or literal types, as with as const
 				case AST_NODE_TYPES.TemplateLiteral:
-					return parent.parent.type === AST_NODE_TYPES.TaggedTemplateExpression;
+					return (
+						parent.parent.type === AST_NODE_TYPES.TaggedTemplateExpression ||
+						keepsLiteralTypes(parent)
+					);
 				// Casts need types that overlap, as in m[1] as string
 				case AST_NODE_TYPES.TSAsExpression:
 				case AST_NODE_TYPES.TSTypeAssertion:
-					return !execTypes.every(
-						(execType) =>
-							!!(
-								execType.flags &
-								(ts.TypeFlags.Null | ts.TypeFlags.Undefined)
-							) ||
-							overlaps(
-								[execType],
-								services.getTypeFromTypeNode(parent.typeAnnotation),
-							),
+					return !overlaps(
+						execTypes,
+						services.getTypeFromTypeNode(parent.typeAnnotation),
 					);
 				case AST_NODE_TYPES.UnaryExpression:
 					if (parent.operator === "delete") {
@@ -291,6 +313,14 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 
 			const { id } = declarator;
 
+			// Annotations check it, as in const group: string = m[1]
+			if (id.typeAnnotation) {
+				return !fitsAt(
+					execTypes,
+					services.getTypeFromTypeNode(id.typeAnnotation.typeAnnotation),
+				);
+			}
+
 			return sourceCode
 				.getDeclaredVariables(declarator)
 				.some((variable) =>
@@ -309,6 +339,44 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 				typeof checker.isTypeAssignableTo === "function" &&
 				execTypes.every((execType) =>
 					checker.isTypeAssignableTo(execType, target),
+				)
+			);
+		}
+
+		/**
+		 * Whether a template literal's type is kept as a literal, as with as const, or
+		 * where a literal or generic type is expected.
+		 */
+		function keepsLiteralTypes(template: TSESTree.TemplateLiteral) {
+			const { parent } = template;
+			if (
+				((parent.type === AST_NODE_TYPES.CallExpression ||
+					parent.type === AST_NODE_TYPES.NewExpression) &&
+					parent.arguments.includes(template) &&
+					isGenericCall(parent)) ||
+				((parent.type === AST_NODE_TYPES.TSAsExpression ||
+					parent.type === AST_NODE_TYPES.TSTypeAssertion) &&
+					parent.typeAnnotation.type === AST_NODE_TYPES.TSTypeReference &&
+					parent.typeAnnotation.typeName.type === AST_NODE_TYPES.Identifier &&
+					parent.typeAnnotation.typeName.name === "const")
+			) {
+				return true;
+			}
+
+			const contextual = checker.getContextualType(
+				services.esTreeNodeToTSNodeMap.get(template),
+			);
+
+			return (
+				!!contextual &&
+				(contextual.isUnion() ? contextual.types : [contextual]).some(
+					(type) =>
+						!!(
+							type.flags &
+							(ts.TypeFlags.Instantiable |
+								ts.TypeFlags.StringLiteral |
+								ts.TypeFlags.TemplateLiteral)
+						),
 				)
 			);
 		}
@@ -667,4 +735,49 @@ function isStringLike(type: ts.Type) {
 	return (type.isUnion() ? type.types : [type]).every(
 		(member) => !!(member.flags & ts.TypeFlags.StringLike),
 	);
+}
+
+/** Whether two values are read from the same variable, as in m[1] and m[2]. */
+function getRoot(node: TSESTree.Node): TSESTree.Node {
+	switch (node.type) {
+		case AST_NODE_TYPES.ChainExpression:
+		case AST_NODE_TYPES.TSNonNullExpression:
+			return getRoot(node.expression);
+		case AST_NODE_TYPES.MemberExpression:
+			return getRoot(node.object);
+		default:
+			return node;
+	}
+}
+
+function isNullish(type: ts.Type) {
+	return !!(type.flags & (ts.TypeFlags.Null | ts.TypeFlags.Undefined));
+}
+
+function readsSame(node: TSESTree.Node, other: TSESTree.Node) {
+	const root = getRoot(node);
+	const otherRoot = getRoot(other);
+
+	return (
+		root.type === AST_NODE_TYPES.Identifier &&
+		otherRoot.type === AST_NODE_TYPES.Identifier &&
+		root.name === otherRoot.name
+	);
+}
+
+/** Whether a value of a type could be falsy, as "" or undefined can, but objects can't. */
+function canBeFalsy(type: ts.Type) {
+	if (type.isStringLiteral()) {
+		return type.value === "";
+	}
+
+	if (type.isNumberLiteral()) {
+		return type.value === 0;
+	}
+
+	if (type.flags & ts.TypeFlags.BooleanLiteral) {
+		return (type as { intrinsicName?: string }).intrinsicName === "false";
+	}
+
+	return !(type.flags & ts.TypeFlags.Object);
 }

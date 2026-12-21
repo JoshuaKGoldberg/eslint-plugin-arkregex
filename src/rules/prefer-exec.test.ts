@@ -56,6 +56,15 @@ typedRuleTester.run("prefer-exec", rule, {
 			`const m4 = value.match(regex("^(get|set)$")); if (m4 && m4[1] === "put") {}`,
 			`switch (value.match(regex("^(get|set)$"))![1]) { case "put": break; }`,
 			`if (value.match(regex("^(a)(b)$"))!.length === 4) {}`,
+			// Places where its types join others', or are kept as literals
+			`declare function use(s: string): void; export function h(fallback?: string) { const m = value.match(regex("^(\\\\d+)(px|em)?$")); if (!m) return; const unit = m[2] ?? fallback; use(unit); }`,
+			`declare function use(s: string): void; const m5 = value.match(regex("^(a)?b$")); if (m5) { const v = m5[1] ?? null; use(v); }`,
+			`declare function use(s: string): void; const m6 = value.match(regex("^(a)?b$")); if (m6) { const g: string = m6[1]; use(g); }`,
+			`declare function use(s: string): void; const m7 = value.match(regex("^(a)?\\\\.(b)?$")); if (m7) use(m7[1] + m7[2]);`,
+			`declare function use(s: string): void; const m8 = value.match(regex("^(get|set)(put|del)$")); if (m8 && m8[1] === m8[2]) use("");`,
+			`declare function use(s: string): void; const m9 = value.match(regex("^(get|set)$")); if (m9) { const t = \`\${m9[1]}\` as const; if (t === "x") use(t); }`,
+			`declare function use(s: string): void; declare function idT<T extends string>(x: T): T; const m10 = value.match(regex("^(get|set)$")); if (m10) { const u = idT(\`\${m10[1]}\`); if (u === "x") use(u); }`,
+			`declare function use(s: string): void; const m11 = value.match(regex("^(get|set)$")); if (m11 && (m11[1] ?? "x") === "x") use("");`,
 			`declare function tag<T>(s: TemplateStringsArray, v: T): T[]; tag\`\${value.match(regex("^(a)$"))}\`;`,
 		].map((code) => ({
 			code: `${declarations}${code}`,

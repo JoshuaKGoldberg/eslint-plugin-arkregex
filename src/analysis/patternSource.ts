@@ -1,11 +1,9 @@
 import type { AST as RegexpAST } from "@eslint-community/regexpp";
-import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
+import type { TSESLint } from "@typescript-eslint/utils";
 import type { AST, Rule, SourceCode } from "eslint";
-import type * as ESTree from "estree";
 import type { Expression, Literal } from "estree";
 
 import { visitRegExpAST } from "@eslint-community/regexpp";
-import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import { hasSomeDescendant } from "regexp-ast-analysis";
 
 import type { RegexCall } from "../arkregex/calls.ts";
@@ -35,6 +33,7 @@ import {
 	getStringValueRange,
 	isStringLiteral,
 } from "./nodes.ts";
+import { isReassigned } from "./reassignment.ts";
 import { countSequenceSteps, maximumSequenceSteps } from "./sequenceSteps.ts";
 import { hasStaleCaseFolding } from "./staleCaseFolding.ts";
 import { hasStaleProperty } from "./staleProperties.ts";
@@ -110,7 +109,7 @@ export class PatternSource {
 	#caseRisk: boolean | undefined;
 	readonly #flags: string;
 	#noStrictNullChecks: boolean | undefined;
-	#reassigned: boolean | undefined;
+	readonly #reassigned: (boolean | undefined)[] = [];
 	readonly #regexCall: RegexCall;
 	readonly #segments: readonly PatternSegment[];
 	readonly #sourceCode: SourceCode;
@@ -651,9 +650,14 @@ export class PatternSource {
 	 * Whether later assignments are checked against the type this call gives, as in
 	 * let r = regex("a"); r = regex("b"), so changes that narrow it could break them.
 	 */
-	isReassigned() {
-		this.#reassigned ??= isReassigned(this.#regexCall.node, this.#sourceCode);
-		return this.#reassigned;
+	isReassigned(forFlags = false) {
+		const index = Number(forFlags);
+		this.#reassigned[index] ??= isReassigned(
+			this.#regexCall.node,
+			this.#sourceCode,
+			forFlags,
+		);
+		return this.#reassigned[index];
 	}
 
 	#lacksStrictNullChecks() {
@@ -906,265 +910,3 @@ function changesUntypedFlags(before: string, after: string) {
 }
 
 /** Whether a value is given to a variable or field without a type that's written again. */
-function isReassigned(
-	call: TSESTree.Node,
-	sourceCode: SourceCode,
-	depth = 0,
-): boolean {
-	let node = call;
-	let { parent } = node;
-
-	while (
-		parent?.type === AST_NODE_TYPES.AwaitExpression ||
-		parent?.type === AST_NODE_TYPES.ChainExpression ||
-		parent?.type === AST_NODE_TYPES.LogicalExpression ||
-		parent?.type === AST_NODE_TYPES.TSNonNullExpression ||
-		parent?.type === AST_NODE_TYPES.TSSatisfiesExpression ||
-		(parent?.type === AST_NODE_TYPES.SequenceExpression &&
-			parent.expressions.at(-1) === node) ||
-		(parent?.type === AST_NODE_TYPES.ConditionalExpression &&
-			parent.test !== node)
-	) {
-		node = parent;
-		parent = node.parent;
-	}
-
-	// Defaults, as in (pattern = regex("a")) => …, take the type the same way
-	if (parent?.type === AST_NODE_TYPES.AssignmentPattern) {
-		return parent.right === node;
-	}
-
-	if (
-		parent?.type === AST_NODE_TYPES.VariableDeclarator &&
-		parent.init === node &&
-		!parent.id.typeAnnotation
-	) {
-		const { id } = parent;
-		const declaration = parent.parent;
-		const constant =
-			declaration.kind === "const" ||
-			declaration.kind === "using" ||
-			declaration.kind === "await using";
-
-		// Namespaces' lets can be written from outside, as in N.r = …, but not
-		// modules', which only they can write
-		if (
-			!constant &&
-			declaration.parent.type === AST_NODE_TYPES.ExportNamedDeclaration &&
-			declaration.parent.parent.type === AST_NODE_TYPES.TSModuleBlock
-		) {
-			return true;
-		}
-
-		return sourceCode
-			.getDeclaredVariables(parent as unknown as ESTree.Node)
-			.some((variable) =>
-				variable.references.some((reference) => {
-					const identifier = reference.identifier as unknown as TSESTree.Node;
-					if (identifier === id) {
-						return false;
-					}
-
-					// Writes, or copies that take its type, as in let other = it, and
-					// types of it, as in const other: typeof it = …
-					return (
-						(!constant && reference.isWrite()) ||
-						identifier.parent?.type === AST_NODE_TYPES.TSTypeQuery ||
-						(depth < 4 &&
-							reference.isRead() &&
-							isReassigned(identifier, sourceCode, depth + 1))
-					);
-				}),
-			);
-	}
-
-	if (
-		(parent?.type === AST_NODE_TYPES.AccessorProperty ||
-			parent?.type === AST_NODE_TYPES.PropertyDefinition) &&
-		parent.value === node &&
-		!parent.typeAnnotation
-	) {
-		const { key } = parent;
-
-		// Without a name it can't be found, so it might be written anywhere, as can
-		// fields that aren't readonly or #private, wherever instances go, even
-		// with TypeScript's private, as in instance["r"] = …
-		if (
-			parent.computed ||
-			(key.type !== AST_NODE_TYPES.Identifier &&
-				key.type !== AST_NODE_TYPES.PrivateIdentifier) ||
-			(key.type !== AST_NODE_TYPES.PrivateIdentifier && !parent.readonly)
-		) {
-			return true;
-		}
-
-		// Readonly fields can still be written in constructors, and #private ones
-		// in their class
-		const written = getWrittenMembers(sourceCode);
-
-		return written.has(key.name) || written.has(anyMember);
-	}
-
-	return false;
-}
-
-const anyMember = Symbol("any member");
-const writtenMembers = new WeakMap<
-	SourceCode,
-	Set<string | typeof anyMember>
->();
-
-function getStaticName(node: TSESTree.MemberExpression) {
-	return !node.computed && node.property.type === AST_NODE_TYPES.Identifier
-		? node.property.name
-		: undefined;
-}
-
-/**
- * Finds the names of members assigned anywhere in a file, as in this.r = …, with
- * anyMember for ones this could be, as in this[key] = ….
- */
-function getWrittenMembers(sourceCode: SourceCode) {
-	let written = writtenMembers.get(sourceCode);
-	if (written) {
-		return written;
-	}
-
-	const names = new Set<string | typeof anyMember>();
-
-	function addTarget(target: null | TSESTree.Node | undefined): void {
-		switch (target?.type) {
-			case AST_NODE_TYPES.ArrayPattern:
-				target.elements.forEach(addTarget);
-				break;
-			case AST_NODE_TYPES.AssignmentPattern:
-				addTarget(target.left);
-				break;
-			case AST_NODE_TYPES.MemberExpression: {
-				const { property } = target;
-				if (
-					!target.computed &&
-					(property.type === AST_NODE_TYPES.Identifier ||
-						property.type === AST_NODE_TYPES.PrivateIdentifier)
-				) {
-					names.add(property.name);
-				} else if (
-					property.type === AST_NODE_TYPES.Literal &&
-					typeof property.value === "string"
-				) {
-					names.add(property.value);
-				} else if (
-					// Only this[key] = … can write readonly fields, and nothing computed
-					// can write #private ones
-					target.object.type === AST_NODE_TYPES.ThisExpression &&
-					!(
-						property.type === AST_NODE_TYPES.Literal &&
-						typeof property.value === "number"
-					)
-				) {
-					names.add(anyMember);
-				}
-
-				break;
-			}
-			case AST_NODE_TYPES.ObjectPattern:
-				for (const property of target.properties) {
-					addTarget(
-						property.type === AST_NODE_TYPES.Property
-							? property.value
-							: property.argument,
-					);
-				}
-
-				break;
-			case AST_NODE_TYPES.RestElement:
-				addTarget(target.argument);
-				break;
-			case AST_NODE_TYPES.TSAsExpression:
-			case AST_NODE_TYPES.TSNonNullExpression:
-			case AST_NODE_TYPES.TSSatisfiesExpression:
-			case AST_NODE_TYPES.TSTypeAssertion:
-				addTarget(target.expression);
-				break;
-		}
-	}
-
-	function visit(node: TSESTree.Node) {
-		switch (node.type) {
-			case AST_NODE_TYPES.AssignmentExpression:
-				addTarget(node.left);
-				break;
-			// Object.assign(this, …) can write any of them
-			case AST_NODE_TYPES.CallExpression:
-				if (
-					node.callee.type === AST_NODE_TYPES.MemberExpression &&
-					node.callee.object.type === AST_NODE_TYPES.Identifier &&
-					node.callee.object.name === "Object" &&
-					getStaticName(node.callee) === "assign" &&
-					node.arguments[0]?.type === AST_NODE_TYPES.ThisExpression
-				) {
-					names.add(anyMember);
-				}
-
-				break;
-			// Subclasses' fields override their bases'
-			case AST_NODE_TYPES.ClassBody:
-				if (node.parent.superClass) {
-					for (const member of node.body) {
-						if (
-							(member.type === AST_NODE_TYPES.AccessorProperty ||
-								member.type === AST_NODE_TYPES.PropertyDefinition) &&
-							!member.computed &&
-							member.key.type === AST_NODE_TYPES.Identifier
-						) {
-							names.add(member.key.name);
-						}
-					}
-				}
-
-				break;
-			case AST_NODE_TYPES.ForInStatement:
-			case AST_NODE_TYPES.ForOfStatement:
-				addTarget(node.left);
-				break;
-			// Types of fields take theirs, as in const other: C["r"] = …
-			case AST_NODE_TYPES.TSIndexedAccessType:
-				if (
-					node.indexType.type === AST_NODE_TYPES.TSLiteralType &&
-					node.indexType.literal.type === AST_NODE_TYPES.Literal &&
-					typeof node.indexType.literal.value === "string"
-				) {
-					names.add(node.indexType.literal.value);
-				}
-
-				break;
-			case AST_NODE_TYPES.UpdateExpression:
-				addTarget(node.argument);
-				break;
-		}
-
-		for (const key of sourceCode.visitorKeys[node.type] ?? []) {
-			for (const child of [
-				(node as unknown as Record<string, unknown>)[key],
-			].flat()) {
-				if (isNode(child)) {
-					visit(child);
-				}
-			}
-		}
-	}
-
-	visit(sourceCode.ast as unknown as TSESTree.Node);
-	written = names;
-	writtenMembers.set(sourceCode, written);
-
-	return written;
-}
-
-function isNode(value: unknown): value is TSESTree.Node {
-	return (
-		typeof value === "object" &&
-		value !== null &&
-		typeof (value as { type?: unknown }).type === "string"
-	);
-}

@@ -1359,8 +1359,8 @@ ruleTester.run("more checked types", noUselessFlag, {
 		// Nothing checks these
 		...[
 			[
-				'class C { readonly r = regex("0", "i"); }',
-				'class C { readonly r = regex("0"); }',
+				'class C { private readonly r = regex("0", "i"); }',
+				'class C { private readonly r = regex("0"); }',
 			],
 		].map(([code, output]) => ({
 			code: implemented(code),
@@ -2416,3 +2416,62 @@ ruleTester.run("flags of readonly fields written again", requireUnicodeRegexp, {
 	],
 	valid: [],
 });
+
+/* Thirtieth review round */
+
+// Types are taken through members, copies of members and structural checks
+ruleTester.run("patterns whose types are taken in other ways", negation, {
+	invalid: [
+		...[
+			`const sep = regex("%D"); export const s: typeof sep.infer = ",";`,
+			`export class C { static readonly sep = regex("%D"); } export const x: typeof C.sep = regex(",");`,
+			`export class C { readonly sep = regex("%D"); declare other: typeof this.sep; }`,
+			`namespace N { export const sep = regex("%D"); } export const x: typeof N.sep = regex(",");`,
+			`const a = regex("%D"); const b = a; const c = b; const d = c; const e = d; export function f(x: boolean) { let s = e; if (x) s = regex(","); return s; }`,
+			`export class C { private readonly re = regex("%D"); f(b: boolean) { let s = this.re; if (b) s = regex(","); return s; } }`,
+			`export class C { readonly #re = regex("%D"); f(b: boolean) { let { re } = { re: this.#re }; if (b) re = regex(","); return re; } }`,
+			`export class C { readonly sep = regex("%D"); } export const c: C = { sep: regex(",") };`,
+			`class B { private readonly sep = regex("%D"); } class D extends B { private override readonly sep = regex(","); }`,
+		].map((code) => ({
+			code: `import { regex } from "arkregex"; ${code.replaceAll("%D", "[^\\\\D]")}`,
+			errors: [{ messageId: "unexpected" as const }],
+			output: null,
+		})),
+		...[
+			// Subclasses' own fields may narrow
+			`export class ParseError extends Error { private readonly digit = regex("%D"); }`,
+			// this[key] = … in other classes can't write it
+			`class Options { constructor(o: object) { Object.assign(this, o); } } export class C { private readonly digit = regex("%D"); }`,
+		].map((code) => ({
+			code: `import { regex } from "arkregex"; ${code.replaceAll("%D", "[^\\\\D]")}`,
+			errors: [{ messageId: "unexpected" as const }],
+			output: `import { regex } from "arkregex"; ${code.replaceAll("%D", "\\\\d")}`,
+		})),
+	],
+	valid: [],
+});
+
+ruleTester.run(
+	"flags whose types are taken in other ways",
+	requireUnicodeRegexp,
+	{
+		invalid: [
+			...[
+				`const re = regex("1"); export const f: typeof re.flags = "";`,
+				`const re = regex("1"); export function g(b: boolean) { let f = re.flags; if (b) f = regex("x").flags; return f; }`,
+				// Subclasses' fields must take their bases' flags
+				`export class ParseError extends Error { private readonly digit = regex("1"); }`,
+			].map((code) => ({
+				code: `import { regex } from "arkregex"; ${code}`,
+				errors: [
+					{ messageId: "require" as const },
+					...(code.includes('regex("x")')
+						? [{ messageId: "require" as const }]
+						: []),
+				],
+				output: null,
+			})),
+		],
+		valid: [],
+	},
+);
