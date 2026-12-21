@@ -33,7 +33,12 @@ export interface Options {
 }
 
 type MessageId =
-	"dynamic" | "preferRegex" | "unsupported" | "useRegex" | "useRegexComplex";
+	| "dynamic"
+	| "preferRegex"
+	| "unsupported"
+	| "useRegex"
+	| "useRegexComplex"
+	| "useRegexUntypedCases";
 
 interface NativePattern {
 	flags: string;
@@ -127,11 +132,12 @@ export const rule = createRule<[Options?], MessageId>({
 				...(fix &&
 					(isComplex(native)
 						? { suggest: [{ fix, messageId: "useRegexComplex" }] }
-						: !isSafeToFix(node, sourceCode) ||
-							  // arkregex's types leave out some cases i matches, as ς for σ
-							  (ast && hasUntypedCases(ast, native.flags))
-							? { suggest: [{ fix, messageId: "useRegex" }] }
-							: { fix })),
+						: // arkregex's types leave out some cases i matches, as ς for σ
+							ast && hasUntypedCases(ast, native.flags)
+							? { suggest: [{ fix, messageId: "useRegexUntypedCases" }] }
+							: !isSafeToFix(node, sourceCode)
+								? { suggest: [{ fix, messageId: "useRegex" }] }
+								: { fix })),
 			});
 		}
 
@@ -201,6 +207,8 @@ export const rule = createRule<[Options?], MessageId>({
 				"Use regex(). Its .test() may narrow values to never when they don't match.",
 			useRegexComplex:
 				"Use regex(). This pattern may be too complex for TypeScript to infer its types.",
+			useRegexUntypedCases:
+				"Use regex(). Its types leave out some cases the i flag matches, such as ς for σ.",
 		},
 		schema: [
 			{
@@ -274,7 +282,10 @@ function getConstructorPattern(
  * fail when there are too many or they're nested too deeply, so this only allows
  * patterns well within the limits measured for them.
  */
-function isComplex({ flags, pattern }: NativePattern) {
+export function isComplex({
+	flags,
+	pattern,
+}: Pick<NativePattern, "flags" | "pattern">) {
 	const ast = parsePattern(pattern, flags);
 
 	if (
@@ -577,12 +588,28 @@ class StringCounter {
 	}
 
 	/** Counts the most case variants for i of any one string a node can match. */
-	#countVariants(node: AST.Node): number {
+	#countVariants(
+		node: AST.Node,
+		visiting = new Set<AST.CapturingGroup>(),
+	): number {
 		switch (node.type) {
 			case "Alternative":
 				return node.elements.reduce(
-					(product, element) => product * this.#countVariants(element),
+					(product, element) =>
+						product * this.#countVariants(element, visiting),
 					1,
+				);
+
+			// Under i, they match any case of what their groups matched, as in (ab)(\\1\\1)\\2
+			case "Backreference":
+				return Math.max(
+					1,
+					...[node.resolved]
+						.flat()
+						.filter((group) => !visiting.has(group))
+						.map((group) =>
+							this.#countVariants(group, new Set([...visiting, group])),
+						),
 				);
 
 			case "CapturingGroup":
@@ -591,7 +618,7 @@ class StringCounter {
 				return Math.max(
 					1,
 					...node.alternatives.map((alternative) =>
-						this.#countVariants(alternative),
+						this.#countVariants(alternative, visiting),
 					),
 				);
 
@@ -618,7 +645,7 @@ class StringCounter {
 
 			case "Quantifier":
 				return (
-					this.#countVariants(node.element) **
+					this.#countVariants(node.element, visiting) **
 					(Number.isFinite(node.max) ? node.max : Math.max(node.min, 2))
 				);
 
@@ -790,7 +817,7 @@ function hasStrictNullChecks(program: ts.Program) {
 }
 
 /** Whether i, from the flags or (?i:), matches cases arkregex's types leave out. */
-function hasUntypedCases(ast: AST.Pattern, flags: string) {
+export function hasUntypedCases(ast: AST.Pattern, flags: string) {
 	return (
 		(flags.includes("i") ||
 			hasSomeDescendant(

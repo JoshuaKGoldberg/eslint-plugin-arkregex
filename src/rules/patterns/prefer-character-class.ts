@@ -298,11 +298,20 @@ function optimizeCharacterAlts(alternatives: ParsedAlternative[]): void {
 		b: ParsedCharAlternative,
 	): ParsedCharAlternative {
 		const elements = [...a.elements, ...b.elements];
+		// Merging many alternatives would rebuild the class each time, so it's built when read
+		let built: ReturnType<typeof elementsToCharacterClass> | undefined;
+		const build = () => (built ??= elementsToCharacterClass(elements));
+
 		return {
 			char: a.char.union(b.char),
 			elements,
 			isCharacter: true,
-			...elementsToCharacterClass(elements),
+			get joinsElements() {
+				return build().joinsElements;
+			},
+			get raw() {
+				return build().raw;
+			},
 		};
 	}
 

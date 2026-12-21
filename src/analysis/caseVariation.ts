@@ -248,7 +248,17 @@ export function hasTypeCaseMismatch(node: Node, flags: ReadonlyFlags) {
 		}
 
 		const char = String.fromCodePoint(descendant.value);
-		const typed = new Set([char, char.toLowerCase(), char.toUpperCase()]);
+		// arkregex's types give Lowercase<char> | Uppercase<char>, which leaves out
+		// letters in title case such as ǅ, and with u or v the third case of k and s
+		const typed =
+			(flags.unicode || flags.unicodeSets) &&
+			threeCaseFamilies.has(descendant.value)
+				? new Set(
+						[...(threeCaseFamilies.get(descendant.value) ?? [])].map((value) =>
+							String.fromCodePoint(value),
+						),
+					)
+				: new Set([char.toLowerCase(), char.toUpperCase()]);
 		const folded = toUnicodeSet(descendant, ignoreCaseFlags).chars;
 		const foldedSize = folded.ranges.reduce(
 			(size, { max, min }) => size + max - min + 1,
@@ -265,6 +275,13 @@ export function hasTypeCaseMismatch(node: Node, flags: ReadonlyFlags) {
 		);
 	});
 }
+
+const kFamily = [0x4b, 0x6b, 0x212a];
+const sFamily = [0x53, 0x73, 0x17f];
+const threeCaseFamilies = new Map([
+	...kFamily.map((value) => [value, kFamily] as const),
+	...sFamily.map((value) => [value, sFamily] as const),
+]);
 
 /** How many cased characters arkregex's types list case variants of for the i flag. */
 const maximumTypedCaseVariants = 6;

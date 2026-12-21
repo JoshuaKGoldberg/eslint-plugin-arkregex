@@ -159,10 +159,16 @@ export const rule = createPatternRule({
 						// use a suggestion instead of a fix
 						// arkregex's types reject \\x escapes outside classes, and widen
 						// classes with them, but take characters written as string escapes
-						report("octalEscape", cNode, {
-							fix: toOctalReplacement(cNode.value),
-							messageId: "hexEscapeSuggestion",
-						});
+						const replacement = toOctalReplacement(cNode.value);
+
+						// The character mustn't join with what's around it, as 0 in \\1\\060 would
+						report(
+							"octalEscape",
+							cNode,
+							canUnwrapped(cNode, replacement)
+								? { fix: replacement, messageId: "hexEscapeSuggestion" }
+								: undefined,
+						);
 						return;
 					}
 

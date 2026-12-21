@@ -23,6 +23,7 @@ import type {
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
+import { hasCapturingGroup } from "../../analysis/common.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { mention } from "../../analysis/mention.ts";
 import { quantToString } from "../../analysis/quantifier.ts";
@@ -312,12 +313,15 @@ export const rule = createPatternRule({
 							loc: getPatternLocation(quant),
 							messageId: "cannotEnterQuantifier",
 							node,
-							suggest: [
-								{
-									fix: fixReplaceNode(quant, ""),
-									messageId: "removeQuantifier",
-								},
-							],
+							// Removing captures would change the groups exec() returns
+							suggest: hasCapturingGroup(quant)
+								? []
+								: [
+										{
+											fix: fixReplaceNode(quant, ""),
+											messageId: "removeQuantifier",
+										},
+									],
 						});
 						return true;
 					}

@@ -16,7 +16,8 @@ function reported(
 function suggested(
 	code: string,
 	output: string,
-	messageId: "useRegex" | "useRegexComplex" = "useRegex",
+	messageId:
+		"useRegex" | "useRegexComplex" | "useRegexUntypedCases" = "useRegex",
 ) {
 	return {
 		code,
@@ -119,6 +120,12 @@ value.match(regex("a+", "g"));
 		suggested(
 			`${importRegex}/^σ$/i.exec(value);`,
 			`${importRegex}regex("^σ$", "i").exec(value);`,
+			"useRegexUntypedCases",
+		),
+		suggested(
+			`${importRegex}/ǅ/i.exec(value);`,
+			`${importRegex}regex("ǅ", "i").exec(value);`,
+			"useRegexUntypedCases",
 		),
 		suggested(
 			`${importRegex}value.replace("a", /a/);`,
@@ -162,6 +169,7 @@ value.match(regex("a+", "g"));
 		},
 		// Shapes that are too deep for arkregex's types
 		...[
+			String.raw`/(ab)(\1\1)\2\2\2/i`,
 			String.raw`/(1|2|3|4|abcd)\1\1\1x?/i`,
 			String.raw`/(abcd)\1\1\1\1/i`,
 			String.raw`/(ab)(?i:\1\1\1\1\1\1\1\1\1)/`,

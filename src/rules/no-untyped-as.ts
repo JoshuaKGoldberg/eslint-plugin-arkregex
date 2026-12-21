@@ -12,8 +12,12 @@ import {
 } from "../patterns/strings.ts";
 import { getUnsupportedSyntax } from "../patterns/unsupported.ts";
 import { createRule } from "../utils.ts";
+import { hasUntypedCases, isComplex } from "./prefer-regex.ts";
 
-export const rule = createRule<[], "untyped" | "useRegex">({
+export const rule = createRule<
+	[],
+	"untyped" | "useRegex" | "useRegexComplex" | "useRegexUntypedCases"
+>({
 	create(context) {
 		const { sourceCode } = context;
 
@@ -59,7 +63,11 @@ export const rule = createRule<[], "untyped" | "useRegex">({
 							: [
 									{
 										fix: (fixer) => getFix(fixer, patternNode, converted),
-										messageId: "useRegex",
+										messageId: isComplex({ flags, pattern })
+											? "useRegexComplex"
+											: hasUntypedCases(ast, flags)
+												? "useRegexUntypedCases"
+												: "useRegex",
 									},
 								],
 				});
@@ -98,6 +106,10 @@ export const rule = createRule<[], "untyped" | "useRegex">({
 			untyped:
 				"regex.as() without type arguments discards this pattern's types. Use regex() to infer them, or write them as type arguments.",
 			useRegex: "Use regex().",
+			useRegexComplex:
+				"Use regex(). This pattern may be too complex for TypeScript to infer its types.",
+			useRegexUntypedCases:
+				"Use regex(). Its types leave out some cases the i flag matches, such as ς for σ.",
 		},
 		schema: [],
 		type: "suggestion",

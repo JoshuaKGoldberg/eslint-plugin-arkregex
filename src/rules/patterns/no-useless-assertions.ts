@@ -30,6 +30,7 @@ import type {
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
+import { hasCapturingGroup } from "../../analysis/common.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { mention } from "../../analysis/mention.ts";
 import { assertNever } from "../../analysis/util.ts";
@@ -320,30 +321,38 @@ export const rule = createPatternRule({
 		}: PatternContext): PatternVisitor {
 			const reported = new Set<Assertion>();
 
+			// Removing captures would change the groups exec() returns, and their types
+			function fixKeepingCaptures(target: Node, replacement: string) {
+				return countCapturingGroups(target.raw) ===
+					countCapturingGroups(replacement)
+					? fixReplaceNode(target, replacement)
+					: () => null;
+			}
+
 			function replaceWithEmptyString(assertion: Assertion) {
 				if (assertion.parent.type === "Quantifier") {
 					// the assertion always accepts does not consume characters, we can remove the quantifier as well.
-					return fixReplaceNode(assertion.parent, "");
+					return fixKeepingCaptures(assertion.parent, "");
 				}
 
-				return fixReplaceNode(assertion, "");
+				return fixKeepingCaptures(assertion, "");
 			}
 
 			function replaceWithEmptySet(assertion: Assertion) {
 				if (assertion.parent.type === "Quantifier") {
 					if (assertion.parent.min === 0) {
 						// the assertion always rejects does not consume characters, we can remove the quantifier as well.
-						return fixReplaceNode(assertion.parent, "");
+						return fixKeepingCaptures(assertion.parent, "");
 					}
 
 					const [element, replacement] = removeAlternative(
 						assertion.parent.parent,
 					);
-					return fixReplaceNode(element, replacement);
+					return fixKeepingCaptures(element, replacement);
 				}
 
 				const [element, replacement] = removeAlternative(assertion.parent);
-				return fixReplaceNode(element, replacement);
+				return fixKeepingCaptures(element, replacement);
 			}
 
 			function report(
@@ -555,6 +564,8 @@ export const rule = createPatternRule({
 				// can be thought of as a special character, so the same subset requirement applies.
 				const edgeSubset = firstOf.edge || !after.edge;
 				if (
+					// Lookarounds that capture do something even when they always accept
+					!(!assertion.negate && hasCapturingGroup(assertion)) &&
 					firstOf.exact &&
 					edgeSubset &&
 					after.char.isSubsetOf(firstOf.char) &&
@@ -646,3 +657,30 @@ export const rule = createPatternRule({
 	},
 	name: "no-useless-assertions",
 });
+
+/** Counts the capturing groups in a pattern's text, outside classes and escapes. */
+function countCapturingGroups(raw: string) {
+	let count = 0;
+	let classDepth = 0;
+
+	for (let i = 0; i < raw.length; i++) {
+		const char = raw[i];
+
+		if (char === "\\") {
+			i++;
+		} else if (char === "[") {
+			classDepth++;
+		} else if (char === "]" && classDepth) {
+			classDepth--;
+		} else if (
+			char === "(" &&
+			!classDepth &&
+			(raw[i + 1] !== "?" ||
+				(raw[i + 2] === "<" && raw[i + 3] !== "=" && raw[i + 3] !== "!"))
+		) {
+			count++;
+		}
+	}
+
+	return count;
+}

@@ -4,6 +4,7 @@ import type { AST, Rule, SourceCode } from "eslint";
 import type { Expression, Literal } from "estree";
 
 import { visitRegExpAST } from "@eslint-community/regexpp";
+import { hasSomeDescendant } from "regexp-ast-analysis";
 
 import type { RegexCall } from "../arkregex/calls.ts";
 
@@ -19,6 +20,7 @@ import {
 	getUnsupportedSyntax,
 	hasZeroWidthSpaceInClass,
 } from "../patterns/unsupported.ts";
+import { hasTypeCaseMismatch } from "./caseVariation.ts";
 import {
 	astRangeToLocation,
 	dereferenceOwnedVariable,
@@ -26,7 +28,9 @@ import {
 	getStringValueRange,
 	isStringLiteral,
 } from "./nodes.ts";
+import { hasStaleCaseFolding } from "./staleCaseFolding.ts";
 import { hasStaleProperty } from "./staleProperties.ts";
+import { parseFlags } from "./syntax.ts";
 
 /** The range of a node/construct within a pattern. */
 export interface PatternRange {
@@ -95,6 +99,7 @@ class PatternReplaceRange {
 export class PatternSource {
 	readonly node: Expression;
 	readonly value: string;
+	#caseRisk: boolean | undefined;
 	readonly #flags: string;
 	readonly #regexCall: RegexCall;
 	readonly #segments: readonly PatternSegment[];
@@ -211,6 +216,36 @@ export class PatternSource {
 	}
 
 	/**
+	 * Whether i, from the flags or (?i:), applies to characters whose cases edits
+	 * could get wrong: ones arkregex's types leave some cases of out, such as ς for σ,
+	 * which an edit could make the types exclude, and ones whose cases refa's
+	 * Unicode data doesn't know, which edits that rely on it could change matches of.
+	 */
+	#findCaseRisk() {
+		const ast = parsePattern(this.value, this.#flags);
+
+		if (
+			!ast ||
+			(!this.#flags.includes("i") &&
+				!hasSomeDescendant(
+					ast,
+					(node) => node.type === "Group" && !!node.modifiers?.add.ignoreCase,
+				))
+		) {
+			return false;
+		}
+
+		const flags = parseFlags(`${this.#flags}i`);
+
+		return hasTypeCaseMismatch(ast, flags) || hasStaleCaseFolding(ast, flags);
+	}
+
+	#hasCaseRisk() {
+		this.#caseRisk ??= this.#findCaseRisk();
+		return this.#caseRisk;
+	}
+
+	/**
 	 * Returns an approximate AST source location for the given pattern range.
 	 *
 	 * DO NOT use this in fixes to edit source code. Use
@@ -277,7 +312,11 @@ export class PatternSource {
 				changed.slice(range.patternRange.end);
 		}
 
-		if (!this.accepts(changed) || this.#hasStaleProperty()) {
+		if (
+			!this.accepts(changed) ||
+			this.#hasStaleProperty() ||
+			this.#hasCaseRisk()
+		) {
 			return null;
 		}
 

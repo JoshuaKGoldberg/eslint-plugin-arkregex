@@ -1,5 +1,6 @@
 import { ruleTester } from "../ruleTester.ts";
 import { rule as matchAny } from "./match-any.ts";
+import { rule as noContradictionWithAssertion } from "./no-contradiction-with-assertion.ts";
 import { rule as noControlCharacter } from "./no-control-character.ts";
 import { rule as noDupeCharactersCharacterClass } from "./no-dupe-characters-character-class.ts";
 import { rule as noDupeDisjunctions } from "./no-dupe-disjunctions.ts";
@@ -1903,3 +1904,91 @@ ruleTester.run(
 		valid: [`import { regex } from "arkregex"; regex("^[σ-σ]$", "i");`],
 	},
 );
+
+/* Twentieth review round */
+// arkregex's types list σ and Σ for σ with i, and leave out ς
+ruleTester.run(
+	"characters with cases types leave out",
+	noDupeCharactersCharacterClass,
+	{
+		invalid: [
+			{
+				code: `import { regex } from "arkregex"; regex("^[σς]$", "i");`,
+				errors: [{ messageId: "duplicateNonObvious" }],
+				output: null,
+			},
+		],
+		valid: [],
+	},
+);
+
+ruleTester.run(
+	"characters with cases types leave out",
+	noUselessCharacterClass,
+	{
+		invalid: [
+			{
+				code: `import { regex } from "arkregex"; regex("^[[σ]]$", "iv");`,
+				errors: [
+					{ messageId: "unexpectedCharacterClassWith" },
+					{ messageId: "unexpectedCharacterClassWith" },
+				],
+				output: null,
+			},
+		],
+		valid: [],
+	},
+);
+
+// arkregex's types give Lowercase<ǅ> | Uppercase<ǅ>, which leaves out ǅ
+ruleTester.run("letters in title case", noUselessRange, {
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex("[ǅ-ǅ]", "i");`],
+});
+
+// refa's Unicode data doesn't know ΐ and ΐ are cases of each other
+ruleTester.run("case pairs newer than refa's data", noUselessSetOperand, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("[ΐ--ΐ]", "iv");`,
+			errors: [{ messageId: "subtractionSubset" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+// Removing captures would change the groups exec() returns
+ruleTester.run("lookarounds with captures", noUselessAssertions, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^(?:(a)(?=b)c|(d))$");`,
+			errors: [{ messageId: "alwaysForLookaround", suggestions: [] }],
+		},
+	],
+	valid: [
+		String.raw`import { regex } from "arkregex"; regex("^(?=(?<first>\\w))\\w+$");`,
+		String.raw`import { regex } from "arkregex"; regex("^(?=(\\w))\\w+\\1$", "u");`,
+	],
+});
+
+ruleTester.run("quantifiers with captures", noContradictionWithAssertion, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^a(?!b)(b)*(c)$", "u");`,
+			errors: [{ messageId: "cannotEnterQuantifier", suggestions: [] }],
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("octal escapes that would join what's before them", strict, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("(a)\\1\\060");`,
+			errors: [{ messageId: "octalEscape", suggestions: [] }],
+			output: null,
+		},
+	],
+	valid: [],
+});
