@@ -348,30 +348,29 @@ function isLiteralUnion(element: QuantifiableElement, flags: ReadonlyFlags) {
 			return ignoreCase && isCased(element.value);
 
 		case "CharacterClass": {
-			if (
-				element.negate ||
-				element.elements.some(
-					(member) =>
-						member.type === "CharacterClassRange" &&
-						!(member.min.value === 0x30 && member.max.value === 0x39),
-				) ||
-				(element.elements.length === 1 &&
-					element.elements[0].type === "CharacterClassRange")
-			) {
+			if (element.negate) {
 				return false;
 			}
 
+			// arkregex's types give ranges of digits `${number}`, and other ranges string
+			let hasDigitRange = false;
 			let variants = 0;
 
 			for (const member of element.elements) {
-				if (member.type !== "Character") {
+				if (member.type === "CharacterClassRange") {
+					if (!/^\d$/u.test(member.min.raw) || !/^\d$/u.test(member.max.raw)) {
+						return false;
+					}
+
+					hasDigitRange = true;
+				} else if (member.type === "Character") {
+					variants += ignoreCase && isCased(member.value) ? 2 : 1;
+				} else {
 					return true;
 				}
-
-				variants += ignoreCase && isCased(member.value) ? 2 : 1;
 			}
 
-			return variants > 1;
+			return variants + (hasDigitRange ? 1 : 0) > 1;
 		}
 
 		case "CharacterSet":

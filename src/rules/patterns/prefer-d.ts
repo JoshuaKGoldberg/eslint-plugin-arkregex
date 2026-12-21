@@ -12,6 +12,7 @@ import type { PatternContext } from "../../analysis/context.ts";
 
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { mention } from "../../analysis/mention.ts";
+import { getLocalFlags } from "../../analysis/modifiers.ts";
 import { CP_DIGIT_NINE, CP_DIGIT_ZERO } from "../../analysis/unicode.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
 
@@ -45,12 +46,15 @@ export const rule = createPatternRule({
 			function verifyCharacterClass(
 				ccNode: CharacterClass | ExpressionCharacterClass,
 			) {
-				const charSet = toUnicodeSet(ccNode, flags);
+				// Modifier groups such as (?-i:) change what classes match
+				const localFlags = getLocalFlags(ccNode, flags);
+				const charSet = toUnicodeSet(ccNode, localFlags);
+				const digit = Chars.digit(localFlags);
 
 				let predefined: string | undefined = undefined;
-				if (charSet.equals(Chars.digit(flags))) {
+				if (charSet.equals(digit)) {
 					predefined = "\\d";
-				} else if (charSet.equals(Chars.digit(flags).negate())) {
+				} else if (charSet.equals(digit.negate())) {
 					predefined = "\\D";
 				}
 

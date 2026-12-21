@@ -9,6 +9,7 @@ import type { PatternContext } from "../../analysis/context.ts";
 
 import {
 	exceedsTypedCaseVariants,
+	hasTypeCaseMismatch,
 	isCased,
 } from "../../analysis/caseVariation.ts";
 import { canUnwrapped, definePatternVisitor } from "../../analysis/context.ts";
@@ -114,7 +115,9 @@ export const rule = createPatternRule({
 								changesOutsideClass(element.min.raw) ||
 								(getLocalFlags(element, flags).ignoreCase &&
 									isCased(element.min.value) &&
-									exceedsTypedCaseVariants(patternAst))
+									// or for characters whose cases they don't list, as ς for σ
+									(exceedsTypedCaseVariants(patternAst) ||
+										hasTypeCaseMismatch(element, flags)))
 							) {
 								return;
 							}

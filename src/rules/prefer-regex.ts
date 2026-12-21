@@ -6,8 +6,9 @@ import { visitRegExpAST } from "@eslint-community/regexpp";
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { hasSomeDescendant } from "regexp-ast-analysis";
 
-import { isCased } from "../analysis/caseVariation.ts";
+import { hasTypeCaseMismatch, isCased } from "../analysis/caseVariation.ts";
 import { hasCapturingGroup } from "../analysis/common.ts";
+import { parseFlags } from "../analysis/syntax.ts";
 import {
 	getStaticFlagsArgument,
 	isMemberNamed,
@@ -126,7 +127,9 @@ export const rule = createRule<[Options?], MessageId>({
 				...(fix &&
 					(isComplex(native)
 						? { suggest: [{ fix, messageId: "useRegexComplex" }] }
-						: !isSafeToFix(node, sourceCode)
+						: !isSafeToFix(node, sourceCode) ||
+							  // arkregex's types leave out some cases i matches, as ς for σ
+							  (ast && hasUntypedCases(ast, native.flags))
 							? { suggest: [{ fix, messageId: "useRegex" }] }
 							: { fix })),
 			});
@@ -436,15 +439,14 @@ class StringCounter {
 						),
 				);
 
-				// With i, backreferences match any case of what their groups matched
+				// With i, backreferences match any case of what their groups matched, and
+				// arkregex's types list each of those for each string the groups matched
 				return ignoreCase
 					? Math.max(
 							1,
 							...[node.resolved]
 								.flat()
-								.map((group) =>
-									Math.ceil(this.count(group, true) / this.#plain.count(group)),
-								),
+								.map((group) => this.#countVariants(group)),
 						)
 					: 1;
 
@@ -572,6 +574,57 @@ class StringCounter {
 		}
 
 		return count;
+	}
+
+	/** Counts the most case variants for i of any one string a node can match. */
+	#countVariants(node: AST.Node): number {
+		switch (node.type) {
+			case "Alternative":
+				return node.elements.reduce(
+					(product, element) => product * this.#countVariants(element),
+					1,
+				);
+
+			case "CapturingGroup":
+			case "Group":
+			case "Pattern":
+				return Math.max(
+					1,
+					...node.alternatives.map((alternative) =>
+						this.#countVariants(alternative),
+					),
+				);
+
+			case "Character":
+				return isCased(node.value)
+					? this.#unicode && threeCaseCharacters.has(node.value)
+						? 3
+						: 2
+					: 1;
+
+			case "CharacterClass": {
+				let variants = 1;
+
+				hasSomeDescendant(node, (descendant) => {
+					if (descendant.type === "Character" && isCased(descendant.value)) {
+						variants = Math.max(variants, this.#countVariants(descendant));
+					}
+
+					return variants === 3;
+				});
+
+				return variants;
+			}
+
+			case "Quantifier":
+				return (
+					this.#countVariants(node.element) **
+					(Number.isFinite(node.max) ? node.max : Math.max(node.min, 2))
+				);
+
+			default:
+				return 1;
+		}
 	}
 
 	#limit(exceeded: boolean) {
@@ -733,5 +786,17 @@ function hasStrictNullChecks(program: ts.Program) {
 	return !checker.isTypeAssignableTo(
 		checker.getNullType(),
 		checker.getStringType(),
+	);
+}
+
+/** Whether i, from the flags or (?i:), matches cases arkregex's types leave out. */
+function hasUntypedCases(ast: AST.Pattern, flags: string) {
+	return (
+		(flags.includes("i") ||
+			hasSomeDescendant(
+				ast,
+				(node) => node.type === "Group" && !!node.modifiers?.add.ignoreCase,
+			)) &&
+		hasTypeCaseMismatch(ast, parseFlags(flags))
 	);
 }

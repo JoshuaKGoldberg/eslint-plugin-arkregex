@@ -1860,3 +1860,46 @@ ruleTester.run("braces of property escapes without u", strict, {
 	],
 	valid: [],
 });
+
+ruleTester.run("classes in (?-i:) with i", preferD, {
+	invalid: [],
+	valid: [
+		String.raw`import { regex } from "arkregex"; regex("^(?-i:[a-z\\W_])$", "i");`,
+	],
+});
+
+// arkregex's types give ranges of digits `${number}`, which with other characters
+// make unions it repeats twice
+ruleTester.run(
+	"merging quantifiers of digit ranges",
+	noTriviallyNestedQuantifier,
+	{
+		invalid: [],
+		valid: [
+			`import { regex } from "arkregex"; regex("^(?:[1-2a]{2}){2}$");`,
+			`import { regex } from "arkregex"; regex("^(?:[1-9_]{2}){2}$");`,
+		],
+	},
+);
+
+// arkregex's types list σ and Σ for σ with i, but not ς
+ruleTester.run(
+	"ranges of characters with cases types leave out",
+	noUselessRange,
+	{
+		invalid: [],
+		valid: [
+			`import { regex } from "arkregex"; regex("^[σ-σ]$", "i");`,
+			`import { regex } from "arkregex"; regex("^x[µ-µ]$", "i");`,
+		],
+	},
+);
+
+ruleTester.run(
+	"ranges of characters with cases types leave out",
+	noUselessCharacterClass,
+	{
+		invalid: [],
+		valid: [`import { regex } from "arkregex"; regex("^[σ-σ]$", "i");`],
+	},
+);

@@ -3,6 +3,7 @@ import type { PatternContext } from "../../analysis/context.ts";
 
 import {
 	exceedsTypedCaseVariants,
+	hasTypeCaseMismatch,
 	isCased,
 } from "../../analysis/caseVariation.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
@@ -32,7 +33,9 @@ export const rule = createPatternRule({
 					if (
 						getLocalFlags(ccrNode, flags).ignoreCase &&
 						(isCased(ccrNode.min.value) || isCased(ccrNode.max.value)) &&
-						exceedsTypedCaseVariants(patternAst)
+						// or for characters whose cases they don't list, such as ς for σ
+						(exceedsTypedCaseVariants(patternAst) ||
+							hasTypeCaseMismatch(ccrNode, flags))
 					) {
 						return;
 					}

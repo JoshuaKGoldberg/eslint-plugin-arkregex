@@ -115,6 +115,11 @@ value.match(regex("a+", "g"));
 		),
 		suggested(`${importRegex}/a/.exec;`, `${importRegex}regex("a").exec;`),
 		suggested(`${importRegex}use(/a/);`, `${importRegex}use(regex("a"));`),
+		// arkregex's types list σ and Σ for σ with i, but not ς
+		suggested(
+			`${importRegex}/^σ$/i.exec(value);`,
+			`${importRegex}regex("^σ$", "i").exec(value);`,
+		),
 		suggested(
 			`${importRegex}value.replace("a", /a/);`,
 			`${importRegex}value.replace("a", regex("a"));`,
@@ -157,6 +162,7 @@ value.match(regex("a+", "g"));
 		},
 		// Shapes that are too deep for arkregex's types
 		...[
+			String.raw`/(1|2|3|4|abcd)\1\1\1x?/i`,
 			String.raw`/(abcd)\1\1\1\1/i`,
 			String.raw`/(ab)(?i:\1\1\1\1\1\1\1\1\1)/`,
 			String.raw`/^(kk)-(ss)-(ks)(?:-(\w+))?$/iu`,
