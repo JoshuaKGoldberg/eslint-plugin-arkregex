@@ -194,7 +194,8 @@ function createPatternContext(
 		context,
 		regexCall,
 		node,
-		flagsString ?? "",
+		// Without a flags argument, there are none
+		flagsArgument ? flagsString : "",
 	);
 
 	if (!patternSource) {
@@ -345,6 +346,24 @@ function fixFlags(
 			last,
 			last.value === "," ? ` "${flags}"` : `, "${flags}"`,
 		);
+	}
+
+	const [patternNode, lastNode, ...rest] = regexNode.arguments;
+
+	// Without flags, a flags string such as "i" can go, rather than leaving ""
+	if (
+		!flags &&
+		lastNode === flagsNode &&
+		!rest.length &&
+		flagsNode.type === "Literal" &&
+		typeof flagsNode.value === "string" &&
+		patternNode.type !== "SpreadElement" &&
+		!sourceCode.getCommentsBefore(flagsNode).length
+	) {
+		return fixer.removeRange([
+			sourceCode.getRange(patternNode)[1],
+			sourceCode.getRange(flagsNode)[1],
+		]);
 	}
 
 	const range = getFlagsRange(flagsNode);

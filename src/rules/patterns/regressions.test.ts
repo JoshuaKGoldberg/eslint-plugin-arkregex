@@ -235,12 +235,12 @@ ruleTester.run("escapes in patterns whose flags change", noUselessFlag, {
 		{
 			code: String.raw`import { regex } from "arkregex"; regex("\x1b\\[\\d+", "i");`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: String.raw`import { regex } from "arkregex"; regex("\x1b\\[\\d+", "");`,
+			output: String.raw`import { regex } from "arkregex"; regex("\x1b\\[\\d+");`,
 		},
 		{
 			code: String.raw`import { regex } from "arkregex"; regex("[\ud800-\udbff]", "m");`,
 			errors: [{ messageId: "uselessMultilineFlag" }],
-			output: String.raw`import { regex } from "arkregex"; regex("[\ud800-\udbff]", "");`,
+			output: String.raw`import { regex } from "arkregex"; regex("[\ud800-\udbff]");`,
 		},
 	],
 	valid: [],
@@ -470,7 +470,7 @@ ruleTester.run("backreferences to uncased groups", noUselessFlag, {
 		{
 			code: call(String.raw`"(\\d)\\1", "i"`),
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: call(String.raw`"(\\d)\\1", ""`),
+			output: call(String.raw`"(\\d)\\1"`),
 		},
 	],
 	valid: [call(String.raw`"(a\\2)(\\d\\1)", "i"`)],
@@ -1242,7 +1242,7 @@ ruleTester.run("checked types", noUselessFlag, {
 		{
 			code: typed('function f() { return regex("0", "i"); }'),
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: typed('function f() { return regex("0", ""); }'),
+			output: typed('function f() { return regex("0"); }'),
 		},
 	],
 	valid: [],
@@ -1355,7 +1355,7 @@ ruleTester.run("more checked types", noUselessFlag, {
 		})),
 		// Nothing checks these
 		...[
-			['class C { r = regex("0", "i"); }', 'class C { r = regex("0", ""); }'],
+			['class C { r = regex("0", "i"); }', 'class C { r = regex("0"); }'],
 		].map(([code, output]) => ({
 			code: implemented(code),
 			errors: [{ messageId: "uselessIgnoreCaseFlag" as const }],
@@ -1639,12 +1639,12 @@ ruleTester.run("functions after other declarations", noUselessFlag, {
 		{
 			code: `import { regex } from "arkregex"; declare function log(message: string): void; export function digits() { return regex("0", "i"); }`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: `import { regex } from "arkregex"; declare function log(message: string): void; export function digits() { return regex("0", ""); }`,
+			output: `import { regex } from "arkregex"; declare function log(message: string): void; export function digits() { return regex("0"); }`,
 		},
 		{
 			code: `import { regex } from "arkregex"; class C { log(): void; log() {} digits() { return regex("0", "i"); } }`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: `import { regex } from "arkregex"; class C { log(): void; log() {} digits() { return regex("0", ""); } }`,
+			output: `import { regex } from "arkregex"; class C { log(): void; log() {} digits() { return regex("0"); } }`,
 		},
 	],
 	valid: [],
@@ -1987,6 +1987,129 @@ ruleTester.run("octal escapes that would join what's before them", strict, {
 		{
 			code: String.raw`import { regex } from "arkregex"; regex("(a)\\1\\060");`,
 			errors: [{ messageId: "octalEscape", suggestions: [] }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+/* Twenty-first review round */
+// arkregex's types apply quantifiers to an astral character's low half, and list
+// classes' characters by UTF-16 unit, so 😀? is typed "\uD83D" | "😀"
+ruleTester.run(
+	"astral characters under quantifiers",
+	noUselessNonCapturingGroup,
+	{
+		invalid: [
+			{
+				code: `import { regex } from "arkregex"; regex("^(?:😀)?$", "u");`,
+				errors: [{ messageId: "unexpected" }],
+				output: null,
+			},
+		],
+		valid: [],
+	},
+);
+
+ruleTester.run("astral characters under quantifiers", noUselessCharacterClass, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^[😀]*$", "v");`,
+			errors: [{ messageId: "unexpectedCharacterClassWith" }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("^[😀]$", "v");`,
+			errors: [{ messageId: "unexpectedCharacterClassWith" }],
+			output: `import { regex } from "arkregex"; regex("^😀$", "v");`,
+		},
+		// arkregex's types give astral letters no cases
+		{
+			code: `import { regex } from "arkregex"; regex("[𐐀]", "iu");`,
+			errors: [{ messageId: "unexpectedCharacterClassWith" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("astral characters in classes", noUselessStringLiteral, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("^[\\q{😀}]$", "v");`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+// Astral letters, such as 𐐀, only have cases with u
+ruleTester.run("astral letters with i", requireUnicodeRegexp, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("𐐀", "i");`,
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("😀", "i");`,
+			errors: [{ messageId: "require" }],
+			output: `import { regex } from "arkregex"; regex("😀", "iu");`,
+		},
+	],
+	valid: [],
+});
+
+// The capturing alternative would capture what the removed one matched
+ruleTester.run("alternatives covered by captures", noDupeDisjunctions, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^(?:no|([a-z]{2}))$", "u");`,
+			errors: [{ messageId: "subset", suggestions: [] }],
+		},
+	],
+	valid: [],
+});
+
+// Without v, [ in a class doesn't start another class
+ruleTester.run("[ in classes before captures", noUselessAssertions, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("^(?:[^[]+(?=\\s)(a)|b)$");`,
+			errors: [{ messageId: "alwaysForLookaround", suggestions: [] }],
+		},
+	],
+	valid: [],
+});
+
+// arkregex rejects \/
+ruleTester.run("octal escapes for slashes", strict, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("a\\057b");`,
+			errors: [
+				{
+					messageId: "octalEscape",
+					suggestions: [
+						{
+							messageId: "hexEscapeSuggestion",
+							output: `import { regex } from "arkregex"; regex("a/b");`,
+						},
+					],
+				},
+			],
+		},
+	],
+	valid: [],
+});
+
+// Flags that can't be read statically could include i
+ruleTester.run("flags that aren't static", preferCharacterClass, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; declare const ignoreCase: boolean; regex("(?:b|ab|A|c)", ignoreCase ? "i" : "");`,
+			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 	],

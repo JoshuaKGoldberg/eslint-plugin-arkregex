@@ -318,8 +318,9 @@ class StringCounter {
 	readonly #counts = new Map<string, number>();
 	readonly #ignoreCase: boolean;
 	// Counts strings without case variants, for limits that only depend on depth
-	readonly #plain: StringCounter;
+	readonly #groupVariants = new Map<AST.CapturingGroup, number>();
 
+	readonly #plain: StringCounter;
 	readonly #unicode: boolean;
 
 	constructor(ignoreCase: boolean, unicode: boolean) {
@@ -457,7 +458,7 @@ class StringCounter {
 							1,
 							...[node.resolved]
 								.flat()
-								.map((group) => this.#countVariants(group)),
+								.map((group) => this.#countGroupVariants(group, new Set())),
 						)
 					: 1;
 
@@ -587,10 +588,25 @@ class StringCounter {
 		return count;
 	}
 
+	/** Counts a group's variants once, as chains such as (a)(\\1\\1)(\\2\\2) reach it often. */
+	#countGroupVariants(
+		group: AST.CapturingGroup,
+		visiting: ReadonlySet<AST.CapturingGroup>,
+	) {
+		let variants = this.#groupVariants.get(group);
+
+		if (variants === undefined) {
+			variants = this.#countVariants(group, new Set([...visiting, group]));
+			this.#groupVariants.set(group, variants);
+		}
+
+		return variants;
+	}
+
 	/** Counts the most case variants for i of any one string a node can match. */
 	#countVariants(
 		node: AST.Node,
-		visiting = new Set<AST.CapturingGroup>(),
+		visiting: ReadonlySet<AST.CapturingGroup> = new Set(),
 	): number {
 		switch (node.type) {
 			case "Alternative":
@@ -607,9 +623,7 @@ class StringCounter {
 					...[node.resolved]
 						.flat()
 						.filter((group) => !visiting.has(group))
-						.map((group) =>
-							this.#countVariants(group, new Set([...visiting, group])),
-						),
+						.map((group) => this.#countGroupVariants(group, visiting)),
 				);
 
 			case "CapturingGroup":

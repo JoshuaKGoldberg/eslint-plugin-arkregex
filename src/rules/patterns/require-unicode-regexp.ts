@@ -246,20 +246,30 @@ function isSemanticallyCompatible(
 	patternContext: PatternContext,
 	uPattern: Pattern,
 ): boolean {
+	const pattern = patternContext.patternAst;
+	const flags = patternContext.flags;
+	const uFlags = toCache({ ...flags, unicode: true });
+
 	const surrogatePositions = new Set<number>();
+	// Astral letters, such as 𐐀, only have cases with u, so i matches more with it
+	const casedAstralPositions = new Set<number>();
 	visitRegExpAST(uPattern, {
 		onCharacterEnter(node) {
 			if (node.value > UTF16_MAX) {
+				const { ranges } = toUnicodeSet(node, uFlags).chars;
+				const cased =
+					flags.ignoreCase &&
+					(ranges.length > 1 || ranges.some(({ max, min }) => max !== min));
+
 				for (let i = node.start; i < node.end; i++) {
 					surrogatePositions.add(i);
+					if (cased) {
+						casedAstralPositions.add(i);
+					}
 				}
 			}
 		},
 	});
-
-	const pattern = patternContext.patternAst;
-	const flags = patternContext.flags;
-	const uFlags = toCache({ ...flags, unicode: true });
 
 	const skip = new Set<Node>();
 
@@ -269,9 +279,9 @@ function isSemanticallyCompatible(
 			// The goal is find something that is will change when adding the
 			// Unicode flag.
 
-			// Surrogates don't change
+			// Surrogates don't change, unless i gives what they make cases
 			if (n.type === "Character" && surrogatePositions.has(n.start)) {
-				return false;
+				return casedAstralPositions.has(n.start);
 			}
 
 			if (n.type === "Assertion" && n.kind === "word" && flags.ignoreCase) {

@@ -323,8 +323,8 @@ export const rule = createPatternRule({
 
 			// Removing captures would change the groups exec() returns, and their types
 			function fixKeepingCaptures(target: Node, replacement: string) {
-				return countCapturingGroups(target.raw) ===
-					countCapturingGroups(replacement)
+				return countCapturingGroups(target.raw, flags.unicodeSets) ===
+					countCapturingGroups(replacement, flags.unicodeSets)
 					? fixReplaceNode(target, replacement)
 					: () => null;
 			}
@@ -659,7 +659,7 @@ export const rule = createPatternRule({
 });
 
 /** Counts the capturing groups in a pattern's text, outside classes and escapes. */
-function countCapturingGroups(raw: string) {
+function countCapturingGroups(raw: string, unicodeSets = false) {
 	let count = 0;
 	let classDepth = 0;
 
@@ -668,7 +668,8 @@ function countCapturingGroups(raw: string) {
 
 		if (char === "\\") {
 			i++;
-		} else if (char === "[") {
+		} else if (char === "[" && (!classDepth || unicodeSets)) {
+			// Classes only nest with v
 			classDepth++;
 		} else if (char === "]" && classDepth) {
 			classDepth--;

@@ -159,7 +159,11 @@ export const rule = createPatternRule({
 						// use a suggestion instead of a fix
 						// arkregex's types reject \\x escapes outside classes, and widen
 						// classes with them, but take characters written as string escapes
-						const replacement = toOctalReplacement(cNode.value);
+						const replacement = toOctalReplacement(
+							cNode.value,
+							cNode.parent.type === "CharacterClass" ||
+								cNode.parent.type === "CharacterClassRange",
+						);
 
 						// The character mustn't join with what's around it, as 0 in \\1\\060 would
 						report(
@@ -310,11 +314,14 @@ export const rule = createPatternRule({
 	name: "strict",
 });
 
-const syntaxCharacters = new Set("$()*+-./?[\\]^{|}");
+// arkregex rejects escapes of other characters, such as \/
+const syntaxCharacters = new Set("$()*+.?[\\]^{|}");
 
 /** Writes an octal escape's character as itself, or as a string escape if unprintable. */
-function toOctalReplacement(value: number) {
+function toOctalReplacement(value: number, inClass: boolean) {
 	const character = String.fromCodePoint(value);
 
-	return syntaxCharacters.has(character) ? `\\${character}` : character;
+	return syntaxCharacters.has(character) || (inClass && character === "-")
+		? `\\${character}`
+		: character;
 }

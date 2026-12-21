@@ -24,7 +24,7 @@ regex("\\w \\W \\s \\S \\d \\D . \\b", "i")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\w \\W \\s \\S \\d \\D . \\b", "")
+regex("\\w \\W \\s \\S \\d \\D . \\b")
 `,
 		},
 		{
@@ -58,7 +58,7 @@ regex("\\w", "m")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "")
+regex("\\w")
 `,
 		},
 		{
@@ -71,7 +71,7 @@ regex("\\w", "s")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "")
+regex("\\w")
 `,
 		},
 		{
@@ -105,7 +105,7 @@ regex("\\w", "s")
 `,
 				String.raw`
 import { regex } from "arkregex";
-regex("\\w", "")
+regex("\\w")
 `,
 			],
 		},
@@ -130,7 +130,7 @@ regex("\\w", "s")
 `,
 				String.raw`
 import { regex } from "arkregex";
-regex("\\w", "")
+regex("\\w")
 `,
 			],
 		},
@@ -219,17 +219,17 @@ str.replace(regex("foo", "g"), 'bar');
 str.replaceAll(regex("foo", "g"), 'bar');
 
 /* ✗ BAD */
-regex("foo", "").test(string);
+regex("foo").test(string);
 const regex3 = regex("foo", "g");
 regex3.test(string); // You have used it only once.
 
-regex("foo", "").exec(string);
+regex("foo").exec(string);
 const regex4 = regex("foo", "g");
 regex4.exec(string); // You have used it only once.
 
-regex('foo', '').test(string);
+regex('foo').test(string);
 
-str.search(regex("foo", ""));
+str.search(regex("foo"));
 `,
 		},
 		{
@@ -247,7 +247,7 @@ regex("foo", "g").test(bar);
 			],
 			output: `
 import { regex } from "arkregex";
-regex("foo", "").test(bar);
+regex("foo").test(bar);
 `,
 		},
 		{
@@ -265,7 +265,7 @@ regex("foo", "g").exec(bar);
 			],
 			output: `
 import { regex } from "arkregex";
-regex("foo", "").exec(bar);
+regex("foo").exec(bar);
 `,
 		},
 		{
@@ -283,7 +283,7 @@ regex('foo', 'g').test(bar);
 			],
 			output: `
 import { regex } from "arkregex";
-regex('foo', '').test(bar);
+regex('foo').test(bar);
 `,
 		},
 		{
@@ -301,7 +301,7 @@ import { regex } from "arkregex";
 			],
 			output: `
 import { regex } from "arkregex";
-"foo foo".search(regex("foo", ""));
+"foo foo".search(regex("foo"));
 `,
 		},
 		{
@@ -379,7 +379,7 @@ const regexp3 = regex("foo", "y")
 str.search(regexp3)
 
 /* ✗ BAD */
-str.split(regex("foo", ""));
+str.split(regex("foo"));
 `,
 		},
 		{
@@ -392,7 +392,7 @@ import { regex } from "arkregex";
 			],
 			output: `
 import { regex } from "arkregex";
-"str".split(regex("foo", ""))
+"str".split(regex("foo"))
 `,
 		},
 		{
@@ -405,7 +405,7 @@ import { regex } from "arkregex";
 			],
 			output: `
 import { regex } from "arkregex";
-"str".split(regex('foo', ''));
+"str".split(regex('foo'));
 `,
 		},
 		{
@@ -444,7 +444,7 @@ const clone = regex(orig);
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-const orig = regex("\\w", "");
+const orig = regex("\\w");
 const clone = regex(orig);
 `,
 		},
@@ -470,7 +470,7 @@ import { regex } from "arkregex";
 const notStr = {}
 notStr.split(regex("foo", "g"));
 
-maybeStr.split(regex("foo", ""));
+maybeStr.split(regex("foo"));
 `,
 		},
 		{
@@ -503,10 +503,10 @@ function fn2 (maybeStr) {
 import { regex } from "arkregex";
 /** @param {object} obj */
 function fn1 (obj) {
-    obj.search(regex("foo", ""));
+    obj.search(regex("foo"));
 }
 function fn2 (maybeStr) {
-    maybeStr.split(regex("foo", ""));
+    maybeStr.split(regex("foo"));
 }
 `,
 		},
@@ -527,7 +527,7 @@ import { regex } from "arkregex";
 const notStr = {}
 notStr.split(regex("foo", "y"));
 
-maybeStr.split(regex("foo", ""));
+maybeStr.split(regex("foo"));
 `,
 		},
 		{
@@ -540,7 +540,7 @@ regex("[\\s\\S]*", "s");
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]*", "");
+regex("[\\s\\S]*");
 `,
 		},
 	],

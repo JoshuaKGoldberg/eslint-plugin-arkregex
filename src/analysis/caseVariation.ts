@@ -248,6 +248,17 @@ export function hasTypeCaseMismatch(node: Node, flags: ReadonlyFlags) {
 		}
 
 		const char = String.fromCodePoint(descendant.value);
+
+		// arkregex reads patterns by UTF-16 unit, so its types give astral letters,
+		// such as 𐐀, no cases, though i matches them with u or v
+		if (
+			(flags.unicode || flags.unicodeSets) &&
+			descendant.value > 0xffff &&
+			(char.toLowerCase() !== char || char.toUpperCase() !== char)
+		) {
+			return true;
+		}
+
 		// arkregex's types give Lowercase<char> | Uppercase<char>, which leaves out
 		// letters in title case such as ǅ, and with u or v the third case of k and s
 		const typed =

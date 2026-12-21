@@ -11,6 +11,7 @@ import {
 import {
 	getFirstConsumedCharAfter,
 	getMatchingDirection,
+	hasSomeDescendant,
 	isPotentiallyEmpty,
 } from "regexp-ast-analysis";
 import { analyse } from "scslre";
@@ -266,7 +267,12 @@ export const rule = createPatternRule({
 
 			for (const report of dedupeReports([
 				...getSimpleReports(modifierFree, assumeRejectingSuffix),
-				...getScslreReports(modifierFree, assumeRejectingSuffix),
+				// scslre takes exponential time on chains of backreferences, as in
+				// (a)(\\1\\1)(\\2\\2)..., which take minutes past twenty groups
+				...(countBackreferences(patternContext.patternAst) >
+				maximumBackreferences
+					? []
+					: getScslreReports(modifierFree, assumeRejectingSuffix)),
 			])) {
 				context.report({
 					data: { attack: report.attack },
@@ -324,3 +330,19 @@ export const rule = createPatternRule({
 	},
 	name: "no-super-linear-move",
 });
+
+const maximumBackreferences = 8;
+
+function countBackreferences(pattern: Pattern) {
+	let count = 0;
+
+	hasSomeDescendant(pattern, (node) => {
+		if (node.type === "Backreference") {
+			count++;
+		}
+
+		return count > maximumBackreferences;
+	});
+
+	return count;
+}

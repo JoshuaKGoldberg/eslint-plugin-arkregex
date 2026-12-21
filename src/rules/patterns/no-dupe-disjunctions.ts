@@ -1132,7 +1132,14 @@ export const rule = createPatternRule({
 					alternative,
 					(d) => d.type === "CapturingGroup",
 				);
-				if (containsCapturingGroup) {
+				// Nor can the others capture, as then they'd capture what this matched,
+				// which would change what exec() returns and its types, as in (?:no|([a-z]{2}))
+				const othersCapture =
+					"others" in result &&
+					result.others.some((other) =>
+						hasSomeDescendant(other, (d) => d.type === "CapturingGroup"),
+					);
+				if (containsCapturingGroup || othersCapture) {
 					// we can't just remove a capturing group
 					return [];
 				}

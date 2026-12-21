@@ -100,7 +100,7 @@ ruleTester.run("flags", noUselessFlag, {
 		{
 			code: `import { regex } from "arkregex"; regex("1", "i");`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: `import { regex } from "arkregex"; regex("1", "");`,
+			output: `import { regex } from "arkregex"; regex("1");`,
 		},
 		{
 			code: `import { regex } from "arkregex"; regex.as<"1", { flags: "i" }>("1", "i");`,

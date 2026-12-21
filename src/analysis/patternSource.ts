@@ -101,21 +101,25 @@ export class PatternSource {
 	readonly value: string;
 	#caseRisk: boolean | undefined;
 	readonly #flags: string;
+	// Flags that can't be read statically could hold any flags, which edits must hold for
+	readonly #flagsKnown: boolean;
 	readonly #regexCall: RegexCall;
 	readonly #segments: readonly PatternSegment[];
 	readonly #sourceCode: SourceCode;
+	#splitAstral: readonly [number, number] | undefined;
 
 	private constructor(
 		sourceCode: SourceCode,
 		regexCall: RegexCall,
 		node: Expression,
-		flags: string,
+		flags: string | undefined,
 		value: string,
 		segments: readonly PatternSegment[],
 	) {
 		this.#sourceCode = sourceCode;
 		this.#regexCall = regexCall;
-		this.#flags = flags;
+		this.#flags = flags ?? "";
+		this.#flagsKnown = flags !== undefined;
 		this.node = node;
 		this.value = value;
 		this.#segments = segments;
@@ -125,7 +129,7 @@ export class PatternSource {
 		context: Rule.RuleContext,
 		regexCall: RegexCall,
 		expression: Expression,
-		flags: string,
+		flags: string | undefined,
 	) {
 		const { sourceCode } = context;
 		const node = dereferenceOwnedVariable(context, expression);
@@ -240,9 +244,26 @@ export class PatternSource {
 		return hasTypeCaseMismatch(ast, flags) || hasStaleCaseFolding(ast, flags);
 	}
 
+	/**
+	 * Whether an edit puts astral characters, such as 😀, where arkregex's types split
+	 * them into their UTF-16 halves: under quantifiers, as 😀? is typed "\uD83D" | "😀",
+	 * and in classes it lists, as [😀] is typed "\uD83D" | "\uDE00".
+	 */
 	#hasCaseRisk() {
 		this.#caseRisk ??= this.#findCaseRisk();
 		return this.#caseRisk;
+	}
+
+	#splitsAstral(changed: string) {
+		const after = countSplitAstral(changed, this.#flags);
+		if (!after[0] && !after[1]) {
+			return false;
+		}
+
+		this.#splitAstral ??= countSplitAstral(this.value, this.#flags);
+		const before = this.#splitAstral;
+
+		return after[0] > before[0] || after[1] > before[1];
 	}
 
 	/**
@@ -313,7 +334,9 @@ export class PatternSource {
 		}
 
 		if (
+			!this.#flagsKnown ||
 			!this.accepts(changed) ||
+			this.#splitsAstral(changed) ||
 			this.#hasStaleProperty() ||
 			this.#hasCaseRisk()
 		) {
@@ -677,4 +700,42 @@ function isInLookaround(node: RegexpAST.Node) {
 	}
 
 	return false;
+}
+
+/** Counts astral characters under quantifiers, and in classes arkregex lists. */
+function countSplitAstral(pattern: string, flags: string): [number, number] {
+	const counts: [number, number] = [0, 0];
+
+	// Without u or v, they're already two characters to the engine too
+	if (!/[uv]/.test(flags) || !/[\uD800-\uDBFF]|\\u/.test(pattern)) {
+		return counts;
+	}
+
+	const ast = parsePattern(pattern, flags);
+
+	if (ast) {
+		visitRegExpAST(ast, {
+			onCharacterEnter(node) {
+				if (node.value <= 0xffff) {
+					return;
+				}
+
+				if (node.parent.type === "Quantifier") {
+					counts[0]++;
+				} else if (
+					// Others it types as string
+					node.parent.type === "CharacterClass" &&
+					!node.parent.negate &&
+					node.parent.parent.type !== "CharacterClass" &&
+					node.parent.parent.type !== "ClassIntersection" &&
+					node.parent.parent.type !== "ClassSubtraction" &&
+					node.parent.elements.every((element) => element.type === "Character")
+				) {
+					counts[1]++;
+				}
+			},
+		});
+	}
+
+	return counts;
 }
