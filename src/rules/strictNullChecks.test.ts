@@ -6,7 +6,7 @@ import "./ruleTester.ts";
 import { rule as noWideningAnnotations } from "./no-widening-annotations.ts";
 import { rule as preferExec } from "./prefer-exec.ts";
 
-// Without strictNullChecks, arkregex's classes infer never, so these rules would push
+// Without strictNullChecks, arkregex's types reject character classes, so these rules would push
 // code onto wrong types
 const looseRuleTester = new RuleTester({
 	languageOptions: {

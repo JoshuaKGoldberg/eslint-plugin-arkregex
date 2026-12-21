@@ -605,7 +605,7 @@ export const matcher = regex("a");`,
 	],
 });
 
-// arkregex's types need strictNullChecks, without which classes infer never
+// arkregex's types need strictNullChecks, without which they reject character classes
 const looseRuleTester = new RuleTester({
 	languageOptions: {
 		parserOptions: {

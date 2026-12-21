@@ -21,7 +21,11 @@ ruleTester.run("no-regex-spaces", rule, {
 		{
 			code: `import { regex } from "arkregex"; regex("  a|b  ");`,
 			errors: [{ messageId: "spaces" }, { messageId: "spaces" }],
-			output: `import { regex } from "arkregex"; regex(" {2}a|b {2}");`,
+			// Each fix adds a step for arkregex's types, so they take a pass each
+			output: [
+				`import { regex } from "arkregex"; regex(" {2}a|b  ");`,
+				`import { regex } from "arkregex"; regex(" {2}a|b {2}");`,
+			],
 		},
 		{
 			code: `import { regex } from "arkregex"; regex("(  )");`,

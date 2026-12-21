@@ -47,7 +47,7 @@ export const rule = createRule<
 					flags === undefined ||
 					// no-invalid-regex reports these
 					getFlagsError(flags) ||
-					// Without strictNullChecks, arkregex's classes infer never, so regex.as()
+					// Without strictNullChecks, arkregex's types reject classes, so regex.as()
 					// is the only way to use them
 					lacksStrictNullChecksIn(sourceCode)
 				) {

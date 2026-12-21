@@ -428,10 +428,8 @@ regex("--?|-=|\\+\\+?|\\+=|!=?|~|\\*\\*?|\\*=|\\/=?|%=?|<<=?|>>=?|<=?|>=?|==?|&&
 			errors: [
 				{ column: 32, endColumn: 110, line: 3, messageId: "unexpected" },
 			],
-			output: String.raw`
-import { regex } from "arkregex";
-regex("--?|-=|\\+\\+?|\\+=|!=?|[~\\?:]|\\*\\*?|\\*=|\\/=?|%=?|<<=?|>>=?|<=?|>=?|==?|&&?|&=|\\^=?|\\|\\|?|\\|=")
-`,
+			// The upper bound on steps for arkregex's types counts every alternative
+			output: null,
 		},
 		{
 			code: String.raw`

@@ -680,7 +680,7 @@ ruleTester.run("spaces in templates and wrappers", noRegexSpaces, {
 		{
 			code: call('"a  " + "  b"'),
 			errors: [{ messageId: "spaces" }, { messageId: "spaces" }],
-			output: call('"a {2}" + " {2}b"'),
+			output: [call('"a {2}" + "  b"'), call('"a {2}" + " {2}b"')],
 		},
 	],
 	valid: [

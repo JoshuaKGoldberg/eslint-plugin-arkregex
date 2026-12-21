@@ -1,16 +1,13 @@
-import type {
-	ParserServicesWithTypeInformation,
-	TSESLint,
-} from "@typescript-eslint/utils";
+import type { ParserServicesWithTypeInformation } from "@typescript-eslint/utils";
 import type ts from "typescript";
 
 /**
  * Whether typed linting shows strictNullChecks is off.
- * arkregex's types need it, as classes infer never without it.
+ * arkregex's types need it, as they reject character classes without it.
  */
-export function lacksStrictNullChecksIn(
-	sourceCode: Readonly<TSESLint.SourceCode>,
-) {
+export function lacksStrictNullChecksIn(sourceCode: {
+	readonly parserServices?: unknown;
+}) {
 	const program = (
 		sourceCode.parserServices as
 			Partial<ParserServicesWithTypeInformation> | undefined

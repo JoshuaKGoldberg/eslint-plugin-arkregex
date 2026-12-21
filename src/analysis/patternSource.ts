@@ -9,6 +9,7 @@ import { hasSomeDescendant } from "regexp-ast-analysis";
 import type { RegexCall } from "../arkregex/calls.ts";
 
 import { unwrapTypes } from "../arkregex/calls.ts";
+import { lacksStrictNullChecksIn } from "../arkregex/strictNullChecks.ts";
 import { convertPattern, toStringContents } from "../patterns/convert.ts";
 import { parsePattern } from "../patterns/parse.ts";
 import {
@@ -102,6 +103,7 @@ export class PatternSource {
 	readonly value: string;
 	#caseRisk: boolean | undefined;
 	readonly #flags: string;
+	#noStrictNullChecks: boolean | undefined;
 	readonly #regexCall: RegexCall;
 	readonly #segments: readonly PatternSegment[];
 	readonly #sourceCode: SourceCode;
@@ -180,38 +182,32 @@ export class PatternSource {
 				rejections.includes(rejection),
 			) &&
 				// i makes arkregex's types take a step for each character
-				!this.#deepens(this.value, flags))
+				!this.deepens(this.value, flags))
 		);
 	}
 
-	/**
-	 * Whether a pattern takes arkregex's types more steps than TypeScript allows, and
-	 * more than this one, as when unwrapping (?:) joins two sequences.
-	 */
-	#deepens(pattern: string, flags: string) {
+	/** Whether a pattern could take arkregex's types more steps than TypeScript allows. */
+	deepens(pattern: string, flags: string) {
+		return this.#countSteps(pattern, flags) > maximumSequenceSteps;
+	}
+
+	/** Whether a pattern or flags take more steps than this pattern does. */
+	raisesSteps(pattern: string, flags: string) {
+		return (
+			this.#countSteps(pattern, flags) >
+			this.#countSteps(this.value, this.#flags)
+		);
+	}
+
+	#countSteps(pattern: string, flags: string) {
 		const ast = parsePattern(pattern, flags);
-		if (!ast) {
-			return false;
-		}
 
-		const steps = countSequenceSteps(ast, flags);
-		if (steps <= maximumSequenceSteps) {
-			return false;
-		}
-
-		const before = parsePattern(this.value, this.#flags);
-
-		return !before || steps > countSequenceSteps(before, this.#flags);
+		return ast ? countSequenceSteps(ast, flags) : 0;
 	}
 
 	/**
 	 * Whether a pattern can be changed to another one that means the same.
 	 * That isn't the case if arkregex's types would then reject it or be wrong.
-	 */
-
-	/**
-	 * Whether the pattern uses a Unicode property that refa has out of date data for.
-	 * Changes to it may rely on that data, so they're not made.
 	 */
 	accepts(pattern: string) {
 		const { as, node } = this.#regexCall;
@@ -232,6 +228,10 @@ export class PatternSource {
 				);
 	}
 
+	/**
+	 * Whether the pattern uses a Unicode property that refa has out of date data for.
+	 * Changes to it may rely on that data, so they're not made.
+	 */
 	#hasStaleProperty() {
 		const ast = parsePattern(this.value, this.#flags);
 
@@ -350,7 +350,7 @@ export class PatternSource {
 		if (
 			!this.accepts(changed) ||
 			this.#splitsAstral(changed) ||
-			this.#deepens(changed, this.#flags) ||
+			this.deepens(changed, this.#flags) ||
 			this.#hasStaleProperty() ||
 			this.#hasCaseRisk()
 		) {
@@ -376,10 +376,13 @@ export class PatternSource {
 		// (?<=^)\b(?<=^) becoming ^\b^. Fixes spanning the pattern don't overlap.
 		// Likewise for patterns with astral characters, as fixes to [[😀]x[😁]] could
 		// together make [😀x😁], which arkregex's types split into halves
+		// And for edits that add steps for arkregex's types, which another edit's steps
+		// could together take past TypeScript's limit
 		if (
 			countAnchors(changed, this.#flags) >
 				countAnchors(this.value, this.#flags) ||
-			hasAstral(changed, this.#flags)
+			hasAstral(changed, this.#flags) ||
+			this.raisesSteps(changed, this.#flags)
 		) {
 			const [start, end] = getRange(this.node);
 			fixes.push(
@@ -586,6 +589,18 @@ export class PatternSource {
 			ast &&
 				hasZeroWidthSpaceInClass(ast, flags) &&
 				"zero-width space in a class",
+			// Without strictNullChecks, arkregex rejects character classes, though not
+			// in regex.as()
+			!this.#regexCall.as &&
+				ast &&
+				this.#lacksStrictNullChecks() &&
+				hasSomeDescendant(
+					ast,
+					(node) =>
+						node.type === "CharacterClass" ||
+						node.type === "ExpressionCharacterClass",
+				) &&
+				"class without strictNullChecks",
 		].filter(Boolean);
 	}
 
@@ -603,6 +618,11 @@ export class PatternSource {
 			(segment) => segment.start < range.end && range.start < segment.end,
 		);
 	}
+
+	#lacksStrictNullChecks() {
+		this.#noStrictNullChecks ??= lacksStrictNullChecksIn(this.#sourceCode);
+		return this.#noStrictNullChecks;
+	}
 }
 
 /**
@@ -610,6 +630,26 @@ export class PatternSource {
  *
  * This will automatically dereference owned constants.
  */
+function countAnchors(pattern: string, flags: string) {
+	let count = 0;
+	const ast = parsePattern(pattern, flags);
+
+	if (ast) {
+		visitRegExpAST(ast, {
+			onAssertionEnter(node) {
+				if (
+					(node.kind === "end" || node.kind === "start") &&
+					!isInLookaround(node)
+				) {
+					count++;
+				}
+			},
+		});
+	}
+
+	return count;
+}
+
 function flattenPlus(
 	context: Rule.RuleContext,
 	wrapped: Expression,
@@ -641,26 +681,6 @@ function getRange(node: Expression) {
  * Finds where part of a String.raw template's value is written. Its value is what's
  * written, apart from line breaks, which are always \n.
  */
-function countAnchors(pattern: string, flags: string) {
-	let count = 0;
-	const ast = parsePattern(pattern, flags);
-
-	if (ast) {
-		visitRegExpAST(ast, {
-			onAssertionEnter(node) {
-				if (
-					(node.kind === "end" || node.kind === "start") &&
-					!isInLookaround(node)
-				) {
-					count++;
-				}
-			},
-		});
-	}
-
-	return count;
-}
-
 function getRawTemplateRange(
 	raw: string,
 	rawStart: number,

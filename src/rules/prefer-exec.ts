@@ -20,7 +20,7 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 		const checker = services.program.getTypeChecker();
 		const { sourceCode } = context;
 
-		// Without strictNullChecks, arkregex's types infer never for classes
+		// Without strictNullChecks, arkregex's types reject character classes
 		if (lacksStrictNullChecksIn(sourceCode)) {
 			return {};
 		}
@@ -43,20 +43,75 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 		}
 
 		/**
-		 * Whether the result goes somewhere typed as .match()'s RegExpMatchArray, which
-		 * arkregex's narrower exec array may not fit: a let or var that could be given
-		 * other matches, or a place with a type, such as an argument or a callback's
-		 * return value.
+		 * Whether .exec() in place of .match() could break code that relies on
+		 * .match()'s type. A let or var could be given other matches. Otherwise, if
+		 * arkregex's exec array fits .match()'s type, it fits wherever that did. If it
+		 * doesn't, as when a group is optional, it's only safe where the result is
+		 * used right away, as in ?.[1] or a condition.
 		 */
-		function keepsMatchType(node: TSESTree.CallExpression) {
+		function keepsMatchType(
+			node: TSESTree.CallExpression,
+			pattern: TSESTree.Node,
+		) {
 			const { parent } = node;
 
-			return (
-				(parent.type === AST_NODE_TYPES.VariableDeclarator &&
-					parent.init === node &&
-					parent.parent.kind !== "const") ||
-				checker.getContextualType(services.esTreeNodeToTSNodeMap.get(node)) !==
-					undefined
+			if (
+				parent.type === AST_NODE_TYPES.VariableDeclarator &&
+				parent.init === node &&
+				parent.parent.kind !== "const"
+			) {
+				return true;
+			}
+
+			if (fitsMatchType(node, pattern)) {
+				// Callbacks' return values, as with .map(), give types that later code may
+				// rely on, as in .filter((match): match is RegExpMatchArray => ...)
+				return isCallbackResult(node);
+			}
+
+			switch (parent.type) {
+				case AST_NODE_TYPES.ConditionalExpression:
+				case AST_NODE_TYPES.DoWhileStatement:
+				case AST_NODE_TYPES.IfStatement:
+				case AST_NODE_TYPES.WhileStatement:
+					return parent.test !== node;
+				case AST_NODE_TYPES.ExpressionStatement:
+					return false;
+				case AST_NODE_TYPES.MemberExpression:
+					return parent.object !== node;
+				case AST_NODE_TYPES.UnaryExpression:
+					return parent.operator !== "!";
+				default:
+					return true;
+			}
+		}
+
+		/** Whether what the pattern's .exec() returns can be given where .match()'s went. */
+		function fitsMatchType(
+			node: TSESTree.CallExpression,
+			pattern: TSESTree.Node,
+		) {
+			const patternType = services.getTypeAtLocation(pattern);
+			const exec = checker.getPropertyOfType(patternType, "exec");
+			const signature = (
+				exec
+					? checker
+							.getTypeOfSymbolAtLocation(
+								exec,
+								services.esTreeNodeToTSNodeMap.get(pattern),
+							)
+							.getCallSignatures()
+					: []
+			).at(0);
+
+			// Added in TypeScript 5.4
+			if (!signature || typeof checker.isTypeAssignableTo !== "function") {
+				return false;
+			}
+
+			return checker.isTypeAssignableTo(
+				checker.getReturnTypeOfSignature(signature),
+				services.getTypeAtLocation(node),
 			);
 		}
 
@@ -103,7 +158,7 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 					node: callee.property,
 					suggest:
 						hasOtherComments(node, callee.object, pattern) ||
-						keepsMatchType(node)
+						keepsMatchType(node, pattern)
 							? []
 							: [
 									{
@@ -152,4 +207,36 @@ function isInOptionalChain(node: TSESTree.Node): boolean {
 		default:
 			return false;
 	}
+}
+
+/** Whether a node is what a function passed as an argument returns. */
+function getFunction(node: TSESTree.Node) {
+	for (let current = node.parent; current; current = current.parent) {
+		if (
+			current.type === AST_NODE_TYPES.ArrowFunctionExpression ||
+			current.type === AST_NODE_TYPES.FunctionExpression
+		) {
+			return current;
+		}
+
+		if (current.type === AST_NODE_TYPES.FunctionDeclaration) {
+			return undefined;
+		}
+	}
+
+	return undefined;
+}
+
+function isCallbackResult(node: TSESTree.Node) {
+	const { parent } = node;
+	const fn =
+		parent?.type === AST_NODE_TYPES.ArrowFunctionExpression
+			? parent
+			: parent?.type === AST_NODE_TYPES.ReturnStatement
+				? getFunction(parent)
+				: undefined;
+
+	return (
+		fn?.parent.type === AST_NODE_TYPES.CallExpression && fn.parent.callee !== fn
+	);
 }

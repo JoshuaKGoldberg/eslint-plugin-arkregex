@@ -104,6 +104,7 @@ function removeAll(
 	fixer: Rule.RuleFixer,
 	patternSource: PatternSource,
 	nodes: readonly Node[],
+	flags: string,
 ) {
 	// we abuse CharSet to merge adjacent and overlapping ranges
 	const charSet = CharSet.empty(Number.MAX_SAFE_INTEGER).union(
@@ -143,6 +144,12 @@ function removeAll(
 	for (const { end, start } of sorted) {
 		pattern = pattern.slice(0, start - removed) + pattern.slice(end - removed);
 		removed += end - start;
+	}
+
+	// The pattern and flags are each checked on their own, so this checks them together,
+	// as i makes arkregex's types take a step for each character
+	if (patternSource.deepens(pattern, flags)) {
+		return null;
 	}
 
 	const range = patternSource.getReplaceRange({
@@ -283,6 +290,7 @@ export const rule = createPatternRule({
 								fixer,
 								patternSource,
 								uselessElements,
+								getIgnoreCaseFlagsString(flagsString),
 							);
 							if (!patternFix) {
 								return null;

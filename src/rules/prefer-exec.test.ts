@@ -7,9 +7,15 @@ typedRuleTester.run("prefer-exec", rule, {
 	invalid: [
 		// The result goes somewhere typed as RegExpMatchArray, which exec's may not fit
 		...[
+			`const named = regex("^(?<x>a)?b$"); export function f(): RegExpMatchArray | null { const m = value.match(named); return m; }`,
+		].map((code) => ({
+			code: `${declarations}${code}`,
+			errors: [{ messageId: "preferExec" as const, suggestions: [] }],
+		})),
+		...[
 			`let match = value.match(regex("^v(\\d+)$"));`,
 			`export const all = [value].map((line) => line.match(regex("^v(\\d+)$")));`,
-			`declare function use(match: RegExpMatchArray | null): void; use(value.match(regex("a")));`,
+			`declare function use(match: RegExpMatchArray | null): void; use(value.match(regex("^(a)?b$")));`,
 		].map((code) => ({
 			code: `${declarations}${code}`,
 			errors: [{ messageId: "preferExec" as const, suggestions: [] }],
@@ -46,6 +52,11 @@ regex("a").exec(value);
 				`const a = regex("a"); a.exec(value)?.[0];`,
 			],
 			[`"a".match(regex("a", "i"));`, `regex("a", "i").exec("a");`],
+			// exec's type fits where .match()'s went
+			[
+				`console.log(value.match(regex("a")));`,
+				`console.log(regex("a").exec(value));`,
+			],
 			[
 				`(value as "a" | "b").match(regex("a"));`,
 				`regex("a").exec(value as "a" | "b");`,

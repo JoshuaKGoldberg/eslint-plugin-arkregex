@@ -121,7 +121,7 @@ export const rule = createRule<[Options?], MessageId>({
 				return;
 			}
 
-			// arkregex's types need strictNullChecks, without which classes infer never
+			// arkregex's types need strictNullChecks, without which they reject classes
 			if (lacksStrictNullChecks) {
 				return;
 			}

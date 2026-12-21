@@ -163,7 +163,7 @@ regex("a");
 	],
 });
 
-// Without strictNullChecks, arkregex's classes infer never, so regex.as() is needed
+// Without strictNullChecks, arkregex's types reject character classes, so regex.as() is needed
 const looseRuleTester = new RuleTester({
 	languageOptions: {
 		parserOptions: {

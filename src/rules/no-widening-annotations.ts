@@ -9,7 +9,7 @@ export const rule = createRule<[], "removeAnnotation" | "widening">({
 	create(context) {
 		const { sourceCode } = context;
 
-		// Without strictNullChecks, arkregex's types infer never for classes
+		// Without strictNullChecks, arkregex's types reject character classes
 		if (lacksStrictNullChecksIn(sourceCode)) {
 			return {};
 		}
