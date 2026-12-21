@@ -46,6 +46,17 @@ typedRuleTester.run("prefer-exec", rule, {
 			// Lets through commas and satisfies
 			`let m = (0, value.match(regex("^(a)$"))); m = "x".match(/y/);`,
 			`let n = value.match(regex("^(a)$")) satisfies unknown; n = "x".match(/y/);`,
+			// Places that take its type, or must overlap with it
+			`const m = value.match(regex("^(a)$")); export let other: typeof m = null;`,
+			`export function* gen() { yield value.match(regex("^(a)$")); }`,
+			`export async function f() { return await value.match(regex("^(a)$")); }`,
+			`for (let part of value.match(regex("^(a)(b)$"))!) { part = part.trim(); }`,
+			`export const m2 = value.match(regex("^(a)?b$")) satisfies RegExpMatchArray | null;`,
+			`const m3 = value.match(regex("^(a)$"))!; delete m3[1];`,
+			`const m4 = value.match(regex("^(get|set)$")); if (m4 && m4[1] === "put") {}`,
+			`switch (value.match(regex("^(get|set)$"))![1]) { case "put": break; }`,
+			`if (value.match(regex("^(a)(b)$"))!.length === 4) {}`,
+			`declare function tag<T>(s: TemplateStringsArray, v: T): T[]; tag\`\${value.match(regex("^(a)$"))}\`;`,
 		].map((code) => ({
 			code: `${declarations}${code}`,
 			errors: [{ messageId: "preferExec" as const, suggestions: [] }],
@@ -86,6 +97,23 @@ regex("a").exec(value);
 			[
 				`declare function use(s: string): void; const m = value.match(regex("^(a)b$")); if (m) use(m[1]);`,
 				`declare function use(s: string): void; const m = regex("^(a)b$").exec(value); if (m) use(m[1]);`,
+			],
+			// Places that take anything, or take out what may be undefined
+			...[
+				`if (m) use(m[1] ?? "");`,
+				`if (m) use(m[1] || "");`,
+				`if (m) use(\`\${m[1]}\`);`,
+				`if (m) use("x" + m[1]);`,
+				`if (m && m[1] === "a") use("a");`,
+				`if (m) switch (m[1]) { case "a": break; }`,
+				`if (m) use(m[1] as string);`,
+			].map((code) => [
+				`declare function use(s: string): void; const m = value.match(regex("^(a)?b$")); ${code}`,
+				`declare function use(s: string): void; const m = regex("^(a)?b$").exec(value); ${code}`,
+			]),
+			[
+				`declare function use(s: string): void; const m = value.match(regex("^(?<k>a)=(?<v>b)$")); if (m) use(m.groups!.k);`,
+				`declare function use(s: string): void; const m = regex("^(?<k>a)=(?<v>b)$").exec(value); if (m) use(m.groups!.k);`,
 			],
 			// Places that only test it, or callbacks whose results are only tested
 			[

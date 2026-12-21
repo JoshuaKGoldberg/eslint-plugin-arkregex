@@ -946,10 +946,12 @@ function isReassigned(
 			declaration.kind === "using" ||
 			declaration.kind === "await using";
 
-		// Namespaces' lets can be written from outside, as in N.r = …
+		// Namespaces' lets can be written from outside, as in N.r = …, but not
+		// modules', which only they can write
 		if (
 			!constant &&
-			declaration.parent.type === AST_NODE_TYPES.ExportNamedDeclaration
+			declaration.parent.type === AST_NODE_TYPES.ExportNamedDeclaration &&
+			declaration.parent.parent.type === AST_NODE_TYPES.TSModuleBlock
 		) {
 			return true;
 		}
@@ -985,18 +987,19 @@ function isReassigned(
 		const { key } = parent;
 
 		// Without a name it can't be found, so it might be written anywhere, as can
-		// fields of exported classes, in other files, apart from #private ones
+		// fields that aren't readonly or #private, wherever instances go, even
+		// with TypeScript's private, as in instance["r"] = …
 		if (
 			parent.computed ||
 			(key.type !== AST_NODE_TYPES.Identifier &&
 				key.type !== AST_NODE_TYPES.PrivateIdentifier) ||
-			(key.type !== AST_NODE_TYPES.PrivateIdentifier &&
-				isExportedClass(parent.parent.parent, sourceCode))
+			(key.type !== AST_NODE_TYPES.PrivateIdentifier && !parent.readonly)
 		) {
 			return true;
 		}
 
-		// Readonly fields can still be written in constructors
+		// Readonly fields can still be written in constructors, and #private ones
+		// in their class
 		const written = getWrittenMembers(sourceCode);
 
 		return written.has(key.name) || written.has(anyMember);
@@ -1011,16 +1014,16 @@ const writtenMembers = new WeakMap<
 	Set<string | typeof anyMember>
 >();
 
-/**
- * Finds the names of members assigned anywhere in a file, as in this.r = …, with
- * anyMember for ones that could be any, as in this[key] = ….
- */
 function getStaticName(node: TSESTree.MemberExpression) {
 	return !node.computed && node.property.type === AST_NODE_TYPES.Identifier
 		? node.property.name
 		: undefined;
 }
 
+/**
+ * Finds the names of members assigned anywhere in a file, as in this.r = …, with
+ * anyMember for ones this could be, as in this[key] = ….
+ */
 function getWrittenMembers(sourceCode: SourceCode) {
 	let written = writtenMembers.get(sourceCode);
 	if (written) {
@@ -1050,7 +1053,15 @@ function getWrittenMembers(sourceCode: SourceCode) {
 					typeof property.value === "string"
 				) {
 					names.add(property.value);
-				} else {
+				} else if (
+					// Only this[key] = … can write readonly fields, and nothing computed
+					// can write #private ones
+					target.object.type === AST_NODE_TYPES.ThisExpression &&
+					!(
+						property.type === AST_NODE_TYPES.Literal &&
+						typeof property.value === "number"
+					)
+				) {
 					names.add(anyMember);
 				}
 
@@ -1089,7 +1100,8 @@ function getWrittenMembers(sourceCode: SourceCode) {
 					node.callee.type === AST_NODE_TYPES.MemberExpression &&
 					node.callee.object.type === AST_NODE_TYPES.Identifier &&
 					node.callee.object.name === "Object" &&
-					getStaticName(node.callee) === "assign"
+					getStaticName(node.callee) === "assign" &&
+					node.arguments[0]?.type === AST_NODE_TYPES.ThisExpression
 				) {
 					names.add(anyMember);
 				}
@@ -1117,13 +1129,14 @@ function getWrittenMembers(sourceCode: SourceCode) {
 				break;
 			// Types of fields take theirs, as in const other: C["r"] = …
 			case AST_NODE_TYPES.TSIndexedAccessType:
-				names.add(
+				if (
 					node.indexType.type === AST_NODE_TYPES.TSLiteralType &&
-						node.indexType.literal.type === AST_NODE_TYPES.Literal &&
-						typeof node.indexType.literal.value === "string"
-						? node.indexType.literal.value
-						: anyMember,
-				);
+					node.indexType.literal.type === AST_NODE_TYPES.Literal &&
+					typeof node.indexType.literal.value === "string"
+				) {
+					names.add(node.indexType.literal.value);
+				}
+
 				break;
 			case AST_NODE_TYPES.UpdateExpression:
 				addTarget(node.argument);
@@ -1146,57 +1159,6 @@ function getWrittenMembers(sourceCode: SourceCode) {
 	writtenMembers.set(sourceCode, written);
 
 	return written;
-}
-
-/**
- * Whether other files could reach a class's fields: if it's exported in any way,
- * or another class extends it, which could be exported.
- */
-function isExportedClass(node: TSESTree.Node, sourceCode: SourceCode) {
-	const { parent } = node;
-
-	if (
-		parent?.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
-		parent?.type === AST_NODE_TYPES.ExportNamedDeclaration
-	) {
-		return true;
-	}
-
-	const declared =
-		node.type === AST_NODE_TYPES.ClassDeclaration
-			? node
-			: parent?.type === AST_NODE_TYPES.VariableDeclarator
-				? parent
-				: undefined;
-
-	// Class expressions written elsewhere, as in f(class { … }), can't be followed
-	if (!declared) {
-		return true;
-	}
-
-	if (
-		declared.type === AST_NODE_TYPES.VariableDeclarator &&
-		declared.parent.parent.type === AST_NODE_TYPES.ExportNamedDeclaration
-	) {
-		return true;
-	}
-
-	return sourceCode
-		.getDeclaredVariables(declared as unknown as ESTree.Node)
-		.some((variable) =>
-			variable.references.some((reference) => {
-				const { parent: user } =
-					reference.identifier as unknown as TSESTree.Node;
-
-				return (
-					user?.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
-					user?.type === AST_NODE_TYPES.ExportSpecifier ||
-					((user?.type === AST_NODE_TYPES.ClassDeclaration ||
-						user?.type === AST_NODE_TYPES.ClassExpression) &&
-						user.superClass === (reference.identifier as unknown))
-				);
-			}),
-		);
 }
 
 function isNode(value: unknown): value is TSESTree.Node {

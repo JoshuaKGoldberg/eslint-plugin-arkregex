@@ -2385,9 +2385,9 @@ ruleTester.run("patterns of values that are written again", negation, {
 			output: null,
 		})),
 		{
-			code: `import { regex } from "arkregex"; class F { separator = regex("[^\\\\D]"); }`,
-			errors: [{ messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; class F { separator = regex("\\\\d"); }`,
+			code: `import { regex } from "arkregex"; class F { readonly separator = regex("[^\\\\D]"); #other = regex("[^\\\\D]"); }`,
+			errors: [{ messageId: "unexpected" }, { messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; class F { readonly separator = regex("\\\\d"); #other = regex("\\\\d"); }`,
 		},
 	],
 	valid: [],

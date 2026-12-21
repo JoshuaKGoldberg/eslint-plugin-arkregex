@@ -82,8 +82,13 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 					return true;
 				}
 
-				// ! takes out undefined as well as null
-				if (parent.type === AST_NODE_TYPES.TSNonNullExpression) {
+				// !, and the left of ?? or ||, take out undefined as well as null
+				if (
+					parent.type === AST_NODE_TYPES.TSNonNullExpression ||
+					(parent.type === AST_NODE_TYPES.LogicalExpression &&
+						parent.left === current &&
+						parent.operator !== "&&")
+				) {
 					current = parent;
 					execTypes = execTypes.filter(
 						(type) =>
@@ -92,9 +97,23 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 					continue;
 				}
 
+				// satisfies checks it against its type, as in … satisfies string
+				if (parent.type === AST_NODE_TYPES.TSSatisfiesExpression) {
+					if (
+						!fitsAt(
+							execTypes,
+							services.getTypeFromTypeNode(parent.typeAnnotation),
+						)
+					) {
+						return true;
+					}
+
+					current = parent;
+					continue;
+				}
+
 				if (
 					parent.type === AST_NODE_TYPES.ChainExpression ||
-					parent.type === AST_NODE_TYPES.TSSatisfiesExpression ||
 					parent.type === AST_NODE_TYPES.LogicalExpression ||
 					(parent.type === AST_NODE_TYPES.SequenceExpression &&
 						parent.expressions.at(-1) === current) ||
@@ -143,18 +162,69 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 			}
 
 			switch (parent.type) {
+				// Types are taken from these, as in yield …, and typeof m
 				case AST_NODE_TYPES.AccessorProperty:
 				case AST_NODE_TYPES.ArrayExpression:
 				case AST_NODE_TYPES.AssignmentExpression:
 				case AST_NODE_TYPES.AssignmentPattern:
+				case AST_NODE_TYPES.AwaitExpression:
 				case AST_NODE_TYPES.ExportDefaultDeclaration:
 				case AST_NODE_TYPES.ExportSpecifier:
+				case AST_NODE_TYPES.ForOfStatement:
+				case AST_NODE_TYPES.JSXExpressionContainer:
 				case AST_NODE_TYPES.Property:
 				case AST_NODE_TYPES.PropertyDefinition:
 				case AST_NODE_TYPES.SpreadElement:
+				case AST_NODE_TYPES.TSTypeQuery:
+				case AST_NODE_TYPES.YieldExpression:
 					return true;
+				// Comparisons need types that overlap, as in m[1] === "a"
+				case AST_NODE_TYPES.BinaryExpression: {
+					const other = parent.left === current ? parent.right : parent.left;
+					if (["!=", "!==", "==", "==="].includes(parent.operator)) {
+						return !overlaps(execTypes, services.getTypeAtLocation(other));
+					}
+
+					if (
+						parent.operator === "+" &&
+						isStringLike(services.getTypeAtLocation(other))
+					) {
+						return false;
+					}
+
+					break;
+				}
 				case AST_NODE_TYPES.ExpressionStatement:
 					return false;
+				case AST_NODE_TYPES.SwitchStatement:
+					return parent.cases.some(
+						(switchCase) =>
+							switchCase.test &&
+							!overlaps(execTypes, services.getTypeAtLocation(switchCase.test)),
+					);
+				// Template literals take anything, apart from tags' generic functions
+				case AST_NODE_TYPES.TemplateLiteral:
+					return parent.parent.type === AST_NODE_TYPES.TaggedTemplateExpression;
+				// Casts need types that overlap, as in m[1] as string
+				case AST_NODE_TYPES.TSAsExpression:
+				case AST_NODE_TYPES.TSTypeAssertion:
+					return !execTypes.every(
+						(execType) =>
+							!!(
+								execType.flags &
+								(ts.TypeFlags.Null | ts.TypeFlags.Undefined)
+							) ||
+							overlaps(
+								[execType],
+								services.getTypeFromTypeNode(parent.typeAnnotation),
+							),
+					);
+				case AST_NODE_TYPES.UnaryExpression:
+					if (parent.operator === "delete") {
+						return true;
+					}
+
+					break;
 				case AST_NODE_TYPES.VariableDeclarator:
 					return breaksInConst(parent, execTypes, depth);
 			}
@@ -239,6 +309,21 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 				typeof checker.isTypeAssignableTo === "function" &&
 				execTypes.every((execType) =>
 					checker.isTypeAssignableTo(execType, target),
+				)
+			);
+		}
+
+		/**
+		 * Whether what .exec() gives, which may be any of some types, could be
+		 * compared with a type, as TypeScript only allows when they overlap.
+		 */
+		function overlaps(execTypes: ts.Type[], other: ts.Type) {
+			return (
+				typeof checker.isTypeAssignableTo === "function" &&
+				execTypes.some(
+					(execType) =>
+						checker.isTypeAssignableTo(execType, other) ||
+						checker.isTypeAssignableTo(other, execType),
 				)
 			);
 		}
@@ -565,7 +650,10 @@ function getReturningFunction(node: TSESTree.Node) {
  * exec's groups have if its type has it.
  */
 function getGroupNameRead(node: TSESTree.MemberExpression) {
-	const { object } = node;
+	const object =
+		node.object.type === AST_NODE_TYPES.TSNonNullExpression
+			? node.object.expression
+			: node.object;
 	const name = getMemberName(node);
 
 	return object.type === AST_NODE_TYPES.MemberExpression &&
@@ -573,4 +661,10 @@ function getGroupNameRead(node: TSESTree.MemberExpression) {
 		typeof name === "string"
 		? name
 		: undefined;
+}
+
+function isStringLike(type: ts.Type) {
+	return (type.isUnion() ? type.types : [type]).every(
+		(member) => !!(member.flags & ts.TypeFlags.StringLike),
+	);
 }
