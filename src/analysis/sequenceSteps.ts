@@ -1,6 +1,6 @@
 import type { AST } from "@eslint-community/regexpp";
 
-import { getLengthRange } from "regexp-ast-analysis";
+import { getLengthRange, hasSomeDescendant } from "regexp-ast-analysis";
 
 import { parseFlags } from "./syntax.ts";
 
@@ -20,20 +20,79 @@ export const maximumSequenceSteps = 80;
  *   under i, as does each {, } and ] without u or v
  * - Groups and lookarounds take about one and a half, and what they contain
  * - Quantifiers take one more
- * - Each alternative takes what it contains
+ * - Each alternative takes one and what it contains
  * - Backreferences under i take one for each character of what they refer to
+ * - Astral characters under i with u or v take two, and classes with them three
+ * - Classes with v take half a step for each element and one and a half for each
+ *   class they contain
  */
 export function countSequenceSteps(ast: AST.Pattern, flags: string) {
 	// (?i:) could apply anywhere, as this doesn't follow (?-i:)
 	const ignoreCase = flags.includes("i") || /\(\?[a-z]*i/.test(ast.raw);
 	const unicode = /[uv]/.test(flags);
+	const unicodeSets = flags.includes("v");
 	const parsedFlags = parseFlags(flags);
 
 	function countAlternatives(alternatives: readonly AST.Alternative[]) {
 		return alternatives.reduce(
 			(total, alternative) => total + countAlternative(alternative),
-			0,
+			2 * (alternatives.length - 1),
 		);
+	}
+
+	function countClass(
+		node: AST.CharacterClass | AST.ExpressionCharacterClass,
+	): number {
+		const astral =
+			ignoreCase &&
+			unicode &&
+			hasSomeDescendant(
+				node,
+				(descendant) =>
+					descendant.type === "Character" && descendant.value > 0xffff,
+			);
+
+		return (astral ? 6 : 2) + (unicodeSets ? countClassContents(node) : 0);
+	}
+
+	/** Counts the elements of a class with v, at half a step each. */
+	function countClassContents(node: AST.Node): number {
+		switch (node.type) {
+			case "CharacterClass":
+				return node.elements.reduce(
+					(total, element) =>
+						total +
+						(element.type === "CharacterClass" ||
+						element.type === "ExpressionCharacterClass"
+							? 3 + countClassContents(element)
+							: countClassContents(element)),
+					0,
+				);
+			case "ClassIntersection":
+			case "ClassSubtraction":
+				return countClassContents(node.left) + countClassContents(node.right);
+			case "ClassStringDisjunction":
+				return node.alternatives.length;
+			case "ExpressionCharacterClass":
+				return countClassContents(node.expression);
+			default:
+				return 1;
+		}
+	}
+
+	/** Counts a backreference under i, which recurses for each character it refers to. */
+	function countBackreference(element: AST.Backreference) {
+		try {
+			return Math.max(
+				2,
+				...[element.resolved]
+					.flat()
+					.map((group) => 2 * getLengthRange(group, parsedFlags).max),
+			);
+		} catch {
+			// regexp-ast-analysis throws on some duplicate named groups
+			return Infinity;
+		}
 	}
 
 	function countAlternative(alternative: AST.Alternative) {
@@ -67,17 +126,15 @@ export function countSequenceSteps(ast: AST.Pattern, flags: string) {
 					? 3 + countAlternatives(element.alternatives)
 					: 2;
 			case "Backreference":
-				return ignoreCase
-					? Math.max(
-							2,
-							...[element.resolved]
-								.flat()
-								.map((group) => 2 * getLengthRange(group, parsedFlags).max),
-						)
-					: 2;
+				return ignoreCase ? countBackreference(element) : 2;
 			case "CapturingGroup":
 			case "Group":
 				return 3 + countAlternatives(element.alternatives);
+			case "Character":
+				return ignoreCase && unicode && element.value > 0xffff ? 4 : 2;
+			case "CharacterClass":
+			case "ExpressionCharacterClass":
+				return countClass(element);
 			case "Quantifier":
 				return countElement(element.element) + 2;
 			default:

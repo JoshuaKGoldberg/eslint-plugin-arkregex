@@ -39,6 +39,11 @@ ruleTester.run("no-unescaped-boundaries", rule, {
 				},
 			],
 		},
+		// Assertions take arkregex's types more steps, past TypeScript's limit here
+		{
+			code: `${importRegex}regex("\\bselect\\b|\\bfrom\\b|\\bwhere\\b|\\bjoin\\b|\\binner\\b|\\bouter\\b|\\bleft\\b|\\bright\\b|\\bgroup\\b|\\border\\b|\\bby\\b|\\bhaving\\b|\\blimit\\b|\\boffset\\b|\\bunion\\b|\\binsert\\b|\\bupdate\\b|\\bdelete\\b|\\binto\\b|\\bvalues\\b");`,
+			errors: [{ messageId: "unescaped", suggestions: [] }],
+		},
 		// Type arguments would need the same change
 		{
 			code: `${importRegex}regex<"\\ba">("\\ba");`,

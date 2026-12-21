@@ -1357,7 +1357,10 @@ ruleTester.run("more checked types", noUselessFlag, {
 		})),
 		// Nothing checks these
 		...[
-			['class C { r = regex("0", "i"); }', 'class C { r = regex("0"); }'],
+			[
+				'class C { readonly r = regex("0", "i"); }',
+				'class C { readonly r = regex("0"); }',
+			],
 		].map(([code, output]) => ({
 			code: implemented(code),
 			errors: [{ messageId: "uselessIgnoreCaseFlag" as const }],
@@ -2294,6 +2297,67 @@ ruleTester.run("backspaces in classes and outside", noUnescapedBoundaries, {
 				},
 			],
 		},
+	],
+	valid: [],
+});
+
+// Each alternative takes arkregex's types a step
+ruleTester.run("many short alternatives", noUselessNonCapturingGroup, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("q|r|s|t|u|v|w|x|y|z|0|1|2|3|4|5|(?:a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p)");`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+// With v, each element of a class takes arkregex's types half a step
+const cjk =
+	"一丁丂七丄丅丆万丈三上下丌不与丏丐丑丒专且丕世丗丘丙业丛东丝丞丟丠両丢丣两严並丧丨丩个丫丬中丮丯丰丱串丳临丵丶丷丸丹为主丼丽举丿乀乁乂乃乄久乆乇么义乊之乌乍乎乏乐乑乒乓乔乕乖乗乘乙乚乛乜九";
+
+ruleTester.run("long classes with v", preferCharacterClass, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("[${cjk.slice(0, 93)}]|${cjk.slice(93)}", "v");`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("nested long classes with v", noUselessCharacterClass, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("[[${cjk.slice(0, 47)}][${cjk.slice(47)}]]", "v");`,
+			errors: [
+				{ messageId: "unexpectedUnnecessaryNestingCharacterClass" },
+				{ messageId: "unexpectedUnnecessaryNestingCharacterClass" },
+			],
+			// A class's elements stay in the chain while one nested in it is read, so
+			// unwrapping the second would make one chain of all of them
+			output: `import { regex } from "arkregex"; regex("[[${cjk.slice(0, 47)}]${cjk.slice(47)}]", "v");`,
+		},
+	],
+	valid: [],
+});
+
+// Later assignments are checked against the type the first value gives
+ruleTester.run("flags of values that can change", requireUnicodeRegexp, {
+	invalid: [
+		...[
+			`let hex = regex("^[0-9a-f]+$"); hex = regex("^[0-9]+$");`,
+			`class C { separator = regex("\\s+"); }`,
+		].map((code) => ({
+			code: `import { regex } from "arkregex"; ${code}`,
+			errors: code
+				.split("regex(")
+				.slice(1)
+				.map(() => ({ messageId: "require" as const })),
+			output: null,
+		})),
 	],
 	valid: [],
 });

@@ -3,6 +3,7 @@ import {
 	ESLintUtils,
 	TSESTree,
 } from "@typescript-eslint/utils";
+import ts from "typescript";
 
 import {
 	getStaticFlags,
@@ -44,46 +45,99 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 
 		/**
 		 * Whether .exec() in place of .match() could break code that relies on
-		 * .match()'s type. A let or var could be given other matches. Otherwise, if
-		 * arkregex's exec array fits .match()'s type, it fits wherever that did. If it
-		 * doesn't, as when a group is optional, it's only safe where the result is
-		 * used right away, as in ?.[1] or a condition.
+		 * .match()'s type. This follows the result through ?., !, ?? and the like to
+		 * where it ends up:
+		 * - Where it's only tested, as in if (…) or … !== null, it's safe
+		 * - Where it can be changed later, as in a let or an array, it isn't, as what's
+		 *   assigned later is checked against the type it gives
+		 * - Where a callback returns it, it's safe only if what the callback returns
+		 *   isn't used for its type, as with .filter()
+		 * - Elsewhere, it's safe if arkregex's exec array fits .match()'s type, which it
+		 *   doesn't when a group is optional, or if only a property of it is read.
 		 */
 		function keepsMatchType(
 			node: TSESTree.CallExpression,
 			pattern: TSESTree.Node,
 		) {
-			const { parent } = node;
+			let current: TSESTree.Node = node;
+			let read = false;
 
-			if (
-				parent.type === AST_NODE_TYPES.VariableDeclarator &&
-				parent.init === node &&
-				parent.parent.kind !== "const"
-			) {
-				return true;
+			for (;;) {
+				const parent: TSESTree.Node = current.parent;
+
+				if (
+					parent.type === AST_NODE_TYPES.ChainExpression ||
+					parent.type === AST_NODE_TYPES.TSNonNullExpression ||
+					parent.type === AST_NODE_TYPES.LogicalExpression ||
+					(parent.type === AST_NODE_TYPES.ConditionalExpression &&
+						parent.test !== current)
+				) {
+					current = parent;
+				} else if (
+					parent.type === AST_NODE_TYPES.MemberExpression &&
+					parent.object === current
+				) {
+					// exec's groups only have the names in the pattern, as in .groups?.[name]
+					if (
+						parent.computed &&
+						parent.property.type !== AST_NODE_TYPES.Literal
+					) {
+						return true;
+					}
+
+					read = true;
+					current = parent;
+				} else {
+					break;
+				}
 			}
 
-			if (fitsMatchType(node, pattern)) {
-				// Callbacks' return values, as with .map(), give types that later code may
-				// rely on, as in .filter((match): match is RegExpMatchArray => ...)
-				return isCallbackResult(node);
+			const { parent } = current;
+
+			if (isTested(current)) {
+				return false;
 			}
 
 			switch (parent.type) {
-				case AST_NODE_TYPES.ConditionalExpression:
-				case AST_NODE_TYPES.DoWhileStatement:
-				case AST_NODE_TYPES.IfStatement:
-				case AST_NODE_TYPES.WhileStatement:
-					return parent.test !== node;
+				case AST_NODE_TYPES.AccessorProperty:
+				case AST_NODE_TYPES.ArrayExpression:
+				case AST_NODE_TYPES.AssignmentExpression:
+				case AST_NODE_TYPES.AssignmentPattern:
+				case AST_NODE_TYPES.Property:
+				case AST_NODE_TYPES.PropertyDefinition:
+				case AST_NODE_TYPES.SpreadElement:
+					return true;
 				case AST_NODE_TYPES.ExpressionStatement:
 					return false;
-				case AST_NODE_TYPES.MemberExpression:
-					return parent.object !== node;
-				case AST_NODE_TYPES.UnaryExpression:
-					return parent.operator !== "!";
-				default:
-					return true;
+				case AST_NODE_TYPES.VariableDeclarator:
+					if (parent.parent.kind !== "const") {
+						return true;
+					}
 			}
+
+			const contextual = checker.getContextualType(
+				services.esTreeNodeToTSNodeMap.get(current),
+			);
+
+			// Callbacks' results, as with .map(), give types that later code may rely
+			// on, as in .filter((match): match is RegExpMatchArray => …)
+			if (isCallbackResult(current)) {
+				return !(
+					contextual &&
+					contextual.flags &
+						(ts.TypeFlags.Any |
+							ts.TypeFlags.BooleanLike |
+							ts.TypeFlags.Unknown |
+							ts.TypeFlags.Void)
+				);
+			}
+
+			// Generic calls infer types from it, as in use<T>(value: T)
+			if (contextual?.isTypeParameter()) {
+				return true;
+			}
+
+			return !read && !fitsMatchType(node, pattern);
 		}
 
 		/** Whether what the pattern's .exec() returns can be given where .match()'s went. */
@@ -239,4 +293,37 @@ function isCallbackResult(node: TSESTree.Node) {
 	return (
 		fn?.parent.type === AST_NODE_TYPES.CallExpression && fn.parent.callee !== fn
 	);
+}
+
+/** Whether a value is only tested, as in if (…), !…, … !== null or Boolean(…). */
+function isTested(node: TSESTree.Node) {
+	const { parent } = node;
+
+	switch (parent?.type) {
+		case AST_NODE_TYPES.BinaryExpression: {
+			const other = parent.left === node ? parent.right : parent.left;
+			return (
+				["!=", "!==", "==", "==="].includes(parent.operator) &&
+				((other.type === AST_NODE_TYPES.Literal && other.value === null) ||
+					(other.type === AST_NODE_TYPES.Identifier &&
+						other.name === "undefined"))
+			);
+		}
+		case AST_NODE_TYPES.CallExpression:
+			return (
+				parent.callee.type === AST_NODE_TYPES.Identifier &&
+				parent.callee.name === "Boolean" &&
+				parent.arguments[0] === node
+			);
+		case AST_NODE_TYPES.ConditionalExpression:
+		case AST_NODE_TYPES.DoWhileStatement:
+		case AST_NODE_TYPES.ForStatement:
+		case AST_NODE_TYPES.IfStatement:
+		case AST_NODE_TYPES.WhileStatement:
+			return parent.test === node;
+		case AST_NODE_TYPES.UnaryExpression:
+			return parent.operator === "!";
+		default:
+			return false;
+	}
 }

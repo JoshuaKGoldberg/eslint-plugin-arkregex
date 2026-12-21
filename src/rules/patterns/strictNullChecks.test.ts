@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 
 import "../ruleTester.ts";
 import { rule as preferCharacterClass } from "./prefer-character-class.ts";
+import { rule as preferSetOperation } from "./prefer-set-operation.ts";
+import { rule as requireUnicodeRegexp } from "./require-unicode-regexp.ts";
 
 // Without strictNullChecks, arkregex rejects character classes in regex()
 const looseRuleTester = new RuleTester({
@@ -25,14 +27,44 @@ looseRuleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex("^(?:a|b|c)$", "u");`,
-				errors: [{ messageId: "unexpected" }],
-				output: null,
-			},
-			{
 				code: `import { regex } from "arkregex"; regex.as("^(?:a|b|c)$", "u");`,
 				errors: [{ messageId: "unexpected" }],
 				output: `import { regex } from "arkregex"; regex.as("^(?:[abc])$", "u");`,
+			},
+		],
+		// Its advice can't be followed, so it isn't given
+		valid: [
+			`import { regex } from "arkregex"; regex("^(?:a|b|c)$", "u");`,
+			// Negated classes of characters are accepted, but don't let classes in
+			`import { regex } from "arkregex"; regex("[^,](?:a|b|c)");`,
+		],
+	},
+);
+
+looseRuleTester.run(
+	"prefer-set-operation without strictNullChecks",
+	preferSetOperation,
+	{
+		invalid: [],
+		valid: [`import { regex } from "arkregex"; regex("(?!a)\\\\w", "v");`],
+	},
+);
+
+// It accepts negated classes of escapes, as in [^\s], but not with u or v
+looseRuleTester.run(
+	"require-unicode-regexp without strictNullChecks",
+	requireUnicodeRegexp,
+	{
+		invalid: [
+			{
+				code: `import { regex } from "arkregex"; regex("^[^\\\\s@]+$");`,
+				errors: [{ messageId: "require" }],
+				output: null,
+			},
+			{
+				code: `import { regex } from "arkregex"; regex("^[^@]+$");`,
+				errors: [{ messageId: "require" }],
+				output: `import { regex } from "arkregex"; regex("^[^@]+$", "u");`,
 			},
 		],
 		valid: [],

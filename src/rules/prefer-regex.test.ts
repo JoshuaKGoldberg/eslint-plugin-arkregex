@@ -221,6 +221,11 @@ value.match(regex("a+", "g"));
 			String.raw`/a?b?c?d?e?f?g?h?i?j?k?l?m?n?o?p?q?/`,
 			String.raw`/a{999}/`,
 			String.raw`/(x0|x1|x2|x3|x4|x5|x6|x7|x8|x9|x10|x11|x12|x13|x14|x15|x16|x17|x18|x19|x20|x21|x22|x23|x24|x25|x26|x27|x28|x29)\\1/`,
+			// Astral characters take two steps under i, and classes with v one for each two
+			`/${"\u{1F600}".repeat(24)}/iu`,
+			`/[一丁丂七丄丅丆万丈三上下丌不与丏丐丑丒专且丕世丗丘丙业丛东丝丞丟丠両丢丣两严並丧丨丩个丫丬中丮丯丰丱串丳临丵丶丷丸丹为主丼丽举丿乀乁乂乃乄久乆乇么义乊之乌乍乎乏乐乑乒乓乔乕乖乗乘乙乚乛乜九]/v`,
+			// regexp-ast-analysis can't measure some groups with duplicate names
+			String.raw`/(?:(?<a>x)|(?<a>yy))(?<b>\k<a>)\k<b>/i`,
 		].map((native) => {
 			const [, pattern, flags] = /^\/(.*)\/(\w*)$/.exec(native) ?? [];
 
@@ -237,9 +242,9 @@ value.match(regex("a+", "g"));
 			"useRegexComplex",
 		),
 		{
-			code: `${importRegex}value.match(/^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$/);`,
+			code: `${importRegex}value.match(/^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$/);`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}value.match(regex("^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$"));`,
+			output: `${importRegex}value.match(regex("^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$"));`,
 		},
 		suggested(
 			`${importRegex}value.match(/first|second|third|fourth|fifth|sixth|seventh/i);`,

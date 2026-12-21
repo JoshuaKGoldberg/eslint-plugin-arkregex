@@ -719,15 +719,9 @@ regex("(^|[^\\w.])[a-z][\\w.]*(?:Error|Exception):.*(?:(?:\\r\\n?|\\n)[ \\t]*(?:
 					endColumn: 155,
 					line: 3,
 					messageId: "removeQuant",
-					suggestions: [
-						{
-							messageId: "widen",
-							output: String.raw`
-import { regex } from "arkregex";
-regex("(^|[^\\w.])[a-z][\\w.]*(?:Error|Exception):.*(?:(?:\\r\\n?|\\n)[ \\t]*(?:at[ \\t].+|\\.{3}.*|Caused by:.*))+")
-`,
-						},
-					],
+					// Removing a group from a pattern this long could join chains of steps for
+					// arkregex's types past TypeScript's limit
+					suggestions: [],
 				},
 			],
 		},

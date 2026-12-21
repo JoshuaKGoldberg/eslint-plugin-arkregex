@@ -486,8 +486,13 @@ export const rule = createPatternRule({
 			getOptions(context).minAlternatives ?? 3;
 
 		function createVisitor(patternContext: PatternContext): PatternVisitor {
-			const { fixReplaceNode, flags, getPatternLocation, node } =
+			const { fixReplaceNode, flags, getPatternLocation, node, patternSource } =
 				patternContext;
+
+			// arkregex rejects character classes without strictNullChecks
+			if (patternSource.rejectsClasses()) {
+				return {};
+			}
 
 			/**
 			 * Replaces the alternatives of the given node with the given

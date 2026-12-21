@@ -186,9 +186,38 @@ export class PatternSource {
 		);
 	}
 
-	/** Whether a pattern could take arkregex's types more steps than TypeScript allows. */
+	/**
+	 * Whether a pattern could take arkregex's types more steps than TypeScript allows,
+	 * where this one might not. One over the limit is allowed if it takes no more steps
+	 * than this one and keeps its groups, which end and start chains of steps, as
+	 * removing one could join two chains that each fit into one that doesn't. The same
+	 * goes for the elements of classes with v, which take a step each.
+	 */
 	deepens(pattern: string, flags: string) {
-		return this.#countSteps(pattern, flags) > maximumSequenceSteps;
+		const ast = parsePattern(pattern, flags);
+		if (!ast) {
+			return false;
+		}
+
+		const steps = countSequenceSteps(ast, flags);
+		if (steps <= maximumSequenceSteps) {
+			return false;
+		}
+
+		const before = parsePattern(this.value, this.#flags);
+		if (!before || steps > countSequenceSteps(before, this.#flags)) {
+			return true;
+		}
+
+		const groups = countChainBreaks(ast);
+		const classChain = countLargestSetClass(ast, flags);
+
+		// Chains of class elements fail past about 90, so this allows half that
+		return (
+			countChainBreaks(before).some((count, index) => groups[index] < count) ||
+			(classChain > maximumSequenceSteps / 2 &&
+				classChain > countLargestSetClass(before, this.#flags))
+		);
 	}
 
 	/** Whether a pattern or flags take more steps than this pattern does. */
@@ -589,18 +618,15 @@ export class PatternSource {
 			ast &&
 				hasZeroWidthSpaceInClass(ast, flags) &&
 				"zero-width space in a class",
-			// Without strictNullChecks, arkregex rejects character classes, though not
-			// in regex.as()
-			!this.#regexCall.as &&
-				ast &&
-				this.#lacksStrictNullChecks() &&
-				hasSomeDescendant(
-					ast,
-					(node) =>
-						node.type === "CharacterClass" ||
-						node.type === "ExpressionCharacterClass",
-				) &&
-				"class without strictNullChecks",
+			// Without strictNullChecks, arkregex rejects most character classes and
+			// properties, though not in regex.as(). Each is its own rejection, so a
+			// change may remove them but not add one more
+			...(!this.#regexCall.as && ast && this.#lacksStrictNullChecks()
+				? Array.from(
+						{ length: countNullableSets(ast, flags) },
+						(_, index) => `class without strictNullChecks ${String(index)}`,
+					)
+				: []),
 		].filter(Boolean);
 	}
 
@@ -617,6 +643,14 @@ export class PatternSource {
 		return this.#segments.filter(
 			(segment) => segment.start < range.end && range.start < segment.end,
 		);
+	}
+
+	/**
+	 * Whether arkregex rejects character classes in this call, as regex() does without
+	 * strictNullChecks, so advice to add one can't be followed.
+	 */
+	rejectsClasses() {
+		return !this.#regexCall.as && this.#lacksStrictNullChecks();
 	}
 
 	#lacksStrictNullChecks() {
@@ -803,4 +837,133 @@ function isListedClass(node: RegexpAST.CharacterClass) {
 			}
 		})
 	);
+}
+
+/**
+ * Counts the parts of a pattern that arkregex rejects without strictNullChecks:
+ * classes and properties, apart from negated classes of only characters, and of
+ * \d, \s and \w too without u or v. With v, only [^] is left.
+ */
+function countNullableSets(ast: RegexpAST.Pattern, flags: string) {
+	let count = 0;
+
+	function isAccepted(node: RegexpAST.CharacterClass) {
+		if (!node.negate) {
+			return false;
+		}
+
+		if (flags.includes("v")) {
+			return node.elements.length === 0;
+		}
+
+		return node.elements.every(
+			(element) =>
+				element.type === "Character" ||
+				(!flags.includes("u") &&
+					element.type === "CharacterSet" &&
+					element.kind !== "property"),
+		);
+	}
+
+	visitRegExpAST(ast, {
+		onCharacterClassEnter(node) {
+			if (!isAccepted(node)) {
+				count++;
+			}
+		},
+		onCharacterSetEnter(node) {
+			if (node.kind === "property") {
+				count++;
+			}
+		},
+		onExpressionCharacterClassEnter() {
+			count++;
+		},
+	});
+
+	return count;
+}
+
+/** Counts the groups, lookarounds and quantified groups that break chains of steps. */
+function countChainBreaks(ast: RegexpAST.Pattern) {
+	let groups = 0;
+	let lookarounds = 0;
+	let quantified = 0;
+
+	visitRegExpAST(ast, {
+		onAssertionEnter(node) {
+			if (node.kind === "lookahead" || node.kind === "lookbehind") {
+				lookarounds++;
+			}
+		},
+		onCapturingGroupEnter() {
+			groups++;
+		},
+		onGroupEnter() {
+			groups++;
+		},
+		onQuantifierEnter(node) {
+			if (
+				node.element.type === "CapturingGroup" ||
+				node.element.type === "Group"
+			) {
+				quantified++;
+			}
+		},
+	});
+
+	return [groups, lookarounds, quantified];
+}
+
+/**
+ * Counts the longest chain of class elements with v. A class's elements so far are
+ * still in the chain while a class nested in it is read, so [ab[cd]] has a chain of
+ * four, while [[ab][cd]] has two.
+ */
+function countLargestSetClass(ast: RegexpAST.Pattern, flags: string) {
+	let most = 0;
+
+	function countClass(node: RegexpAST.Node, carried: number): number {
+		switch (node.type) {
+			case "CharacterClass": {
+				let count = carried;
+				for (const element of node.elements) {
+					count = countClass(element, count);
+				}
+
+				most = Math.max(most, count);
+				return carried;
+			}
+			case "ClassIntersection":
+			case "ClassSubtraction":
+				return countClass(node.right, countClass(node.left, carried));
+			case "ExpressionCharacterClass":
+				countClass(node.expression, carried);
+				return carried;
+			default:
+				most = Math.max(most, carried + 1);
+				return carried + 1;
+		}
+	}
+
+	if (flags.includes("v")) {
+		visitRegExpAST(ast, {
+			onCharacterClassEnter(node) {
+				if (
+					node.parent.type !== "CharacterClass" &&
+					node.parent.type !== "ClassIntersection" &&
+					node.parent.type !== "ClassSubtraction"
+				) {
+					countClass(node, 0);
+				}
+			},
+			onExpressionCharacterClassEnter(node) {
+				if (node.parent.type !== "CharacterClass") {
+					countClass(node, 0);
+				}
+			},
+		});
+	}
+
+	return most;
 }

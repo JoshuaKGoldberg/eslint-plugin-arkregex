@@ -53,11 +53,12 @@ function isCharLookaround(node: Node): node is CharLookaround {
 export const rule = createPatternRule({
 	create(context) {
 		function createVisitor(patternContext: PatternContext): PatternVisitor {
-			const { fixReplaceNode, flags, getPatternLocation, node } =
+			const { fixReplaceNode, flags, getPatternLocation, node, patternSource } =
 				patternContext;
 
-			if (!flags.unicodeSets) {
-				// set operations are exclusive to the v flag.
+			// Set operations are exclusive to the v flag, and arkregex rejects them
+			// without strictNullChecks
+			if (!flags.unicodeSets || patternSource.rejectsClasses()) {
 				return {};
 			}
 

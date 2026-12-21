@@ -5,6 +5,10 @@ import type { Rule } from "eslint";
 import { visitRegExpAST } from "@eslint-community/regexpp";
 
 import { dereferenceOwnedVariable } from "../analysis/nodes.ts";
+import {
+	countSequenceSteps,
+	maximumSequenceSteps,
+} from "../analysis/sequenceSteps.ts";
 import { getRegexCall, getStaticFlags } from "../arkregex/calls.ts";
 import { parsePattern } from "../patterns/parse.ts";
 import { getBackspaceEscapes, getStaticString } from "../patterns/strings.ts";
@@ -121,8 +125,11 @@ function addsBoundaries(
 	);
 	const after = parsePattern(escaped, flags ?? "");
 
+	// Assertions take arkregex's types more steps than text does
 	return (
-		!!after && countBoundaries(after) === countBoundaries(before) + backspaces
+		!!after &&
+		countBoundaries(after) === countBoundaries(before) + backspaces &&
+		countSequenceSteps(after, flags ?? "") <= maximumSequenceSteps
 	);
 }
 

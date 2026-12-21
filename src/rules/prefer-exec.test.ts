@@ -16,6 +16,14 @@ typedRuleTester.run("prefer-exec", rule, {
 			`let match = value.match(regex("^v(\\d+)$"));`,
 			`export const all = [value].map((line) => line.match(regex("^v(\\d+)$")));`,
 			`declare function use(match: RegExpMatchArray | null): void; use(value.match(regex("^(a)?b$")));`,
+			// Places that can be changed later, which are checked against its type
+			`const named = regex("^(?<major>\\d+)$"); export function part(name: string) { return value.match(named)?.groups?.[name]; }`,
+			`export function describe() { let k = value.match(regex("^(foo|bar)$"))?.[1]; if (!k) k = "unknown"; return k; }`,
+			`export class Parser { last = value.match(regex("^(foo|bar)$")); feed(l: string) { this.last = l.match(/x/); } }`,
+			`let m = value.match(regex("a")) ?? undefined;`,
+			`let m = value ? value.match(regex("a")) : null;`,
+			`const list = [value.match(regex("a"))];`,
+			`const state = { m: value.match(regex("a")) };`,
 		].map((code) => ({
 			code: `${declarations}${code}`,
 			errors: [{ messageId: "preferExec" as const, suggestions: [] }],
@@ -52,6 +60,23 @@ regex("a").exec(value);
 				`const a = regex("a"); a.exec(value)?.[0];`,
 			],
 			[`"a".match(regex("a", "i"));`, `regex("a", "i").exec("a");`],
+			// Places that only test it, or callbacks whose results are only tested
+			[
+				`[value].filter((l) => l.match(regex("^(a)?b$")));`,
+				`[value].filter((l) => regex("^(a)?b$").exec(l));`,
+			],
+			[
+				`export const has = value.match(regex("^(a)?b$")) !== null;`,
+				`export const has = regex("^(a)?b$").exec(value) !== null;`,
+			],
+			[
+				`if (value.match(regex("^(a)?b$")) && value.length) {}`,
+				`if (regex("^(a)?b$").exec(value) && value.length) {}`,
+			],
+			[
+				`export const has = Boolean(value.match(regex("^(a)?b$")));`,
+				`export const has = Boolean(regex("^(a)?b$").exec(value));`,
+			],
 			// exec's type fits where .match()'s went
 			[
 				`console.log(value.match(regex("a")));`,

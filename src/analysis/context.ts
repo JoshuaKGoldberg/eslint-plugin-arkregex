@@ -756,12 +756,16 @@ function isTypeChecked(node: TSESTree.Node, fromFunction = false): boolean {
 	const { parent } = node;
 
 	switch (parent?.type) {
+		// Fields that can be changed take the type their value gives, which what's
+		// assigned to them later is checked against
 		case AST_NODE_TYPES.AccessorProperty:
 		case AST_NODE_TYPES.PropertyDefinition:
 			return parent.key === node
 				? parent.computed
 				: parent.value === node &&
-						(!!parent.typeAnnotation || isClassChecked(parent.parent.parent));
+						(!!parent.typeAnnotation ||
+							!parent.readonly ||
+							isClassChecked(parent.parent.parent));
 
 		case AST_NODE_TYPES.ArrayExpression:
 		case AST_NODE_TYPES.AwaitExpression:
@@ -842,8 +846,14 @@ function isTypeChecked(node: TSESTree.Node, fromFunction = false): boolean {
 		case AST_NODE_TYPES.TemplateLiteral:
 			return isTypeChecked(parent);
 
+		// Likewise lets and vars, as in let r = regex("a"); r = regex("b")
 		case AST_NODE_TYPES.VariableDeclarator:
-			return !!parent.id.typeAnnotation;
+			return (
+				!!parent.id.typeAnnotation ||
+				(parent.parent.kind !== "const" &&
+					parent.parent.kind !== "using" &&
+					parent.parent.kind !== "await using")
+			);
 
 		default:
 			return false;
