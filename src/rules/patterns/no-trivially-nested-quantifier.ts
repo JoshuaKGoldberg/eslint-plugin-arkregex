@@ -324,9 +324,7 @@ function widensTypes(
 	quant: { max: number; min: number },
 	flags: ReadonlyFlags,
 ) {
-	const isUnion =
-		element.type !== "Character" ||
-		(getLocalFlags(element, flags).ignoreCase && isCased(element.value));
+	const isUnion = isLiteralUnion(element, flags);
 
 	const finiteMax = Number.isFinite(quant.max) ? quant.max : 0;
 	// arkregex's types fail at around 1,000 repeats, as in ={1200} from (?:={40}){30}
@@ -337,3 +335,49 @@ function widensTypes(
 }
 
 const maximumRepeats = 500;
+
+/**
+ * Whether arkregex's types list an element as a union of literals, which they
+ * repeat twice and then widen, rather than as string or `${number}`.
+ */
+function isLiteralUnion(element: QuantifiableElement, flags: ReadonlyFlags) {
+	const { ignoreCase } = getLocalFlags(element, flags);
+
+	switch (element.type) {
+		case "Character":
+			return ignoreCase && isCased(element.value);
+
+		case "CharacterClass": {
+			if (
+				element.negate ||
+				element.elements.some(
+					(member) =>
+						member.type === "CharacterClassRange" &&
+						!(member.min.value === 0x30 && member.max.value === 0x39),
+				) ||
+				(element.elements.length === 1 &&
+					element.elements[0].type === "CharacterClassRange")
+			) {
+				return false;
+			}
+
+			let variants = 0;
+
+			for (const member of element.elements) {
+				if (member.type !== "Character") {
+					return true;
+				}
+
+				variants += ignoreCase && isCased(member.value) ? 2 : 1;
+			}
+
+			return variants > 1;
+		}
+
+		case "CharacterSet":
+			return element.kind === "property" && element.strings;
+
+		default:
+			return true;
+	}
+}

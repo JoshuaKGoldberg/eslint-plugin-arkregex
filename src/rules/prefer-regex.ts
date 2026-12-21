@@ -4,6 +4,7 @@ import type { ParserServicesWithTypeInformation } from "@typescript-eslint/utils
 import { visitRegExpAST } from "@eslint-community/regexpp";
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { hasSomeDescendant } from "regexp-ast-analysis";
+import ts from "typescript";
 
 import { isCased } from "../analysis/caseVariation.ts";
 import { hasCapturingGroup } from "../analysis/common.ts";
@@ -65,6 +66,9 @@ const maximumReferencedStrings = 20;
 // - 1,000 repeats
 const maximumRepeats = 500;
 // - 24 nested groups, or 16 with optional groups in each
+// TypeScript 6 turns strict on when tsconfigs don't set it
+const strictByDefault = Number(ts.versionMajorMinor.split(".")[0]) >= 6;
+
 const maximumNesting = 10;
 // - 16 wildcards between text, as in d.] repeated, or 30 parts such as \\w+
 const maximumVariableParts = 12;
@@ -85,7 +89,11 @@ export const rule = createRule<[Options?], MessageId>({
 		const compilerOptions = program?.getCompilerOptions();
 		const lacksStrictNullChecks =
 			!!compilerOptions &&
-			!(compilerOptions.strictNullChecks ?? compilerOptions.strict);
+			!(
+				compilerOptions.strictNullChecks ??
+				compilerOptions.strict ??
+				strictByDefault
+			);
 
 		function checkConstructor(
 			node: TSESTree.CallExpression | TSESTree.NewExpression,

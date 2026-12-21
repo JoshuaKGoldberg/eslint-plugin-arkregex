@@ -7,7 +7,10 @@ import type {
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
-import { isCased } from "../../analysis/caseVariation.ts";
+import {
+	exceedsTypedCaseVariants,
+	isCased,
+} from "../../analysis/caseVariation.ts";
 import { canUnwrapped, definePatternVisitor } from "../../analysis/context.ts";
 import { getLocalFlags } from "../../analysis/modifiers.ts";
 import { RESERVED_DOUBLE_PUNCTUATOR_CHARS } from "../../analysis/syntax.ts";
@@ -29,6 +32,7 @@ export const rule = createPatternRule({
 			getPatternLocation,
 			node,
 			pattern,
+			patternAst,
 			patternSource,
 		}: PatternContext): PatternVisitor {
 			const characterClassStack: (CharacterClass | ExpressionCharacterClass)[] =
@@ -117,12 +121,13 @@ export const rule = createPatternRule({
 
 							messageData = { type: "character" };
 						} else if (element.type === "CharacterClassRange") {
-							// arkregex's types count the character toward the case variants
-							// they list for i, but not ranges
+							// arkregex's types list case variants for i for the first six
+							// characters, but not for ranges
 							if (
 								element.min.value !== element.max.value ||
 								(getLocalFlags(element, flags).ignoreCase &&
-									isCased(element.min.value))
+									isCased(element.min.value) &&
+									exceedsTypedCaseVariants(patternAst))
 							) {
 								return;
 							}

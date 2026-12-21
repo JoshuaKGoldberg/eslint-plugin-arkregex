@@ -26,8 +26,8 @@ regex("a+");
 regex("a{6}");
 ```
 
-arkregex's types list each string that up to two repeats of a class or alternation can match, and widen any more to `string`.
-Nested quantifiers that keep the types precise aren't reported:
+arkregex's types list each string that up to two repeats of a few characters or an alternation can match, and widen any more to `string`.
+Nested quantifiers of those aren't reported, since merging them would make the types less precise:
 
 ```ts
 import { regex } from "arkregex";

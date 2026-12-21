@@ -1,7 +1,10 @@
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
-import { isCased } from "../../analysis/caseVariation.ts";
+import {
+	exceedsTypedCaseVariants,
+	isCased,
+} from "../../analysis/caseVariation.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { getLocalFlags } from "../../analysis/modifiers.ts";
 import { createPatternRule } from "../../utils.ts";
@@ -13,6 +16,7 @@ export const rule = createPatternRule({
 			flags,
 			getPatternLocation,
 			node,
+			patternAst,
 		}: PatternContext): PatternVisitor {
 			return {
 				onCharacterClassRangeEnter(ccrNode) {
@@ -23,11 +27,12 @@ export const rule = createPatternRule({
 						return;
 					}
 
-					// arkregex's types count the characters toward the case variants they
-					// list for i, but not ranges, so the change would make them less precise
+					// arkregex's types list case variants for i for the first six characters,
+					// but not for ranges, so past six the change would make them less precise
 					if (
 						getLocalFlags(ccrNode, flags).ignoreCase &&
-						(isCased(ccrNode.min.value) || isCased(ccrNode.max.value))
+						(isCased(ccrNode.min.value) || isCased(ccrNode.max.value)) &&
+						exceedsTypedCaseVariants(patternAst)
 					) {
 						return;
 					}

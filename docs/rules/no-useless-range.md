@@ -27,10 +27,11 @@ regex("[ab]");
 regex("[a-c]");
 ```
 
-arkregex's types list the cases of characters for the `i` flag, but not of ranges, so ranges of cased characters with `i` aren't reported:
+arkregex's types list the cases of the first six characters for the `i` flag, but not of ranges.
+So ranges of cased characters with `i` aren't reported in patterns with more than six, where the change would make the types less precise:
 
 ```ts
 import { regex } from "arkregex";
 
-regex("^[c-c]ase$", "i");
+regex("^[c-c]ase-sensitive$", "i");
 ```

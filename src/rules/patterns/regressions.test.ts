@@ -25,6 +25,7 @@ import { rule as noUselessSetOperand } from "./no-useless-set-operand.ts";
 import { rule as noUselessStringLiteral } from "./no-useless-string-literal.ts";
 import { rule as optimalQuantifierConcatenation } from "./optimal-quantifier-concatenation.ts";
 import { rule as preferCharacterClass } from "./prefer-character-class.ts";
+import { rule as preferD } from "./prefer-d.ts";
 import { rule as preferPlusQuantifier } from "./prefer-plus-quantifier.ts";
 import { rule as preferPredefinedAssertion } from "./prefer-predefined-assertion.ts";
 import { rule as preferQuestionQuantifier } from "./prefer-question-quantifier.ts";
@@ -1721,4 +1722,75 @@ ruleTester.run("merging quantifiers of unions", noTriviallyNestedQuantifier, {
 		'"^(?:a{2}){2}$", "i"',
 		'"^(?:={40}){30}$"',
 	].map((args) => `import { regex } from "arkregex"; regex(${args});`),
+});
+
+/* Eighteenth review round */
+// arkregex's types list case variants for i for the first six characters
+ruleTester.run("cased ranges with i within six", noUselessRange, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^[c-c]ase$", "i");`,
+			errors: [{ messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; regex("^[c]ase$", "i");`,
+		},
+	],
+	valid: [
+		`import { regex } from "arkregex"; regex("^[c-c]ase-sensitive$", "i");`,
+	],
+});
+
+ruleTester.run("cased ranges with i within six", noUselessCharacterClass, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^[c-c]ase$", "i");`,
+			errors: [{ messageId: "unexpectedCharacterClassWith" }],
+			output: `import { regex } from "arkregex"; regex("^case$", "i");`,
+		},
+	],
+	valid: [
+		`import { regex } from "arkregex"; regex("^[c-c]ase-sensitive$", "i");`,
+	],
+});
+
+// arkregex's types give classes with ranges, ., \d and \w string or `${number}`
+ruleTester.run(
+	"merging quantifiers of non-unions",
+	noTriviallyNestedQuantifier,
+	{
+		invalid: [
+			{
+				code: `import { regex } from "arkregex"; regex("^#(?:[0-9a-f]{2}){3}$", "i");`,
+				errors: [{ messageId: "nested" }],
+				output: `import { regex } from "arkregex"; regex("^#[0-9a-f]{6}$", "i");`,
+			},
+			{
+				code: String.raw`import { regex } from "arkregex"; regex("^(?:\\d{2}){2}$");`,
+				errors: [{ messageId: "nested" }],
+				output: String.raw`import { regex } from "arkregex"; regex("^\\d{4}$");`,
+			},
+		],
+		valid: [`import { regex } from "arkregex"; regex("^(?:[ab]{2}){3}$");`],
+	},
+);
+
+ruleTester.run("modifier groups elsewhere", preferD, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("a(?i:b)[0-9]");`,
+			errors: [{ messageId: "unexpected" }],
+			output: String.raw`import { regex } from "arkregex"; regex("a(?i:b)\\d");`,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("modifier groups elsewhere", noUselessStringLiteral, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("a(?i:b)[\\q{g}]", "v");`,
+			errors: [{ messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; regex("a(?i:b)[g]", "v");`,
+		},
+	],
+	valid: [],
 });
