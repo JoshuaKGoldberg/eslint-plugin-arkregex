@@ -70,6 +70,31 @@ typedRuleTester.run("prefer-exec", rule, {
 			code: `${declarations}${code}`,
 			errors: [{ messageId: "preferExec" as const, suggestions: [] }],
 		})),
+		// Bodies such as if (…) … can't continue what's before
+		{
+			code: `
+import { regex } from "arkregex"
+declare const value: string
+declare const ok: boolean
+if (ok) value.match(regex("^a$") satisfies RegExp)
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex"
+declare const value: string
+declare const ok: boolean
+if (ok) (regex("^a$") satisfies RegExp).exec(value)
+`,
+						},
+					],
+				},
+			],
+		},
 		// Statements starting with ( would continue the one before
 		{
 			code: `

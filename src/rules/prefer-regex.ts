@@ -1,4 +1,5 @@
 import type { AST } from "@eslint-community/regexpp";
+import type { SourceCode } from "eslint";
 
 import { visitRegExpAST } from "@eslint-community/regexpp";
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
@@ -12,11 +13,8 @@ import {
 	maximumSequenceSteps,
 } from "../analysis/sequenceSteps.ts";
 import { parseFlags } from "../analysis/syntax.ts";
-import {
-	getStaticFlagsArgument,
-	isMemberNamed,
-	isMissing,
-} from "../arkregex/calls.ts";
+import { isTypeReliedOn } from "../analysis/typeReliance.ts";
+import { getStaticFlagsArgument, isMissing } from "../arkregex/calls.ts";
 import { lacksStrictNullChecksIn } from "../arkregex/strictNullChecks.ts";
 import { getRegexReference } from "../arkregex/writeImport.ts";
 import { followsWord, isGlobal } from "../nodes.ts";
@@ -140,7 +138,12 @@ export const rule = createRule<[Options?], MessageId>({
 							: // as 😀? is typed "\uD83D" | "😀", which leaves out ""
 								getSplitAstral(native.pattern, native.flags).length
 								? { suggest: [{ fix, messageId: "useRegexSplitAstral" }] }
-								: !isSafeToFix(node, sourceCode)
+								: // Other code may rely on the types it gives
+									isTypeReliedOn(
+											node,
+											sourceCode as unknown as SourceCode,
+											"matches",
+									  )
 									? { suggest: [{ fix, messageId: "useRegex" }] }
 									: { fix })),
 			});
@@ -760,61 +763,6 @@ function isConstructorPattern(
 		parent.arguments[0] === node &&
 		isGlobal(parent.callee, "RegExp", sourceCode)
 	);
-}
-
-/**
- * Whether a regular expression is only used in ways that can't change other types to `never`.
- * That could happen if its `.test()` is called, as arkregex's is a type predicate.
- */
-function isSafeToFix(
-	node: TSESTree.Expression,
-	sourceCode: TSESLint.SourceCode,
-): boolean {
-	const { parent } = node;
-
-	switch (parent.type) {
-		case AST_NODE_TYPES.CallExpression:
-			return (
-				parent.arguments[0] === node &&
-				isMemberNamed(
-					parent.callee,
-					"match",
-					"matchAll",
-					"replace",
-					"replaceAll",
-					"search",
-					"split",
-				)
-			);
-
-		case AST_NODE_TYPES.MemberExpression:
-			return (
-				parent.object === node &&
-				isMemberNamed(parent, "exec") &&
-				parent.parent.type === AST_NODE_TYPES.CallExpression &&
-				parent.parent.callee === parent
-			);
-
-		case AST_NODE_TYPES.VariableDeclarator:
-			return (
-				parent.parent.kind === "const" &&
-				parent.id.type === AST_NODE_TYPES.Identifier &&
-				!parent.id.typeAnnotation &&
-				parent.parent.parent.type !== AST_NODE_TYPES.ExportNamedDeclaration &&
-				sourceCode
-					.getDeclaredVariables(parent)
-					.flatMap((variable) => variable.references)
-					.every(
-						(reference) =>
-							!!reference.init ||
-							(reference.identifier.type === AST_NODE_TYPES.Identifier &&
-								isSafeToFix(reference.identifier, sourceCode)),
-					)
-			);
-
-		default:
-			return false;
-	}
 }
 
 // k, K and the Kelvin sign, and s, S and long s, which i folds together with u or v

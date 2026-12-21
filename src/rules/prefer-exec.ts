@@ -802,17 +802,27 @@ function canBeFalsy(type: ts.Type) {
 	return !(type.flags & ts.TypeFlags.Object);
 }
 
-/** Whether a node is what an expression statement starts with, as in m.exec(…). */
+/** Whether a node is what a statement in a list starts with, as in m.exec(…). */
 function startsStatement(node: TSESTree.Node) {
 	let current = node;
 
 	while (current.parent?.range[0] === node.range[0]) {
-		if (current.parent.type === AST_NODE_TYPES.ExpressionStatement) {
-			return true;
-		}
-
 		current = current.parent;
+
+		// Statements in lists can continue the one before, but not bodies such as
+		// if (…) …, after a )
+		if (current.type === AST_NODE_TYPES.ExpressionStatement) {
+			return statementLists.has(current.parent.type);
+		}
 	}
 
 	return false;
 }
+
+const statementLists = new Set<AST_NODE_TYPES>([
+	AST_NODE_TYPES.BlockStatement,
+	AST_NODE_TYPES.Program,
+	AST_NODE_TYPES.StaticBlock,
+	AST_NODE_TYPES.SwitchCase,
+	AST_NODE_TYPES.TSModuleBlock,
+]);

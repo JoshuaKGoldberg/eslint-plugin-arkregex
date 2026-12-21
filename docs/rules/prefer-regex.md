@@ -35,8 +35,8 @@ const matcher = new RegExp(value);
 
 ## Fixes
 
-This rule only automatically fixes patterns whose only uses are `.exec()` calls and arguments to methods with the names of the string methods `match()`, `matchAll()`, `replace()`, `replaceAll()`, `search()` and `split()`.
-Results of `.exec()` may then have more specific types, which can show new type errors.
+This rule only automatically fixes patterns whose uses are known not to rely on their types, as the README's [usage](../../README.md#usage) section describes.
+Those include being given to the string methods `match()`, `matchAll()`, `replace()`, `replaceAll()`, `search()` and `split()`, calls to `.exec()` whose results are unused or only checked for `null`, and calls to `.test()` whose results are unused or that aren't given a variable to narrow.
 
 Other patterns have a suggestion instead.
 arkregex's `.test()` is a type predicate, so it can incorrectly narrow strings that don't match to `never`.

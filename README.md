@@ -113,11 +113,12 @@ They skip patterns whose flags they can't read, such as a `flags` parameter, sin
 
 Fixes keep code that type-checks doing so.
 Changing flags changes a regex's type, and some changes to patterns do too, as `[^\D]` to `\d` does.
-Fixes only make those changes where every use of the regex is known not to rely on its type: calling `.test()` or `.exec()` on it, reading members `RegExp` has such as `.source`, passing it to a string method such as `.replace()`, or not using it at all.
-It can be held in variables that aren't exported or assigned again, and in private fields, that are only used in those ways.
-Anywhere else, such as where it's exported, annotated, assigned, returned or stored in an object, these fixes aren't made.
-
-The types of what `.test()` and `.exec()` give can still become more precise, which can make TypeScript report comparisons that could never be true, as with `digits.test(text) && text !== ""`.
+Fixes only make those changes where every use of the regex is known not to rely on its type: reading members `RegExp` has such as `.source`, passing it to a string method such as `.replace()`, or not using it at all.
+Calling `.exec()` on it is known not to as well where its result is unused or only checked for `null`, and so is calling `.test()` where its result is unused or it isn't given a variable to narrow.
+Where what it matches doesn't change, the variables `.test()` narrows can be used too, along with what `.exec()` matches as a whole, and its groups where only the flags change.
+With typed linting, passing it to a parameter that takes any `RegExp`, as Vitest's `toMatch()` does, is known not to rely on its type, and without it, any method named as a string method is taken to be one.
+It can be held in `const`s and `let`s that aren't exported or assigned again, and in `#private` fields, that are only used in those ways.
+Anywhere else, such as where it's exported, annotated, assigned, returned or stored in an object or a TypeScript `private` field, these fixes aren't made, though they're still reported.
 
 With typed linting and [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks) off, fixes don't add classes that arkregex rejects without it, and rules don't advise them.
 

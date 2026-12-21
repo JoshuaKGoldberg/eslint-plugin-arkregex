@@ -37,8 +37,8 @@ import { countSequenceSteps, maximumSequenceSteps } from "./sequenceSteps.ts";
 import { hasStaleCaseFolding } from "./staleCaseFolding.ts";
 import { hasStaleProperty } from "./staleProperties.ts";
 import { parseFlags } from "./syntax.ts";
-import { isTypeReliedOn } from "./typeReliance.ts";
-import { changesTypes } from "./typeSignature.ts";
+import { isTypeReliedOn, type TypeChange } from "./typeReliance.ts";
+import { getTypeChange } from "./typeSignature.ts";
 
 /** The range of a node/construct within a pattern. */
 export interface PatternRange {
@@ -113,7 +113,7 @@ export class PatternSource {
 	readonly #regexCall: RegexCall;
 	readonly #segments: readonly PatternSegment[];
 	readonly #sourceCode: SourceCode;
-	#typeReliedOn: boolean | undefined;
+	readonly #typeReliedOn = new Map<TypeChange, boolean>();
 
 	private constructor(
 		sourceCode: SourceCode,
@@ -238,8 +238,9 @@ export class PatternSource {
 			!parsePattern(pattern, this.#flags) ||
 			// regex<"a">("a") would no longer match its type argument
 			(!as && node.typeArguments) ||
-			// Other code may rely on the types it gives
-			(changesTypes(this.value, pattern, this.#flags) && this.isTypeReliedOn())
+			// Other code may rely on the types it gives, which regex.as() takes from
+			// its type arguments
+			(!as && this.#isTypeChangeReliedOn(pattern))
 		) {
 			return false;
 		}
@@ -648,13 +649,21 @@ export class PatternSource {
 		return !this.#regexCall.as && this.#lacksStrictNullChecks();
 	}
 
-	/** Whether other code may rely on the types this call gives. */
-	isTypeReliedOn() {
-		this.#typeReliedOn ??= isTypeReliedOn(
-			this.#regexCall.node,
-			this.#sourceCode,
-		);
-		return this.#typeReliedOn;
+	/** Whether other code may rely on the types this call gives that would change. */
+	isTypeReliedOn(change: TypeChange) {
+		let reliedOn = this.#typeReliedOn.get(change);
+		if (reliedOn === undefined) {
+			reliedOn = isTypeReliedOn(this.#regexCall.node, this.#sourceCode, change);
+			this.#typeReliedOn.set(change, reliedOn);
+		}
+
+		return reliedOn;
+	}
+
+	#isTypeChangeReliedOn(pattern: string) {
+		const change = getTypeChange(this.value, pattern, this.#flags);
+
+		return change !== undefined && this.isTypeReliedOn(change);
 	}
 
 	#lacksStrictNullChecks() {

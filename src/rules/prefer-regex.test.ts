@@ -112,13 +112,28 @@ value.match(regex("a+", "g"));
 			output: `${importRegex}regex("a").exec(value);`,
 		},
 
-		// Other uses, which could introduce never types
+		// What .test() and .exec() give is unused
+		{
+			code: `${importRegex}/a/.test(value);`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `${importRegex}regex("a").test(value);`,
+		},
+		// Other uses, which could take its types, as where .test() narrows to never
 		suggested(
-			`${importRegex}/a/.test(value);`,
-			`${importRegex}regex("a").test(value);`,
+			`${importRegex}if (/a/.test(value)) value;`,
+			`${importRegex}if (regex("a").test(value)) value;`,
+		),
+		suggested(
+			`${importRegex}const first = /(a)/.exec(value)?.[1];`,
+			`${importRegex}const first = regex("(a)").exec(value)?.[1];`,
 		),
 		suggested(`${importRegex}/a/.exec;`, `${importRegex}regex("a").exec;`),
 		suggested(`${importRegex}use(/a/);`, `${importRegex}use(regex("a"));`),
+		// Without typed linting, which parameters take any RegExp isn't known
+		suggested(
+			`${importRegex}declare function check(pattern: string | RegExp): void; check(/a/);`,
+			`${importRegex}declare function check(pattern: string | RegExp): void; check(regex("a"));`,
+		),
 		// arkregex's types split 😀 into halves under quantifiers and in classes it lists
 		suggested(
 			`${importRegex}/^😀?$/u.exec(value);`,
@@ -150,13 +165,19 @@ value.match(regex("a+", "g"));
 			`${importRegex}value.replace("a", /a/);`,
 			`${importRegex}value.replace("a", regex("a"));`,
 		),
+		{
+			code: `${importRegex}const matcher = /a/; matcher.exec(value); matcher.test(value);`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `${importRegex}const matcher = regex("a"); matcher.exec(value); matcher.test(value);`,
+		},
+		{
+			code: `${importRegex}let matcher = /a/; matcher.exec(value);`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `${importRegex}let matcher = regex("a"); matcher.exec(value);`,
+		},
 		suggested(
-			`${importRegex}const matcher = /a/; matcher.exec(value); matcher.test(value);`,
-			`${importRegex}const matcher = regex("a"); matcher.exec(value); matcher.test(value);`,
-		),
-		suggested(
-			`${importRegex}let matcher = /a/; matcher.exec(value);`,
-			`${importRegex}let matcher = regex("a"); matcher.exec(value);`,
+			`${importRegex}var matcher = /a/; matcher.exec(value);`,
+			`${importRegex}var matcher = regex("a"); matcher.exec(value);`,
 		),
 		suggested(
 			`${importRegex}const matcher: RegExp = /a/; matcher.exec(value);`,

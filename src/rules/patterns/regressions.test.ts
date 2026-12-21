@@ -1351,6 +1351,8 @@ ruleTester.run("more checked types", noUselessFlag, {
 			// Without types, callbacks' parameters may check their results
 			'setTimeout(() => regex("0", "i"));',
 			'[1].forEach(() => regex("0", "i"));',
+			// Other code can use TypeScript's private fields, as in new C()["r"]
+			'class C { private readonly r = regex("0", "i"); }',
 		].map((code) => ({
 			code: implemented(code),
 			errors: [{ messageId: "uselessIgnoreCaseFlag" as const }],
@@ -1359,8 +1361,8 @@ ruleTester.run("more checked types", noUselessFlag, {
 		// Nothing checks these
 		...[
 			[
-				'class C { private readonly r = regex("0", "i"); }',
-				'class C { private readonly r = regex("0"); }',
+				'class C { readonly #r = regex("0", "i"); }',
+				'class C { readonly #r = regex("0"); }',
 			],
 		].map(([code, output]) => ({
 			code: implemented(code),
@@ -2415,6 +2417,16 @@ ruleTester.run("patterns whose types are taken in other ways", negation, {
 			`export class C { readonly #re = regex("%D"); f(b: boolean) { let { re } = { re: this.#re }; if (b) re = regex(","); return re; } }`,
 			`export class C { readonly sep = regex("%D"); } export const c: C = { sep: regex(",") };`,
 			`class B { protected readonly sep = regex("%D"); } class D extends B { protected override readonly sep = regex(","); }`,
+			// Other code can use TypeScript's private fields, as in new C()["digit"]
+			`export class ParseError extends Error { private readonly digit = regex("%D"); }`,
+			`const field = "digit"; export class C { private digit = regex("%D"); reset() { this[field] = regex(","); } }`,
+			// What .test() narrows to and what .exec() matches would change
+			`const version = regex("^v(%D)$"); export function major(s: string) { let n = version.exec(s)?.[1]; if (n === undefined) n = "none"; return n; }`,
+			`const digit = regex("^%D$"); export function f(s: string) { if (digit.test(s)) { let t = s; t = "zz"; return t; } }`,
+			// vars can be declared again with other types
+			`var r = regex("%D"); var r: typeof r;`,
+			// as can JSDoc types
+			`const r = regex("%D"); /** @type {typeof r} */ export const z = r;`,
 		].map((code) => ({
 			code: `import { regex } from "arkregex"; ${code.replaceAll("%D", "[^\\\\D]")}`,
 			errors: [{ messageId: "unexpected" as const }],
@@ -2422,9 +2434,11 @@ ruleTester.run("patterns whose types are taken in other ways", negation, {
 		})),
 		...[
 			// Subclasses' own fields may narrow
-			`export class ParseError extends Error { private readonly digit = regex("%D"); }`,
+			`export class ParseError extends Error { readonly #digit = regex("%D"); }`,
 			// this[key] = … in other classes can't write it
-			`class Options { constructor(o: object) { Object.assign(this, o); } } export class C { private readonly digit = regex("%D"); }`,
+			`class Options { constructor(o: object) { Object.assign(this, o); } } export class C { readonly #digit = regex("%D"); }`,
+			// Unused results and arguments that can't be narrowed take no types
+			`const digit = regex("%D"); export function f(s: string) { digit.test(s); return digit.test(s.trim()) && digit.exec(s) !== null; }`,
 		].map((code) => ({
 			code: `import { regex } from "arkregex"; ${code.replaceAll("%D", "[^\\\\D]")}`,
 			errors: [{ messageId: "unexpected" as const }],
@@ -2469,23 +2483,62 @@ ruleTester.run("uses that rely on types", requireUnicodeRegexp, {
 			`function same<T>(a: T, b: T) { return a === b; } const r = regex("a"); export const x = same(r, r);`,
 			`namespace N { export const sep = regex("a"); }`,
 			`const r = regex("a"); export const f = r.flags;`,
+			`export class C { private readonly r = regex("a"); f(s: string) { return s.match(this.r); } }`,
+			`const r = regex("a"); export const m = r.exec("a");`,
+			`const r = regex("a", "d"); export const i = r.exec("a")?.indices;`,
+			`var r = regex("a"); r.test("a");`,
 		].map((code) => ({
 			code: `import { regex } from "arkregex"; ${code}`,
-			errors: Array.from(code.matchAll(/regex\("[ab]"\)/g), () => ({
+			errors: Array.from(code.matchAll(/regex\("[ab]"(?:, "d")?\)/g), () => ({
 				messageId: "require" as const,
 			})),
 			output: null,
 		})),
 		...[
 			`const r = regex("a"); export function f(s: string) { r.lastIndex = 0; let p = r.lastIndex; p = r.lastIndex; return r.test(s) && p > 0 && r.source; }`,
-			`const r = regex("a"); export const parts = (s: string) => s.split(r).concat(s.replace(r, "")).concat(String(r.exec(s)));`,
+			`const r = regex("a"); export const parts = (s: string) => s.split(r).concat(s.replace(r, "")).concat(String(r.exec(s)?.[0]));`,
 			`export class C { static readonly #r = regex("a"); f(s: string) { return C.#r.test(s); } }`,
-			`export class C { private readonly r = regex("a"); f(s: string) { return s.match(this.r); } }`,
+			`export class C { readonly #r = regex("a"); f(s: string) { return s.match(this.#r); } }`,
+			// Only the flags in its types change, which what .test() narrows to and what
+			// .exec() matches don't have
+			`const r = regex("(a)"); export function f(s: string) { const m = r.exec(s); if (r.test(s)) return s; return m?.[1] ?? m?.index; }`,
 		].map((code) => ({
 			code: `import { regex } from "arkregex"; ${code}`,
 			errors: [{ messageId: "require" as const }],
-			output: `import { regex } from "arkregex"; ${code.replace('regex("a")', 'regex("a", "u")')}`,
+			output: `import { regex } from "arkregex"; ${code.replace(/regex\("([^"]*)"\)/, 'regex("$1", "u")')}`,
 		})),
+	],
+	valid: [],
+});
+
+/* Thirty-second review round */
+
+// Under i, arkregex counts cased characters from where groups start
+ruleTester.run("groups under i", noUselessNonCapturingGroup, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; const keyword = regex("^(?:select|(?:\\\\d)+x)$", "iu"); export const f = (s: string) => keyword.exec(s)?.[0];`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex"; const keyword = regex("^(?:select|(?:\\\\d)+x)$", "u"); export const f = (s: string) => keyword.exec(s)?.[0];`,
+			errors: [{ messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; const keyword = regex("^(?:select|\\\\d+x)$", "u"); export const f = (s: string) => keyword.exec(s)?.[0];`,
+		},
+	],
+	valid: [],
+});
+
+// The types of regex.as() come from its type arguments
+ruleTester.run("patterns of regex.as()", noUselessRange, {
+	invalid: [
+		{
+			code: 'import { regex } from "arkregex"; export const bit = regex.as<`${number}`>("^[0-1]$", "u");',
+			errors: [{ messageId: "unexpected" }],
+			output:
+				'import { regex } from "arkregex"; export const bit = regex.as<`${number}`>("^[01]$", "u");',
+		},
 	],
 	valid: [],
 });

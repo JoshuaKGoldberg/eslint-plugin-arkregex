@@ -17,12 +17,12 @@ var re = regex("[\\\\()]")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-var re = regex("[a-z\\\\s]")
+const re = regex("[a-z\\\\s]")
 `,
-			errors: [{ column: 25, endColumn: 26, line: 3, messageId: "subset" }],
+			errors: [{ column: 27, endColumn: 28, line: 3, messageId: "subset" }],
 			output: String.raw`
 import { regex } from "arkregex";
-var re = regex("[a-z\\\\]")
+const re = regex("[a-z\\\\]")
 `,
 		},
 		{

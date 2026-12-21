@@ -41,6 +41,7 @@ import { PatternSource } from "./patternSource.ts";
 import { getQuantifierOffsets, quantToString } from "./quantifier.ts";
 import { hasStaleProperty } from "./staleProperties.ts";
 import { parseFlags } from "./syntax.ts";
+import { getFlagsTypeChange } from "./typeReliance.ts";
 import { getUsageOfPattern } from "./usage.ts";
 import { cachedFn, lazy } from "./util.ts";
 
@@ -246,7 +247,13 @@ function createPatternContext(
 					regexCall.node.typeArguments ||
 					(!regexCall.as &&
 						sortFlags(newFlags) !== sortFlags(flagsString ?? "") &&
-						patternSource.isTypeReliedOn()) ||
+						patternSource.isTypeReliedOn(
+							getFlagsTypeChange(
+								patternSource.value,
+								flagsString ?? "",
+								newFlags,
+							),
+						)) ||
 					// Which flags are useless can rely on out of date Unicode data
 					hasStaleProperty(patternAst) ||
 					// Flags that are already invalid, as in "ii", are left to no-invalid-regex

@@ -903,19 +903,6 @@ while(re = regexp.exec(foo)) {
 					endColumn: 49,
 					line: 3,
 					messageId: "unusedCapturingGroup",
-					suggestions: [
-						{
-							messageId: "makeNonCapturing",
-							output: String.raw`
-import { regex } from "arkregex";
-const regexp = regex("(\\d{4})-(\\d{2})-(?:\\d{2})")
-let re
-while(re = regexp.exec(foo)) {
-    const [,y,m] = re
-}
-`,
-						},
-					],
 				},
 			],
 		},
@@ -1215,16 +1202,6 @@ const re = regex("(foo)", "d")
 					endColumn: 24,
 					line: 3,
 					messageId: "unusedCapturingGroup",
-					suggestions: [
-						{
-							messageId: "makeNonCapturing",
-							output: `
-import { regex } from "arkregex";
-const re = regex("(?:foo)", "d")
-            console.log(re.exec('foo').indices[2])
-`,
-						},
-					],
 				},
 			],
 		},
@@ -1240,16 +1217,6 @@ const re = regex("(?<f>foo)", "d")
 					endColumn: 28,
 					line: 3,
 					messageId: "unusedCapturingGroup",
-					suggestions: [
-						{
-							messageId: "makeNonCapturing",
-							output: `
-import { regex } from "arkregex";
-const re = regex("(?:foo)", "d")
-            console.log(re.exec('foo').indices.groups.x)
-`,
-						},
-					],
 				},
 			],
 		},
