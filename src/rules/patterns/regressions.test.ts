@@ -1,3 +1,4 @@
+import { rule as noUnescapedBoundaries } from "../no-unescaped-boundaries.ts";
 import { ruleTester } from "../ruleTester.ts";
 import { rule as matchAny } from "./match-any.ts";
 import { rule as noContradictionWithAssertion } from "./no-contradiction-with-assertion.ts";
@@ -2187,5 +2188,53 @@ ruleTester.run("fixes that together list astral characters", noUselessRange, {
 			output: `import { regex } from "arkregex"; regex("^[a😀b-b]$", "u");`,
 		},
 	],
+	valid: [],
+});
+
+/* Twenty-third review round */
+// [b-b] is typed as string, which hides the halves [a😀] is typed as, until it's b
+ruleTester.run("splits neighbors hide", noUselessRange, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^[b-b][a😀]$", "u");`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("^😀[b-b]$", "u");`,
+			errors: [{ messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; regex("^😀[b]$", "u");`,
+		},
+	],
+	valid: [],
+});
+
+// Without u, \1 and \c followed by 0 are other escapes
+ruleTester.run("ranges after escapes that take digits", preferD, {
+	invalid: [
+		String.raw`\\0\\d`,
+		String.raw`\\1\\d`,
+		String.raw`\\c\\d`,
+		String.raw`\\x3\\d`,
+	].map((elements) => ({
+		code: `import { regex } from "arkregex"; regex("[${elements}]");`,
+		errors: [{ messageId: "unexpected" as const }],
+		options: [{ insideCharacterClass: "range" as const }],
+		output: null,
+	})),
+	valid: [],
+});
+
+// \x2B is +, so escaping the backspace would make \b+, a syntax error, and \x5c is a
+// backslash, so \x5c\\b would match a backslash and b
+ruleTester.run("backspaces the source doesn't show", noUnescapedBoundaries, {
+	invalid: [
+		String.raw`"a\b\x2B"`,
+		String.raw`"a\b{" + "2}"`,
+		String.raw`"\x5c\b"`,
+	].map((args) => ({
+		code: `import { regex } from "arkregex"; regex(${args});`,
+		errors: [{ messageId: "unescaped" as const, suggestions: [] }],
+	})),
 	valid: [],
 });

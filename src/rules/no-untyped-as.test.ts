@@ -1,3 +1,6 @@
+import { RuleTester } from "@typescript-eslint/rule-tester";
+import { fileURLToPath } from "node:url";
+
 import { rule } from "./no-untyped-as.ts";
 import { ruleTester } from "./ruleTester.ts";
 
@@ -123,6 +126,8 @@ regex("a");
 	valid: [
 		// regex() would reject these
 		`import { regex } from "arkregex"; regex.as("[${zeroWidthSpace}-\u200d]", "g");`,
+		// no-invalid-regex reports invalid flags
+		`import { regex } from "arkregex"; regex.as("a", "gg");`,
 		`import { regex } from "arkregex"; regex.as("a\\u200b");`,
 		`import { regex } from "./regex"; regex.as("a");`,
 		`regex.as("a");`,
@@ -156,4 +161,24 @@ regex("a");
 			`const parts = ["a"]; add(parts); regex.as(parts.join(""));`,
 		].map((code) => `import { regex, type Regex } from "arkregex"; ${code}`),
 	],
+});
+
+// Without strictNullChecks, arkregex's classes infer never, so regex.as() is needed
+const looseRuleTester = new RuleTester({
+	languageOptions: {
+		parserOptions: {
+			projectService: {
+				allowDefaultProject: ["*.ts"],
+				defaultProject: fileURLToPath(
+					new URL("fixtures/tsconfig.loose.json", import.meta.url),
+				),
+			},
+			tsconfigRootDir: fileURLToPath(new URL("../..", import.meta.url)),
+		},
+	},
+});
+
+looseRuleTester.run("no-untyped-as without strictNullChecks", rule, {
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex.as("^[ab]$");`],
 });

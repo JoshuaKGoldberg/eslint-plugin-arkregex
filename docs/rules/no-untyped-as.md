@@ -55,5 +55,8 @@ const dynamic = regex.as(value);
 Some patterns are too complex for TypeScript to infer.
 Write their types as type arguments, or disable this rule for them with a comment.
 
-This rule doesn't use type information, so it only recognizes types that are written as annotations or assertions.
+This rule doesn't need type information, so it only recognizes types that are written as annotations or assertions.
 It also reports calls that get their types from somewhere else, such as from the parameter of a function they're passed to.
+
+arkregex's types need TypeScript's [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks).
+With [typed linting](https://typescript-eslint.io/getting-started/typed-linting), this rule doesn't report anything if it's off, as `regex.as()` is then the only way to use arkregex.

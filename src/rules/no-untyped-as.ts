@@ -5,7 +5,7 @@ import { getRegexCall, getStaticFlags } from "../arkregex/calls.ts";
 import { isWideRegexType } from "../arkregex/imports.ts";
 import { getSurroundingFunction } from "../nodes.ts";
 import { convertPattern, toStringLiteral } from "../patterns/convert.ts";
-import { parsePattern } from "../patterns/parse.ts";
+import { getFlagsError, parsePattern } from "../patterns/parse.ts";
 import {
 	getBackspaceEscapes,
 	getStaticString,
@@ -13,7 +13,11 @@ import {
 } from "../patterns/strings.ts";
 import { getUnsupportedSyntax } from "../patterns/unsupported.ts";
 import { createRule } from "../utils.ts";
-import { hasUntypedCases, isComplex } from "./prefer-regex.ts";
+import {
+	hasUntypedCases,
+	isComplex,
+	lacksStrictNullChecksIn,
+} from "./prefer-regex.ts";
 
 export const rule = createRule<
 	[],
@@ -41,7 +45,15 @@ export const rule = createRule<
 				const patternNode = node.arguments.at(0);
 				const flags = getStaticFlags(call, sourceCode);
 
-				if (!patternNode || flags === undefined) {
+				if (
+					!patternNode ||
+					flags === undefined ||
+					// no-invalid-regex reports these
+					getFlagsError(flags) ||
+					// Without strictNullChecks, arkregex's classes infer never, so regex.as()
+					// is the only way to use them
+					lacksStrictNullChecksIn(sourceCode)
+				) {
 					return;
 				}
 

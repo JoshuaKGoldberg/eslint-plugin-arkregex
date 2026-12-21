@@ -189,6 +189,8 @@ value.match(regex("a+", "g"));
 		// Shapes that are too deep for arkregex's types
 		...[
 			String.raw`/(ab)(\1\1)\2\2\2/i`,
+			// Each escape and run of text takes arkregex's types another step
+			String.raw`/a\.b\.c\.d\.e\.f\.g\.h\.i\.j\.k\.l\.m\.n\.o\.p\.q\.r\.s\.t\.u\.v\.w\.x\.y/g`,
 			// Chains like this took seconds to count, as each group counted the ones before it again
 			String.raw`/(a)(\1\1\1\1\1)(\2\2\2\2\2)(\3\3\3\3\3)(\4\4\4\4\4)(\5\5\5\5\5)(\6\6\6\6\6)(\7\7\7\7\7)(\8\8\8\8\8)(\9\9\9\9\9)(\10\10\10\10\10)(\11\11\11\11\11)/i`,
 			String.raw`/(1|2|3|4|abcd)\1\1\1x?/i`,

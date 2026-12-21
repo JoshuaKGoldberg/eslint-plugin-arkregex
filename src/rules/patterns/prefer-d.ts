@@ -94,11 +94,8 @@ export const rule = createPatternRule({
 										? "character set"
 										: "character class range",
 							},
-							// A range next to a -, as in [%-\\d], would join it, as in [%-0-9]
 							fix:
-								expected === "0-9" &&
-								(ccNode.raw[e.start - ccNode.start - 1] === "-" ||
-									ccNode.raw[e.end - ccNode.start] === "-")
+								expected === "0-9" && joinsNeighbors(ccNode, e)
 									? () => null
 									: fixReplaceNode(e, expected),
 							loc: getPatternLocation(e),
@@ -145,3 +142,26 @@ export const rule = createPatternRule({
 	},
 	name: "prefer-d",
 });
+
+// Escapes that a digit after would extend, as in \1, \c, \x3 and \u03, which without u
+// can parse as separate characters, as \x3 does
+const takesDigits =
+	/(?<!\\)(?:\\\\)*\\(?:[0-7]{1,2}|c|x[\da-f]?|u[\da-f]{0,3})$/i;
+
+/**
+ * Whether 0-9 in place of an element would join what's next to it: a -, as in
+ * [%-\d] becoming [%-0-9], or an escape that can take the 0, as in [\1\d]
+ * becoming [\10-9].
+ */
+function joinsNeighbors(
+	ccNode: CharacterClass,
+	element: CharacterClassElement,
+) {
+	const before = ccNode.raw.slice(0, element.start - ccNode.start);
+
+	return (
+		before.endsWith("-") ||
+		ccNode.raw[element.end - ccNode.start] === "-" ||
+		takesDigits.test(before)
+	);
+}

@@ -104,7 +104,6 @@ export class PatternSource {
 	readonly #regexCall: RegexCall;
 	readonly #segments: readonly PatternSegment[];
 	readonly #sourceCode: SourceCode;
-	#splitAstral: readonly string[] | undefined;
 
 	private constructor(
 		sourceCode: SourceCode,
@@ -252,25 +251,10 @@ export class PatternSource {
 	}
 
 	#splitsAstral(changed: string) {
-		const after = getSplitAstral(changed, this.#flags);
-
-		if (!after.length) {
-			return false;
-		}
-
-		// Each place must have been split before, so the types are no less sound
-		this.#splitAstral ??= getSplitAstral(this.value, this.#flags);
-		const before = [...this.#splitAstral];
-
-		return !after.every((place) => {
-			const index = before.indexOf(place);
-			if (index === -1) {
-				return false;
-			}
-
-			before.splice(index, 1);
-			return true;
-		});
+		// Whether a split shows in the types depends on what's around it, such as a
+		// neighbor typed as string, or the i flag's limit on listed letters, so edits
+		// that leave any are refused, as [b-b][a😀] becoming [b][a😀] would show one
+		return getSplitAstral(changed, this.#flags).length > 0;
 	}
 
 	/**
