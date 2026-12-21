@@ -4,6 +4,7 @@ import type { Alternative, Quantifier } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
+import { hasCapturingGroup } from "../../analysis/common.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { UsageOfPattern } from "../../analysis/usage.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
@@ -78,13 +79,16 @@ export const rule = createPatternRule({
 								loc: getPatternLocation(lazy),
 								messageId: "uselessElement",
 								node,
-								suggest: [
-									{
-										fix: fixReplaceNode(lazy, replacement),
-										messageId: "suggestRemoveElement",
-									},
-									makeGreedy,
-								],
+								// Removing groups would change the captures exec() returns
+								suggest: hasCapturingGroup(lazy.element)
+									? [makeGreedy]
+									: [
+											{
+												fix: fixReplaceNode(lazy, replacement),
+												messageId: "suggestRemoveElement",
+											},
+											makeGreedy,
+										],
 							});
 						} else if (lazy.min === 1) {
 							context.report({

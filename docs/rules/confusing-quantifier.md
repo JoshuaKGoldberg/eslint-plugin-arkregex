@@ -12,7 +12,7 @@ That's misleading if its element can match an empty string, because then the who
 ```ts
 import { regex } from "arkregex";
 
-regex("(a?){5}");
+regex("(?:a?){5}");
 regex("(?:a?b*|c+){4}");
 ```
 
@@ -24,3 +24,6 @@ import { regex } from "arkregex";
 regex("a*");
 regex("(a|b|c)+");
 ```
+
+When the element has a capturing group, as in `(a?){5}`, the rule doesn't propose a minimum of 0.
+That would make the group's capture `undefined` when the quantifier matches nothing, which changes what `exec()` returns and arkregex's types for it.

@@ -29,4 +29,4 @@ regex("\\bword\\b");
 ```
 
 `\b` always means a backspace inside of a character class, so this rule doesn't report `regex("[\b]")`, though [`no-control-character`](./no-control-character.md) does.
-To match a backspace, use a `\\x08` escape, as in `regex("\\x08")`.
+To match a backspace, use a `\x08` string escape, as in `regex("\x08")`.

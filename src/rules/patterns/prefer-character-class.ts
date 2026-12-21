@@ -146,10 +146,16 @@ function elementsToCharacterClass(elements: CharElementArray) {
 		}
 	}
 
-	const joinsElements = parts.some(
-		(part, i) =>
-			i > 0 && mightCreateNewElement(parts.slice(0, i).join(""), part, true),
-	);
+	const joinsElements = parts.some((part, i) => {
+		// Escapes are short, so the pieces just before are enough, as in \, c and 0-9
+		// for \c0. Starting at a piece keeps the backslashes before them paired.
+		let before = "";
+		for (let j = i - 1; j >= 0 && before.length < 32; j--) {
+			before = parts[j] + before;
+		}
+
+		return !!before && mightCreateNewElement(before, part, true);
+	});
 
 	return { joinsElements, raw: `[${parts.join("")}]` };
 }

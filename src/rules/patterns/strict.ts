@@ -48,6 +48,18 @@ export const rule = createPatternRule({
 			let reported = false;
 			let hasNamedBackreference = false;
 
+			// Where \p{...} and \P{...} are, which need u or v
+			const propertyEscapes = Array.from(
+				pattern.matchAll(/(?<!\\)(?:\\{2})*\\P\{[^}]*\}?/gi),
+				(match) => [match.index, match.index + match[0].length] as const,
+			);
+
+			function isInPropertyEscape(index: number) {
+				return propertyEscapes.some(
+					([start, end]) => start <= index && index < end,
+				);
+			}
+
 			function report(
 				messageId: string,
 				element: Element,
@@ -145,8 +157,10 @@ export const rule = createPatternRule({
 
 						// this could be confused with a backreference
 						// use a suggestion instead of a fix
+						// arkregex's types reject \\x escapes outside classes, and widen
+						// classes with them, but take characters written as string escapes
 						report("octalEscape", cNode, {
-							fix: `\\x${cNode.value.toString(16).padStart(2, "0")}`,
+							fix: toOctalReplacement(cNode.value),
 							messageId: "hexEscapeSuggestion",
 						});
 						return;
@@ -164,7 +178,13 @@ export const rule = createPatternRule({
 						}
 
 						if (cNode.raw === "{" || cNode.raw === "}" || cNode.raw === "]") {
-							report("unescapedSourceCharacter", cNode, `\\${cNode.raw}`);
+							// Escaping the braces of \\p{L} without u or v would hide that
+							// it needs them, which arkregex's types say
+							report(
+								"unescapedSourceCharacter",
+								cNode,
+								isInPropertyEscape(cNode.start) ? null : `\\${cNode.raw}`,
+							);
 							return;
 						}
 					}
@@ -258,7 +278,7 @@ export const rule = createPatternRule({
 			invalidPropertyEscape:
 				"Invalid property escape sequence {{expr}}. Either use a valid property escape sequence or remove the useless escaping.",
 			octalEscape:
-				"Invalid legacy octal escape sequence {{expr}}. Use a hexadecimal escape instead.",
+				"Invalid legacy octal escape sequence {{expr}}. Write the character, or a string escape for it, instead.",
 			unescapedSourceCharacter: "Unescaped source character {{expr}}.",
 			uselessEscape:
 				"Useless identity escapes with non-syntax characters are forbidden.",
@@ -276,10 +296,19 @@ export const rule = createPatternRule({
 
 			// suggestions
 			hexEscapeSuggestion:
-				"Replace the octal escape with a hexadecimal escape.",
+				"Replace the octal escape with the character, or a string escape for it.",
 		},
 		schema: [],
 		type: "suggestion",
 	},
 	name: "strict",
 });
+
+const syntaxCharacters = new Set("$()*+-./?[\\]^{|}");
+
+/** Writes an octal escape's character as itself, or as a string escape if unprintable. */
+function toOctalReplacement(value: number) {
+	const character = String.fromCodePoint(value);
+
+	return syntaxCharacters.has(character) ? `\\${character}` : character;
+}

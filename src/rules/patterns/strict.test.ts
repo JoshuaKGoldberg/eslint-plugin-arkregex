@@ -152,10 +152,8 @@ regex("\\p{H}")
 					messageId: "unescapedSourceCharacter",
 				},
 			],
-			output: String.raw`
-import { regex } from "arkregex";
-regex("\\p\\{H\\}")
-`,
+			// arkregex's types say \p{H} needs u or v, which escaping the braces would hide
+			output: null,
 		},
 		{
 			code: String.raw`
@@ -173,7 +171,7 @@ regex("\\012")
 							messageId: "hexEscapeSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\x0a")
+regex("\n")
 `,
 						},
 					],
@@ -196,7 +194,7 @@ regex("\\12")
 							messageId: "hexEscapeSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\x0a")
+regex("\n")
 `,
 						},
 					],

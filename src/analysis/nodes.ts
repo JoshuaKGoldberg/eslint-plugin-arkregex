@@ -348,6 +348,15 @@ export function getStringValueRange(
  * @param raw The text between the quotes.
  * @param rawStart Where that text starts in the source code.
  */
+interface ParsedTokens {
+	/** Where each token's value starts in the string's value. */
+	starts: number[];
+	tokens: ReturnType<typeof parseStringTokens> extends Iterable<infer Token>
+		? Token[]
+		: never;
+	value: string;
+}
+
 export function getRawValueRange(
 	raw: string,
 	rawStart: number,
@@ -361,65 +370,106 @@ export function getRawValueRange(
 		return null;
 	}
 
-	try {
-		const tokens = [...parseStringTokens(raw, { template })];
+	const parsed = getParsedTokens(raw, template);
 
-		// The value doesn't match what's written, as with templates that have expressions
-		if (tokens.map((t) => t.value).join("") !== value) {
-			return null;
-		}
-
-		// An empty range is between tokens, or at the end
-		if (startOffset === endOffset) {
-			let index = 0;
-
-			for (const t of tokens) {
-				if (index === startOffset) {
-					return [rawStart + t.range[0], rawStart + t.range[0]];
-				}
-
-				index += t.value.length;
-			}
-
-			return index === startOffset
-				? [rawStart + raw.length, rawStart + raw.length]
-				: null;
-		}
-
-		let valueIndex = 0;
-		let start: null | number = null;
-		for (const t of tokens) {
-			const endIndex = valueIndex + t.value.length;
-
-			// find start
-			if (
-				start == null &&
-				valueIndex <= startOffset &&
-				startOffset < endIndex
-			) {
-				if (exact && startOffset !== valueIndex) {
-					return null;
-				}
-
-				start = t.range[0];
-			}
-
-			// find end
-			if (start != null && valueIndex < endOffset && endOffset <= endIndex) {
-				if (exact && endOffset !== endIndex) {
-					return null;
-				}
-
-				return [rawStart + start, rawStart + t.range[1]];
-			}
-
-			valueIndex = endIndex;
-		}
-	} catch {
-		// ignore
+	// The value doesn't match what's written, as with templates that have expressions
+	if (parsed?.value !== value) {
+		return null;
 	}
 
-	return null;
+	const { starts, tokens } = parsed;
+
+	// An empty range is between tokens, or at the end
+	if (startOffset === endOffset) {
+		let index = findLastTokenAtOrBefore(starts, startOffset);
+
+		// Before the first token at the index, as with line continuations
+		while (index > 0 && starts[index - 1] === startOffset) {
+			index--;
+		}
+
+		if (index >= 0 && starts[index] === startOffset) {
+			return [
+				rawStart + tokens[index].range[0],
+				rawStart + tokens[index].range[0],
+			];
+		}
+
+		return startOffset === value.length
+			? [rawStart + raw.length, rawStart + raw.length]
+			: null;
+	}
+
+	const startIndex = findLastTokenAtOrBefore(starts, startOffset);
+	const endIndex = findLastTokenAtOrBefore(starts, endOffset - 1);
+	const startToken = tokens[startIndex];
+	const endToken = tokens[endIndex];
+
+	if (
+		startIndex < 0 ||
+		!startToken.value ||
+		!endToken.value ||
+		(exact &&
+			(starts[startIndex] !== startOffset ||
+				starts[endIndex] + endToken.value.length !== endOffset))
+	) {
+		return null;
+	}
+
+	return [rawStart + startToken.range[0], rawStart + endToken.range[1]];
+}
+
+// Rules look up many ranges in the same strings, so their tokens are kept
+const parsedTokensCache = new Map<string, null | ParsedTokens>();
+
+function getParsedTokens(raw: string, template: boolean) {
+	const key = `${template ? "`" : "'"}${raw}`;
+	let parsed = parsedTokensCache.get(key);
+
+	if (parsed === undefined) {
+		try {
+			const tokens = [...parseStringTokens(raw, { template })];
+			const starts: number[] = [];
+			let value = "";
+
+			for (const token of tokens) {
+				starts.push(value.length);
+				value += token.value;
+			}
+
+			parsed = { starts, tokens, value };
+		} catch {
+			parsed = null;
+		}
+
+		if (parsedTokensCache.size >= 64) {
+			parsedTokensCache.clear();
+		}
+
+		parsedTokensCache.set(key, parsed);
+	}
+
+	return parsed;
+}
+
+/** Finds the last token whose value starts at or before an index in the value. */
+function findLastTokenAtOrBefore(starts: readonly number[], index: number) {
+	let low = 0;
+	let high = starts.length - 1;
+	let found = -1;
+
+	while (low <= high) {
+		const middle = (low + high) >> 1;
+
+		if (starts[middle] <= index) {
+			found = middle;
+			low = middle + 1;
+		} else {
+			high = middle - 1;
+		}
+	}
+
+	return found;
 }
 
 /**

@@ -21,7 +21,13 @@ export const rule = createPatternRule({
 							node,
 							suggest: [
 								{
-									fix: fixReplaceNode(cNode, "\\x08"),
+									// arkregex's types reject \\x08 as a pattern escape outside classes,
+									// and widen classes with it, but take the character written as a
+									// string escape
+									fix: fixReplaceNode(
+										cNode,
+										String.fromCodePoint(CP_BACKSPACE),
+									),
 									messageId: "suggest",
 								},
 							],
@@ -42,8 +48,8 @@ export const rule = createPatternRule({
 		},
 		hasSuggestions: true,
 		messages: {
-			suggest: "Use '\\x08'.",
-			unexpected: "Unexpected '[\\b]'. Use '\\x08' instead.",
+			suggest: "Use a '\\x08' string escape.",
+			unexpected: "Unexpected '[\\b]'. Use a '\\x08' string escape instead.",
 		},
 		schema: [],
 		type: "suggestion",

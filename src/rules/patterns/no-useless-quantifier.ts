@@ -91,15 +91,17 @@ export const rule = createPatternRule({
 						isPotentiallyEmpty(qNode.element, flags) &&
 						!prefersEmpty(qNode.element, flags)
 					) {
-						context.report({
-							loc: getPatternLocation(qNode),
-							messageId: "emptyQuestionMark",
-							node,
-							// (\d*)? and (\d*) differ in whether the group is undefined, and in its type
-							suggest: hasCapturingGroup(qNode.element)
-								? []
-								: [suggestRemoveQuant(qNode)],
-						});
+						// (\d*)? and (\d*) differ in whether the group is undefined, and in
+						// arkregex's types for it, so the quantifier isn't useless
+						if (!hasCapturingGroup(qNode.element)) {
+							context.report({
+								loc: getPatternLocation(qNode),
+								messageId: "emptyQuestionMark",
+								node,
+								suggest: [suggestRemoveQuant(qNode)],
+							});
+						}
+
 						return;
 					}
 

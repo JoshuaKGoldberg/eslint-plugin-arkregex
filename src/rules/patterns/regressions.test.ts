@@ -6,6 +6,7 @@ import { rule as noDupeDisjunctions } from "./no-dupe-disjunctions.ts";
 import { rule as noEmptyCharacterClass } from "./no-empty-character-class.ts";
 import { rule as noEmptyGroup } from "./no-empty-group.ts";
 import { rule as noInvisibleCharacter } from "./no-invisible-character.ts";
+import { rule as noLazyEnds } from "./no-lazy-ends.ts";
 import { rule as noMisleadingUnicodeCharacter } from "./no-misleading-unicode-character.ts";
 import { rule as noObscureRange } from "./no-obscure-range.ts";
 import { rule as noPotentiallyUselessBackreference } from "./no-potentially-useless-backreference.ts";
@@ -458,12 +459,9 @@ ruleTester.run("patterns ending in a zero-width space", noUselessQuantifier, {
 			errors: [{ messageId: "constOne" }],
 			output: null,
 		},
-		{
-			code: call(String.raw`"(\\d*)?x"`),
-			errors: [{ messageId: "emptyQuestionMark", suggestions: [] }],
-		},
 	],
-	valid: [],
+	// (\d*)? and (\d*) differ in whether the group is undefined, and in its type
+	valid: [call(String.raw`"(\\d*)?x"`)],
 });
 
 ruleTester.run("backreferences to uncased groups", noUselessFlag, {
@@ -1826,3 +1824,39 @@ ruleTester.run(
 		].map((code) => `import { regex } from "arkregex"; ${code}`),
 	},
 );
+
+/* Nineteenth review round */
+ruleTester.run("lazy ends with captures", noLazyEnds, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; const r = regex("(b)(a)??"); r.exec("");`,
+			errors: [
+				{
+					messageId: "uselessElement",
+					suggestions: [
+						{
+							messageId: "suggestMakeGreedy",
+							output: `import { regex } from "arkregex"; const r = regex("(b)(a)?"); r.exec("");`,
+						},
+					],
+				},
+			],
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("braces of property escapes without u", strict, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("^\\p{L}+$");`,
+			errors: [
+				{ messageId: "invalidPropertyEscape" },
+				{ messageId: "unescapedSourceCharacter" },
+				{ messageId: "unescapedSourceCharacter" },
+			],
+			output: null,
+		},
+	],
+	valid: [],
+});

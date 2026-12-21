@@ -9,7 +9,7 @@
 Control characters are invisible and rarely intended.
 This rule reports those that don't have their own escape, such as `\x1f`, and those that aren't written with it, such as `\x0a` instead of `\n`.
 That includes escapes in the pattern such as `\\cA` and, without the `u` or `v` flag, octal escapes such as `\\01`.
-A backspace written as an escape, such as `\\x08`, is fine.
+A backspace written as a string escape, `\x08`, is fine.
 [`no-escape-backspace`](./no-escape-backspace.md) reports `[\\b]`.
 
 Some patterns do need them, such as ones that match ANSI escape codes, so you can disable the rule for those.
@@ -31,5 +31,5 @@ import { regex } from "arkregex";
 
 regex("\n");
 regex("\t");
-regex("\\x08");
+regex("\x08");
 ```

@@ -19,7 +19,7 @@ regex("[\\b]")
 							messageId: "suggest",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[\\x08]")
+regex("[\x08]")
 `,
 						},
 					],
@@ -42,7 +42,7 @@ regex("[\\q{\\b}]", "v")
 							messageId: "suggest",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{\\x08}]", "v")
+regex("[\\q{\x08}]", "v")
 `,
 						},
 					],
@@ -58,6 +58,10 @@ regex("\\b")
 		String.raw`
 import { regex } from "arkregex";
 regex("\\x08")
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\x08")
 `,
 		String.raw`
 import { regex } from "arkregex";

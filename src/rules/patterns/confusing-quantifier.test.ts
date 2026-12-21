@@ -8,7 +8,16 @@ ruleTester.run("confusing-quantifier", rule, {
 import { regex } from "arkregex";
 regex("(a?){5}")
 `,
-			errors: [{ column: 12, endColumn: 15, line: 3, messageId: "confusing" }],
+			errors: [
+				{ column: 12, endColumn: 15, line: 3, messageId: "confusingCapturing" },
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:a?){5}")
+`,
+			errors: [{ column: 14, endColumn: 17, line: 3, messageId: "confusing" }],
 		},
 		{
 			code: `

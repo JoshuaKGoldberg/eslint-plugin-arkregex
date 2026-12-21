@@ -1,10 +1,10 @@
 import type { AST } from "@eslint-community/regexpp";
 import type { ParserServicesWithTypeInformation } from "@typescript-eslint/utils";
+import type ts from "typescript";
 
 import { visitRegExpAST } from "@eslint-community/regexpp";
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { hasSomeDescendant } from "regexp-ast-analysis";
-import ts from "typescript";
 
 import { isCased } from "../analysis/caseVariation.ts";
 import { hasCapturingGroup } from "../analysis/common.ts";
@@ -66,12 +66,6 @@ const maximumReferencedStrings = 20;
 // - 1,000 repeats
 const maximumRepeats = 500;
 // - 24 nested groups, or 16 with optional groups in each
-// k, K and the Kelvin sign, and s, S and long s, which i folds together with u or v
-const threeCaseCharacters = new Set([0x4b, 0x53, 0x6b, 0x73, 0x17f, 0x212a]);
-
-// TypeScript 6 turns strict on when tsconfigs don't set it
-const strictByDefault = Number(ts.versionMajorMinor.split(".")[0]) >= 6;
-
 const maximumNesting = 10;
 // - 16 wildcards between text, as in d.] repeated, or 30 parts such as \\w+
 const maximumVariableParts = 12;
@@ -89,14 +83,7 @@ export const rule = createRule<[Options?], MessageId>({
 			sourceCode.parserServices as
 				Partial<ParserServicesWithTypeInformation> | undefined
 		)?.program;
-		const compilerOptions = program?.getCompilerOptions();
-		const lacksStrictNullChecks =
-			!!compilerOptions &&
-			!(
-				compilerOptions.strictNullChecks ??
-				compilerOptions.strict ??
-				strictByDefault
-			);
+		const lacksStrictNullChecks = !!program && !hasStrictNullChecks(program);
 
 		function checkConstructor(
 			node: TSESTree.CallExpression | TSESTree.NewExpression,
@@ -726,4 +713,25 @@ function isSafeToFix(
 		default:
 			return false;
 	}
+}
+
+// k, K and the Kelvin sign, and s, S and long s, which i folds together with u or v
+const threeCaseCharacters = new Set([0x4b, 0x53, 0x6b, 0x73, 0x17f, 0x212a]);
+
+/**
+ * Whether a program checks nulls strictly. TypeScript 6 turns strict on when tsconfigs
+ * don't set it, so the checker knows better than the options.
+ */
+function hasStrictNullChecks(program: ts.Program) {
+	const checker = program.getTypeChecker();
+	// Added in TypeScript 5.4, before which strict was off by default
+	if (typeof checker.isTypeAssignableTo !== "function") {
+		const options = program.getCompilerOptions();
+		return !!(options.strictNullChecks ?? options.strict);
+	}
+
+	return !checker.isTypeAssignableTo(
+		checker.getNullType(),
+		checker.getStringType(),
+	);
 }
