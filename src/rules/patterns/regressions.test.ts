@@ -2372,6 +2372,13 @@ ruleTester.run("patterns of values that are written again", negation, {
 			`class D { separator = regex("[^\\\\D]"); all() { for (this.separator of [regex(",")]); } }`,
 			`class E { separator = regex("[^\\\\D]"); reset() { this.separator! = regex(","); } }`,
 			`namespace N { export let r = regex("[^\\\\D]"); }`,
+			`class G { readonly separator = regex("[^\\\\D]"); constructor() { this.separator = regex(","); } }`,
+			`class H { separator = regex("[^\\\\D]"); } export { H };`,
+			`class I { separator = regex("[^\\\\D]"); } export class J extends I {}`,
+			`const fallback = regex("[^\\\\D]"); export function split(commas: boolean) { let separator = fallback; if (commas) separator = regex(","); return separator; }`,
+			`const fallback = regex("[^\\\\D]"); export const other: typeof fallback = fallback;`,
+			`export async function f() { let separator = await regex("[^\\\\D]"); separator = regex(","); return separator; }`,
+			`class K { separator = regex("[^\\\\D]"); } class L extends K { override separator = regex(","); }`,
 		].map((code) => ({
 			code: `import { regex } from "arkregex"; ${code}`,
 			errors: [{ messageId: "unexpected" as const }],
@@ -2392,6 +2399,18 @@ ruleTester.run("nested capturing groups", noRegexSpaces, {
 		{
 			code: String.raw`import { regex } from "arkregex"; regex("((((((((((((((((((((x  y\\.\\.\\.\\.\\.))))))))))))))))))))");`,
 			errors: [{ messageId: "spaces" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+// Readonly fields can still be written in constructors
+ruleTester.run("flags of readonly fields written again", requireUnicodeRegexp, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; class C { readonly separator = regex("a"); constructor() { this.separator = regex("b"); } }`,
+			errors: [{ messageId: "require" }, { messageId: "require" }],
 			output: null,
 		},
 	],

@@ -113,7 +113,9 @@ They skip patterns whose flags they can't read, such as a `flags` parameter, sin
 
 Fixes keep code that type-checks doing so.
 They don't change the flags of a regex whose type something else is checked against, such as an annotated variable, a `let`, or a field that isn't `readonly`, since its type would change too.
-For the same reason, they don't change the patterns of `let`s and fields that are assigned again.
+For the same reason, they don't change the patterns or flags of variables, fields and defaults that may be assigned again, or of values copied into them.
+That includes fields of exported classes, which other files can assign.
+Fixes can't follow values into arrays, objects or what functions return, though.
 With typed linting and [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks) off, they don't add classes that arkregex rejects without it, and rules don't advise them.
 
 ### Rules

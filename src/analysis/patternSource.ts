@@ -238,7 +238,7 @@ export class PatternSource {
 			!parsePattern(pattern, this.#flags) ||
 			// regex<"a">("a") would no longer match its type argument
 			(!as && node.typeArguments) ||
-			(pattern !== this.value && this.#isReassigned())
+			(pattern !== this.value && this.isReassigned())
 		) {
 			return false;
 		}
@@ -651,7 +651,7 @@ export class PatternSource {
 	 * Whether later assignments are checked against the type this call gives, as in
 	 * let r = regex("a"); r = regex("b"), so changes that narrow it could break them.
 	 */
-	#isReassigned() {
+	isReassigned() {
 		this.#reassigned ??= isReassigned(this.#regexCall.node, this.#sourceCode);
 		return this.#reassigned;
 	}
@@ -906,11 +906,16 @@ function changesUntypedFlags(before: string, after: string) {
 }
 
 /** Whether a value is given to a variable or field without a type that's written again. */
-function isReassigned(call: TSESTree.Node, sourceCode: SourceCode) {
+function isReassigned(
+	call: TSESTree.Node,
+	sourceCode: SourceCode,
+	depth = 0,
+): boolean {
 	let node = call;
 	let { parent } = node;
 
 	while (
+		parent?.type === AST_NODE_TYPES.AwaitExpression ||
 		parent?.type === AST_NODE_TYPES.ChainExpression ||
 		parent?.type === AST_NODE_TYPES.LogicalExpression ||
 		parent?.type === AST_NODE_TYPES.TSNonNullExpression ||
@@ -932,23 +937,42 @@ function isReassigned(call: TSESTree.Node, sourceCode: SourceCode) {
 	if (
 		parent?.type === AST_NODE_TYPES.VariableDeclarator &&
 		parent.init === node &&
-		!parent.id.typeAnnotation &&
-		parent.parent.kind !== "const"
+		!parent.id.typeAnnotation
 	) {
-		// Namespaces' can be written from outside, as in N.r = …
-		if (parent.parent.parent.type === AST_NODE_TYPES.ExportNamedDeclaration) {
+		const { id } = parent;
+		const declaration = parent.parent;
+		const constant =
+			declaration.kind === "const" ||
+			declaration.kind === "using" ||
+			declaration.kind === "await using";
+
+		// Namespaces' lets can be written from outside, as in N.r = …
+		if (
+			!constant &&
+			declaration.parent.type === AST_NODE_TYPES.ExportNamedDeclaration
+		) {
 			return true;
 		}
-
-		const { id } = parent;
 
 		return sourceCode
 			.getDeclaredVariables(parent as unknown as ESTree.Node)
 			.some((variable) =>
-				variable.references.some(
-					(reference) =>
-						reference.isWrite() && (reference.identifier as unknown) !== id,
-				),
+				variable.references.some((reference) => {
+					const identifier = reference.identifier as unknown as TSESTree.Node;
+					if (identifier === id) {
+						return false;
+					}
+
+					// Writes, or copies that take its type, as in let other = it, and
+					// types of it, as in const other: typeof it = …
+					return (
+						(!constant && reference.isWrite()) ||
+						identifier.parent?.type === AST_NODE_TYPES.TSTypeQuery ||
+						(depth < 4 &&
+							reference.isRead() &&
+							isReassigned(identifier, sourceCode, depth + 1))
+					);
+				}),
 			);
 	}
 
@@ -956,24 +980,23 @@ function isReassigned(call: TSESTree.Node, sourceCode: SourceCode) {
 		(parent?.type === AST_NODE_TYPES.AccessorProperty ||
 			parent?.type === AST_NODE_TYPES.PropertyDefinition) &&
 		parent.value === node &&
-		!parent.typeAnnotation &&
-		!parent.readonly
+		!parent.typeAnnotation
 	) {
 		const { key } = parent;
 
 		// Without a name it can't be found, so it might be written anywhere, as can
-		// public fields of exported classes, in other files
+		// fields of exported classes, in other files, apart from #private ones
 		if (
 			parent.computed ||
-			(key.type !== AST_NODE_TYPES.PrivateIdentifier &&
-				parent.accessibility !== "private" &&
-				isExportedClass(parent.parent.parent)) ||
 			(key.type !== AST_NODE_TYPES.Identifier &&
-				key.type !== AST_NODE_TYPES.PrivateIdentifier)
+				key.type !== AST_NODE_TYPES.PrivateIdentifier) ||
+			(key.type !== AST_NODE_TYPES.PrivateIdentifier &&
+				isExportedClass(parent.parent.parent, sourceCode))
 		) {
 			return true;
 		}
 
+		// Readonly fields can still be written in constructors
 		const written = getWrittenMembers(sourceCode);
 
 		return written.has(key.name) || written.has(anyMember);
@@ -1072,9 +1095,35 @@ function getWrittenMembers(sourceCode: SourceCode) {
 				}
 
 				break;
+			// Subclasses' fields override their bases'
+			case AST_NODE_TYPES.ClassBody:
+				if (node.parent.superClass) {
+					for (const member of node.body) {
+						if (
+							(member.type === AST_NODE_TYPES.AccessorProperty ||
+								member.type === AST_NODE_TYPES.PropertyDefinition) &&
+							!member.computed &&
+							member.key.type === AST_NODE_TYPES.Identifier
+						) {
+							names.add(member.key.name);
+						}
+					}
+				}
+
+				break;
 			case AST_NODE_TYPES.ForInStatement:
 			case AST_NODE_TYPES.ForOfStatement:
 				addTarget(node.left);
+				break;
+			// Types of fields take theirs, as in const other: C["r"] = …
+			case AST_NODE_TYPES.TSIndexedAccessType:
+				names.add(
+					node.indexType.type === AST_NODE_TYPES.TSLiteralType &&
+						node.indexType.literal.type === AST_NODE_TYPES.Literal &&
+						typeof node.indexType.literal.value === "string"
+						? node.indexType.literal.value
+						: anyMember,
+				);
 				break;
 			case AST_NODE_TYPES.UpdateExpression:
 				addTarget(node.argument);
@@ -1099,11 +1148,55 @@ function getWrittenMembers(sourceCode: SourceCode) {
 	return written;
 }
 
-function isExportedClass(node: TSESTree.Node) {
-	return (
-		node.parent?.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
-		node.parent?.type === AST_NODE_TYPES.ExportNamedDeclaration
-	);
+/**
+ * Whether other files could reach a class's fields: if it's exported in any way,
+ * or another class extends it, which could be exported.
+ */
+function isExportedClass(node: TSESTree.Node, sourceCode: SourceCode) {
+	const { parent } = node;
+
+	if (
+		parent?.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
+		parent?.type === AST_NODE_TYPES.ExportNamedDeclaration
+	) {
+		return true;
+	}
+
+	const declared =
+		node.type === AST_NODE_TYPES.ClassDeclaration
+			? node
+			: parent?.type === AST_NODE_TYPES.VariableDeclarator
+				? parent
+				: undefined;
+
+	// Class expressions written elsewhere, as in f(class { … }), can't be followed
+	if (!declared) {
+		return true;
+	}
+
+	if (
+		declared.type === AST_NODE_TYPES.VariableDeclarator &&
+		declared.parent.parent.type === AST_NODE_TYPES.ExportNamedDeclaration
+	) {
+		return true;
+	}
+
+	return sourceCode
+		.getDeclaredVariables(declared as unknown as ESTree.Node)
+		.some((variable) =>
+			variable.references.some((reference) => {
+				const { parent: user } =
+					reference.identifier as unknown as TSESTree.Node;
+
+				return (
+					user?.type === AST_NODE_TYPES.ExportDefaultDeclaration ||
+					user?.type === AST_NODE_TYPES.ExportSpecifier ||
+					((user?.type === AST_NODE_TYPES.ClassDeclaration ||
+						user?.type === AST_NODE_TYPES.ClassExpression) &&
+						user.superClass === (reference.identifier as unknown))
+				);
+			}),
+		);
 }
 
 function isNode(value: unknown): value is TSESTree.Node {

@@ -243,7 +243,8 @@ function createPatternContext(
 				// types the result is checked against, as in const r: Regex<…> = regex()
 				if (
 					regexCall.node.typeArguments ||
-					(!regexCall.as && isTypeChecked(regexCall.node)) ||
+					(!regexCall.as &&
+						(isTypeChecked(regexCall.node) || patternSource.isReassigned())) ||
 					// Which flags are useless can rely on out of date Unicode data
 					hasStaleProperty(patternAst) ||
 					// Flags that are already invalid, as in "ii", are left to no-invalid-regex
