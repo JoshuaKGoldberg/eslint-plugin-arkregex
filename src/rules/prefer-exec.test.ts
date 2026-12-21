@@ -24,6 +24,16 @@ typedRuleTester.run("prefer-exec", rule, {
 			`let m = value ? value.match(regex("a")) : null;`,
 			`const list = [value.match(regex("a"))];`,
 			`const state = { m: value.match(regex("a")) };`,
+			// Generic functions infer their types from it
+			`declare function useState<S>(initial: S | (() => S)): [S, (value: S) => void]; export const [tab, setTab] = useState(value.match(regex("^#(code|preview)$"))?.[1]);`,
+			// Functions without return types take them from it
+			`function kindOf(line: string) { return line.match(regex("^(foo|bar)"))?.[1]; } export let kind = kindOf(value);`,
+			// Methods and groups take the types of its elements
+			`export const has = value.match(regex("^(a)$"))?.includes("b");`,
+			`export const g = value.match(regex("^(?<a>x)$"))?.groups?.b;`,
+			// Lets through commas and satisfies
+			`let m = (0, value.match(regex("^(a)$"))); m = "x".match(/y/);`,
+			`let n = value.match(regex("^(a)$")) satisfies unknown; n = "x".match(/y/);`,
 		].map((code) => ({
 			code: `${declarations}${code}`,
 			errors: [{ messageId: "preferExec" as const, suggestions: [] }],
@@ -91,8 +101,17 @@ regex("a").exec(value);
 				`const a = regex("a"); (a as typeof a).exec(value);`,
 			],
 			[
-				`function a() { return"a".match(regex("a")); }`,
-				`function a() { return regex("a").exec("a"); }`,
+				`function a(): RegExpMatchArray | null { return"a".match(regex("a")); }`,
+				`function a(): RegExpMatchArray | null { return regex("a").exec("a"); }`,
+			],
+			// Consts whose every use is safe
+			[
+				`export function f() { const m = value.match(regex("^(a)?b$")); if (!m) return; console.log(m[1]); }`,
+				`export function f() { const m = regex("^(a)?b$").exec(value); if (!m) return; console.log(m[1]); }`,
+			],
+			[
+				`export function f() { const m = value.match(regex("^(?<a>x)?y$")); return m?.groups?.a !== undefined; }`,
+				`export function f() { const m = regex("^(?<a>x)?y$").exec(value); return m?.groups?.a !== undefined; }`,
 			],
 			[`(0, value).match(regex("a"));`, `regex("a").exec((0, value));`],
 			[`value.match(regex.as<"a">("a"));`, `regex.as<"a">("a").exec(value);`],

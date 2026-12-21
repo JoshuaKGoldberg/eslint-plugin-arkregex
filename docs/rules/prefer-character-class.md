@@ -8,6 +8,9 @@
 
 Alternatives that are each one character are shorter, and can be faster, as a character class.
 
+arkregex rejects most character classes without TypeScript's [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks).
+With [typed linting](https://typescript-eslint.io/getting-started/typed-linting), this rule doesn't report `regex()` calls if it's off.
+
 ## Invalid Code
 
 ```ts

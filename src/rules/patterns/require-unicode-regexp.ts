@@ -365,16 +365,26 @@ export const rule = createPatternRule({
 					getFlagsLocation,
 					hasModifiers,
 					node,
+					patternSource,
 				} = patternContext;
 
-				if (flagsString !== undefined && !flags.unicode && !flags.unicodeSets) {
+				if (flagsString === undefined || flags.unicode || flags.unicodeSets) {
+					return {};
+				}
+
+				// regex.as() types need flags in order, as in "uy"
+				const newFlags = flagsString.replace(/y?$/, "u$&");
+
+				// Without strictNullChecks, arkregex rejects more classes with u, so the
+				// advice can't always be followed
+				if (
+					!patternSource.rejectsClasses() ||
+					patternSource.acceptsFlags(newFlags)
+				) {
 					context.report({
 						fix:
 							!hasModifiers() && isCompatible(patternContext)
-								? fixReplaceFlags(
-										// regex.as() types need flags in order, as in "uy"
-										flagsString.replace(/y?$/, "u$&"),
-									)
+								? fixReplaceFlags(newFlags)
 								: null,
 						loc: getFlagsLocation(),
 						messageId: "require",

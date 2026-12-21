@@ -159,6 +159,14 @@ function getEscapes(pattern: AST.Pattern) {
 }
 
 /** Describes what a pattern matches, regardless of how its characters are written. */
+export function isInClass(node: AST.Node | null): boolean {
+	return (
+		node?.type === "CharacterClass" ||
+		node?.type === "ExpressionCharacterClass" ||
+		(!!node && isInClass(node.parent))
+	);
+}
+
 function getMeaning(pattern: AST.Pattern) {
 	return JSON.stringify(pattern, (key, value: unknown) =>
 		["end", "parent", "raw", "references", "resolved", "start"].includes(key)
@@ -197,14 +205,6 @@ function getReplacement(node: AST.Character, flags: string) {
 
 	// Escaped letters and octal escapes are more likely to be mistakes than intended
 	return undefined;
-}
-
-function isInClass(node: AST.Node | null): boolean {
-	return (
-		node?.type === "CharacterClass" ||
-		node?.type === "ExpressionCharacterClass" ||
-		(!!node && isInClass(node.parent))
-	);
 }
 
 function toUnicodeEscape(character: string) {

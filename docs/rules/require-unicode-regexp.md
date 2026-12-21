@@ -11,6 +11,9 @@ Emoji and many other characters are made of two of those, so `^.$` doesn't match
 
 The rule only fixes patterns that would still find the same matches, so not patterns that can match an empty string, which the `u` flag stops from matching inside surrogate pairs.
 
+Without TypeScript's [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks), arkregex rejects more negated classes with the `u` flag, such as `[^\\n]`.
+With [typed linting](https://typescript-eslint.io/getting-started/typed-linting), this rule doesn't report those patterns in `regex()` calls if it's off.
+
 ## Invalid Code
 
 ```ts

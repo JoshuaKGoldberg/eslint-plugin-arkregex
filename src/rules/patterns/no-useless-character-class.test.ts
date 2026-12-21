@@ -801,10 +801,8 @@ regex("[.] [*] [+] [?] [\\^] [=] [!] [:] [$] [\\{] [\\}] [\\(] [\\)] [\\|] [\\[]
 				},
 			],
 			options: [{ ignores: [] }],
-			output: String.raw`
-import { regex } from "arkregex";
-regex("\\. \\* \\+ \\? \\^ = ! : \\$ \\{ \\} \\( \\) \\| \\[ \\] [\\/] \\\\", "v")
-`,
+			// Past the step limit, where arkregex's types may already be at TypeScript's limit
+			output: null,
 		},
 		{
 			code: `
@@ -1081,10 +1079,8 @@ regex("[ [.] [*] [+] [?] [\\^] [=] [!] [:] [$] [\\{] [\\}] [\\(] [\\)] [\\|] [\\
 				},
 			],
 			options: [{ ignores: [] }],
-			output: String.raw`
-import { regex } from "arkregex";
-regex("[ . * + ? \\^ = ! : $ \\{ \\} \\( \\) \\| \\[ \\] \\/ \\\\ ]", "v")
-`,
+			// Past the step limit, where arkregex's types may already be at TypeScript's limit
+			output: null,
 		},
 	],
 	valid: [

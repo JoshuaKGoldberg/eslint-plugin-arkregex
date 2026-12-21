@@ -2336,9 +2336,7 @@ ruleTester.run("nested long classes with v", noUselessCharacterClass, {
 				{ messageId: "unexpectedUnnecessaryNestingCharacterClass" },
 				{ messageId: "unexpectedUnnecessaryNestingCharacterClass" },
 			],
-			// A class's elements stay in the chain while one nested in it is read, so
-			// unwrapping the second would make one chain of all of them
-			output: `import { regex } from "arkregex"; regex("[[${cjk.slice(0, 47)}]${cjk.slice(47)}]", "v");`,
+			output: null,
 		},
 	],
 	valid: [],

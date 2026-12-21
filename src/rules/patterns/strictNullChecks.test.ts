@@ -2,6 +2,7 @@ import { RuleTester } from "@typescript-eslint/rule-tester";
 import { fileURLToPath } from "node:url";
 
 import "../ruleTester.ts";
+import { rule as matchAny } from "./match-any.ts";
 import { rule as preferCharacterClass } from "./prefer-character-class.ts";
 import { rule as preferSetOperation } from "./prefer-set-operation.ts";
 import { rule as requireUnicodeRegexp } from "./require-unicode-regexp.ts";
@@ -57,16 +58,20 @@ looseRuleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex("^[^\\\\s@]+$");`,
-				errors: [{ messageId: "require" }],
-				output: null,
-			},
-			{
 				code: `import { regex } from "arkregex"; regex("^[^@]+$");`,
 				errors: [{ messageId: "require" }],
 				output: `import { regex } from "arkregex"; regex("^[^@]+$", "u");`,
 			},
 		],
-		valid: [],
+		// The u flag would make arkregex reject these classes, so it isn't advised
+		valid: [
+			`import { regex } from "arkregex"; regex("^[^\\\\s@]+$");`,
+			`import { regex } from "arkregex"; regex("<[^\\\\n]*>", "g");`,
+		],
 	},
 );
+
+looseRuleTester.run("match-any without strictNullChecks", matchAny, {
+	invalid: [],
+	valid: [`import { regex } from "arkregex"; regex("a[^]b");`],
+});

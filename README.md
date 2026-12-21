@@ -111,6 +111,11 @@ It supports `regex` from `arkregex` 0.0.18 or later, and from `arktype` 3.0.2 or
 Rules for patterns check the ones they can read statically, such as string literals and `const` strings.
 They skip patterns whose flags they can't read, such as a `flags` parameter, since flags can change how a pattern is parsed and what it matches.
 
+Fixes keep code that type-checks doing so.
+They don't change the flags of a regex whose type something else is checked against, such as an annotated variable, a `let`, or a field that isn't `readonly`, since its type would change too.
+For the same reason, they don't change the patterns of `let`s and fields that are assigned again.
+With typed linting and [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks) off, they don't add classes that arkregex rejects without it, and rules don't advise them.
+
 ### Rules
 
 These are all set to `"error"` in the configs they're enabled in:

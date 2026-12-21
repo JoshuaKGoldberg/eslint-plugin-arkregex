@@ -12,6 +12,9 @@ This only applies to patterns with the `v` flag.
 Changes are suggestions rather than fixes, because they can widen the type arkregex infers.
 For example, it infers `` `${number}` `` for `^(?!0)\\d$`, but `string` for `^[\\d--0]$`.
 
+arkregex rejects set operations without TypeScript's [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks).
+With [typed linting](https://typescript-eslint.io/getting-started/typed-linting), this rule doesn't report `regex()` calls if it's off.
+
 ## Invalid Code
 
 ```ts

@@ -428,10 +428,8 @@ regex("--?|-=|\\+\\+?|\\+=|!=?|~|\\*\\*?|\\*=|\\/=?|%=?|<<=?|>>=?|<=?|>=?|==?|&&
 			errors: [
 				{ column: 32, endColumn: 110, line: 3, messageId: "unexpected" },
 			],
-			output: String.raw`
-import { regex } from "arkregex";
-regex("--?|-=|\\+\\+?|\\+=|!=?|[~\\?:]|\\*\\*?|\\*=|\\/=?|%=?|<<=?|>>=?|<=?|>=?|==?|&&?|&=|\\^=?|\\|\\|?|\\|=")
-`,
+			// Past the step limit, where arkregex's types may already be at TypeScript's limit
+			output: null,
 		},
 		{
 			code: String.raw`

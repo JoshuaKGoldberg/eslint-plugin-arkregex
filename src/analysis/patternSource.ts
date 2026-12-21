@@ -1,16 +1,22 @@
 import type { AST as RegexpAST } from "@eslint-community/regexpp";
-import type { TSESLint } from "@typescript-eslint/utils";
+import type { TSESLint, TSESTree } from "@typescript-eslint/utils";
 import type { AST, Rule, SourceCode } from "eslint";
+import type * as ESTree from "estree";
 import type { Expression, Literal } from "estree";
 
 import { visitRegExpAST } from "@eslint-community/regexpp";
+import { AST_NODE_TYPES } from "@typescript-eslint/utils";
 import { hasSomeDescendant } from "regexp-ast-analysis";
 
 import type { RegexCall } from "../arkregex/calls.ts";
 
 import { unwrapTypes } from "../arkregex/calls.ts";
 import { lacksStrictNullChecksIn } from "../arkregex/strictNullChecks.ts";
-import { convertPattern, toStringContents } from "../patterns/convert.ts";
+import {
+	convertPattern,
+	isInClass,
+	toStringContents,
+} from "../patterns/convert.ts";
 import { parsePattern } from "../patterns/parse.ts";
 import {
 	getStaticString,
@@ -104,6 +110,7 @@ export class PatternSource {
 	#caseRisk: boolean | undefined;
 	readonly #flags: string;
 	#noStrictNullChecks: boolean | undefined;
+	#reassigned: boolean | undefined;
 	readonly #regexCall: RegexCall;
 	readonly #segments: readonly PatternSegment[];
 	readonly #sourceCode: SourceCode;
@@ -187,36 +194,22 @@ export class PatternSource {
 	}
 
 	/**
-	 * Whether a pattern could take arkregex's types more steps than TypeScript allows,
-	 * where this one might not. One over the limit is allowed if it takes no more steps
-	 * than this one and keeps its groups, which end and start chains of steps, as
-	 * removing one could join two chains that each fit into one that doesn't. The same
-	 * goes for the elements of classes with v, which take a step each.
+	 * Whether a pattern could take arkregex's types more steps than TypeScript allows.
+	 * The count is only an upper bound, so a pattern over the limit may already be at
+	 * it, and any change that narrows its types could take it over, even one the count
+	 * doesn't rise for. The exception is flags that don't change its types, as in
+	 * removing m from the same pattern.
 	 */
 	deepens(pattern: string, flags: string) {
-		const ast = parsePattern(pattern, flags);
-		if (!ast) {
-			return false;
-		}
+		const steps = this.#countSteps(pattern, flags);
 
-		const steps = countSequenceSteps(ast, flags);
-		if (steps <= maximumSequenceSteps) {
-			return false;
-		}
-
-		const before = parsePattern(this.value, this.#flags);
-		if (!before || steps > countSequenceSteps(before, this.#flags)) {
-			return true;
-		}
-
-		const groups = countChainBreaks(ast);
-		const classChain = countLargestSetClass(ast, flags);
-
-		// Chains of class elements fail past about 90, so this allows half that
 		return (
-			countChainBreaks(before).some((count, index) => groups[index] < count) ||
-			(classChain > maximumSequenceSteps / 2 &&
-				classChain > countLargestSetClass(before, this.#flags))
+			steps > maximumSequenceSteps &&
+			!(
+				pattern === this.value &&
+				changesUntypedFlags(this.#flags, flags) &&
+				steps <= this.#countSteps(this.value, this.#flags)
+			)
 		);
 	}
 
@@ -244,7 +237,8 @@ export class PatternSource {
 		if (
 			!parsePattern(pattern, this.#flags) ||
 			// regex<"a">("a") would no longer match its type argument
-			(!as && node.typeArguments)
+			(!as && node.typeArguments) ||
+			(pattern !== this.value && this.#isReassigned())
 		) {
 			return false;
 		}
@@ -653,6 +647,15 @@ export class PatternSource {
 		return !this.#regexCall.as && this.#lacksStrictNullChecks();
 	}
 
+	/**
+	 * Whether later assignments are checked against the type this call gives, as in
+	 * let r = regex("a"); r = regex("b"), so changes that narrow it could break them.
+	 */
+	#isReassigned() {
+		this.#reassigned ??= isReassigned(this.#regexCall.node, this.#sourceCode);
+		return this.#reassigned;
+	}
+
 	#lacksStrictNullChecks() {
 		this.#noStrictNullChecks ??= lacksStrictNullChecksIn(this.#sourceCode);
 		return this.#noStrictNullChecks;
@@ -841,8 +844,11 @@ function isListedClass(node: RegexpAST.CharacterClass) {
 
 /**
  * Counts the parts of a pattern that arkregex rejects without strictNullChecks:
- * classes and properties, apart from negated classes of only characters, and of
- * \d, \s and \w too without u or v. With v, only [^] is left.
+ * - Classes, apart from negated ones of only characters other than -, which may
+ *   also be \d, \s and \w without u or v, but must be written as they are with u.
+ *   With v, only [^] is left
+ * - Properties
+ * - Literal {s outside classes
  */
 function countNullableSets(ast: RegexpAST.Pattern, flags: string) {
 	let count = 0;
@@ -856,18 +862,26 @@ function countNullableSets(ast: RegexpAST.Pattern, flags: string) {
 			return node.elements.length === 0;
 		}
 
-		return node.elements.every(
-			(element) =>
-				element.type === "Character" ||
-				(!flags.includes("u") &&
+		return node.elements.every((element) =>
+			element.type === "Character"
+				? element.value !== 0x2d &&
+					(!flags.includes("u") ||
+						!element.raw.startsWith("\\") ||
+						(element.raw === "\\]" && node.elements.length === 1))
+				: !flags.includes("u") &&
 					element.type === "CharacterSet" &&
-					element.kind !== "property"),
+					element.kind !== "property",
 		);
 	}
 
 	visitRegExpAST(ast, {
 		onCharacterClassEnter(node) {
 			if (!isAccepted(node)) {
+				count++;
+			}
+		},
+		onCharacterEnter(node) {
+			if (node.raw === "{" && !isInClass(node)) {
 				count++;
 			}
 		},
@@ -884,86 +898,109 @@ function countNullableSets(ast: RegexpAST.Pattern, flags: string) {
 	return count;
 }
 
-/** Counts the groups, lookarounds and quantified groups that break chains of steps. */
-function countChainBreaks(ast: RegexpAST.Pattern) {
-	let groups = 0;
-	let lookarounds = 0;
-	let quantified = 0;
+/** Whether flags only differ in ones that don't change arkregex's types, as i, u and v do. */
+function changesUntypedFlags(before: string, after: string) {
+	const typed = (flags: string) => flags.replaceAll(/[^iuv]/g, "");
 
-	visitRegExpAST(ast, {
-		onAssertionEnter(node) {
-			if (node.kind === "lookahead" || node.kind === "lookbehind") {
-				lookarounds++;
-			}
-		},
-		onCapturingGroupEnter() {
-			groups++;
-		},
-		onGroupEnter() {
-			groups++;
-		},
-		onQuantifierEnter(node) {
-			if (
-				node.element.type === "CapturingGroup" ||
-				node.element.type === "Group"
-			) {
-				quantified++;
-			}
-		},
-	});
-
-	return [groups, lookarounds, quantified];
+	return typed(before) === typed(after);
 }
 
-/**
- * Counts the longest chain of class elements with v. A class's elements so far are
- * still in the chain while a class nested in it is read, so [ab[cd]] has a chain of
- * four, while [[ab][cd]] has two.
- */
-function countLargestSetClass(ast: RegexpAST.Pattern, flags: string) {
-	let most = 0;
+/** Whether a value is given to a variable or field without a type that's written again. */
+function isReassigned(call: TSESTree.Node, sourceCode: SourceCode) {
+	let node = call;
+	let { parent } = node;
 
-	function countClass(node: RegexpAST.Node, carried: number): number {
-		switch (node.type) {
-			case "CharacterClass": {
-				let count = carried;
-				for (const element of node.elements) {
-					count = countClass(element, count);
-				}
-
-				most = Math.max(most, count);
-				return carried;
-			}
-			case "ClassIntersection":
-			case "ClassSubtraction":
-				return countClass(node.right, countClass(node.left, carried));
-			case "ExpressionCharacterClass":
-				countClass(node.expression, carried);
-				return carried;
-			default:
-				most = Math.max(most, carried + 1);
-				return carried + 1;
-		}
+	while (
+		parent?.type === AST_NODE_TYPES.ChainExpression ||
+		parent?.type === AST_NODE_TYPES.LogicalExpression ||
+		parent?.type === AST_NODE_TYPES.TSNonNullExpression ||
+		parent?.type === AST_NODE_TYPES.TSSatisfiesExpression ||
+		(parent?.type === AST_NODE_TYPES.SequenceExpression &&
+			parent.expressions.at(-1) === node) ||
+		(parent?.type === AST_NODE_TYPES.ConditionalExpression &&
+			parent.test !== node)
+	) {
+		node = parent;
+		parent = node.parent;
 	}
 
-	if (flags.includes("v")) {
-		visitRegExpAST(ast, {
-			onCharacterClassEnter(node) {
-				if (
-					node.parent.type !== "CharacterClass" &&
-					node.parent.type !== "ClassIntersection" &&
-					node.parent.type !== "ClassSubtraction"
-				) {
-					countClass(node, 0);
-				}
-			},
-			onExpressionCharacterClassEnter(node) {
-				if (node.parent.type !== "CharacterClass") {
-					countClass(node, 0);
-				}
-			},
-		});
+	if (
+		parent?.type === AST_NODE_TYPES.VariableDeclarator &&
+		parent.init === node &&
+		!parent.id.typeAnnotation &&
+		parent.parent.kind !== "const"
+	) {
+		const { id } = parent;
+
+		return sourceCode
+			.getDeclaredVariables(parent as unknown as ESTree.Node)
+			.some((variable) =>
+				variable.references.some(
+					(reference) =>
+						reference.isWrite() && (reference.identifier as unknown) !== id,
+				),
+			);
 	}
 
-	return most;
+	if (
+		(parent?.type === AST_NODE_TYPES.AccessorProperty ||
+			parent?.type === AST_NODE_TYPES.PropertyDefinition) &&
+		parent.value === node &&
+		!parent.typeAnnotation &&
+		!parent.readonly
+	) {
+		const { key } = parent;
+
+		// Without a name it can't be found, so it might be written anywhere
+		return (
+			parent.computed ||
+			(key.type !== AST_NODE_TYPES.Identifier &&
+				key.type !== AST_NODE_TYPES.PrivateIdentifier) ||
+			hasMemberWrite(
+				sourceCode.ast as unknown as TSESTree.Node,
+				key.name,
+				sourceCode,
+			)
+		);
+	}
+
+	return false;
+}
+
+/** Whether a member with a name is assigned anywhere under a node, as in this.r = …. */
+function hasMemberWrite(
+	node: TSESTree.Node,
+	name: string,
+	sourceCode: SourceCode,
+): boolean {
+	const target =
+		node.type === AST_NODE_TYPES.AssignmentExpression
+			? node.left
+			: node.type === AST_NODE_TYPES.UpdateExpression
+				? node.argument
+				: undefined;
+
+	if (
+		target?.type === AST_NODE_TYPES.MemberExpression &&
+		!target.computed &&
+		target.property.name === name
+	) {
+		return true;
+	}
+
+	return (sourceCode.visitorKeys[node.type] ?? []).some((key) =>
+		[(node as unknown as Record<string, unknown>)[key]]
+			.flat()
+			.some(
+				(child) => isNode(child) && hasMemberWrite(child, name, sourceCode),
+			),
+	);
+}
+
+function isNode(value: unknown): value is TSESTree.Node {
+	return (
+		typeof value === "object" &&
+		value !== null &&
+		typeof (value as { type?: unknown }).type === "string"
+	);
 }

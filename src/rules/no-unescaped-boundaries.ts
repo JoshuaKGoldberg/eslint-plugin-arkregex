@@ -10,6 +10,7 @@ import {
 	maximumSequenceSteps,
 } from "../analysis/sequenceSteps.ts";
 import { getRegexCall, getStaticFlags } from "../arkregex/calls.ts";
+import { isInClass } from "../patterns/convert.ts";
 import { parsePattern } from "../patterns/parse.ts";
 import { getBackspaceEscapes, getStaticString } from "../patterns/strings.ts";
 import { createRule } from "../utils.ts";
@@ -145,14 +146,4 @@ function countBoundaries(pattern: AST.Pattern) {
 	});
 
 	return count;
-}
-
-function isInClass(node: AST.Node) {
-	for (let current = node.parent; current; current = current.parent) {
-		if (current.type === "CharacterClass") {
-			return true;
-		}
-	}
-
-	return false;
 }

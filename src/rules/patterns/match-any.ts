@@ -73,10 +73,12 @@ export const rule = createPatternRule({
 		}
 
 		function createVisitor(patternContext: PatternContext): PatternVisitor {
-			const { flags, getPatternLocation, node } = patternContext;
+			const { flags, getPatternLocation, node, patternSource } = patternContext;
 
 			function onClass(ccNode: CharacterClass | ExpressionCharacterClass) {
 				if (
+					// Without strictNullChecks, [^] is the only such class arkregex accepts
+					!patternSource.rejectsClasses() &&
 					matchesAll(ccNode, flags) &&
 					!hasStrings(ccNode, flags) &&
 					!allows.has(ccNode.raw)

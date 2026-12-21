@@ -9,6 +9,9 @@
 Enforces one way of writing a class that matches any character.
 `.` doesn't match line breaks unless the pattern has the `s` flag.
 
+Without TypeScript's [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks), arkregex only accepts `[^]` of these classes.
+With [typed linting](https://typescript-eslint.io/getting-started/typed-linting), this rule doesn't report classes in `regex()` calls if it's off.
+
 ## Invalid Code
 
 ```ts
