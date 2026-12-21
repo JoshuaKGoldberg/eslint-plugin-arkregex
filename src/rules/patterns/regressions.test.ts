@@ -1794,3 +1794,35 @@ ruleTester.run("modifier groups elsewhere", noUselessStringLiteral, {
 	],
 	valid: [],
 });
+
+ruleTester.run(
+	"pieces that would join into new escapes",
+	preferCharacterClass,
+	{
+		invalid: [
+			String.raw`(?:\\x|4|1)`,
+			String.raw`(?:[a\\c]|[0-9])`,
+			String.raw`(?:[\\1]|0)`,
+			String.raw`(?:[\\0]|1)`,
+		].map((pattern) => ({
+			code: `import { regex } from "arkregex"; regex("${pattern}");`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		})),
+		valid: [],
+	},
+);
+
+ruleTester.run(
+	"escapes that mean something else outside classes",
+	noUselessCharacterClass,
+	{
+		invalid: [],
+		valid: [
+			String.raw`regex("x[\\B]y");`,
+			String.raw`regex("x[\\b-\\b]y");`,
+			String.raw`regex("x[\\b-\\b]y", "u");`,
+			String.raw`regex("(a)[\\1-\\1]");`,
+		].map((code) => `import { regex } from "arkregex"; ${code}`),
+	},
+);

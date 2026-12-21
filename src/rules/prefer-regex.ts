@@ -66,6 +66,9 @@ const maximumReferencedStrings = 20;
 // - 1,000 repeats
 const maximumRepeats = 500;
 // - 24 nested groups, or 16 with optional groups in each
+// k, K and the Kelvin sign, and s, S and long s, which i folds together with u or v
+const threeCaseCharacters = new Set([0x4b, 0x53, 0x6b, 0x73, 0x17f, 0x212a]);
+
 // TypeScript 6 turns strict on when tsconfigs don't set it
 const strictByDefault = Number(ts.versionMajorMinor.split(".")[0]) >= 6;
 
@@ -293,7 +296,7 @@ function isComplex({ flags, pattern }: NativePattern) {
 		return true;
 	}
 
-	const counter = new StringCounter(flags.includes("i"));
+	const counter = new StringCounter(flags.includes("i"), /[uv]/.test(flags));
 
 	return (
 		counter.count(ast) > maximumStrings ||
@@ -316,9 +319,12 @@ class StringCounter {
 	// Counts strings without case variants, for limits that only depend on depth
 	readonly #plain: StringCounter;
 
-	constructor(ignoreCase: boolean) {
+	readonly #unicode: boolean;
+
+	constructor(ignoreCase: boolean, unicode: boolean) {
 		this.#ignoreCase = ignoreCase;
-		this.#plain = ignoreCase ? new StringCounter(false) : this;
+		this.#unicode = unicode;
+		this.#plain = ignoreCase ? new StringCounter(false, unicode) : this;
 	}
 
 	count(node: AST.Node, ignoreCase = this.#ignoreCase): number {
@@ -443,7 +449,17 @@ class StringCounter {
 						),
 				);
 
-				return 1;
+				// With i, backreferences match any case of what their groups matched
+				return ignoreCase
+					? Math.max(
+							1,
+							...[node.resolved]
+								.flat()
+								.map((group) =>
+									Math.ceil(this.count(group, true) / this.#plain.count(group)),
+								),
+						)
+					: 1;
 
 			case "CapturingGroup":
 				return this.#countAlternatives(node.alternatives, ignoreCase);
@@ -451,7 +467,8 @@ class StringCounter {
 			case "Character":
 				if (ignoreCase && isCased(node.value)) {
 					this.casedLetters++;
-					return 2;
+					// With u or v, k and s also match the Kelvin sign and long s
+					return this.#unicode && threeCaseCharacters.has(node.value) ? 3 : 2;
 				}
 
 				return 1;

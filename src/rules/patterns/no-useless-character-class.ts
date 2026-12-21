@@ -90,21 +90,7 @@ export const rule = createPatternRule({
 						}
 
 						if (element.type === "Character") {
-							if (element.raw === "\\b") {
-								// Backspace escape
-								return;
-							}
-
-							if (
-								/^\\\d+$/u.test(element.raw) &&
-								!element.raw.startsWith("\\0")
-							) {
-								// Avoid back reference
-								return;
-							}
-
-							// \c0 and \c_ are control characters only in classes
-							if (/^\\c[\d_]$/u.test(element.raw)) {
+							if (changesOutsideClass(element.raw)) {
 								return;
 							}
 
@@ -125,6 +111,7 @@ export const rule = createPatternRule({
 							// characters, but not for ranges
 							if (
 								element.min.value !== element.max.value ||
+								changesOutsideClass(element.min.raw) ||
 								(getLocalFlags(element, flags).ignoreCase &&
 									isCased(element.min.value) &&
 									exceedsTypedCaseVariants(patternAst))
@@ -342,3 +329,19 @@ export const rule = createPatternRule({
 	},
 	name: "no-useless-character-class",
 });
+
+/**
+ * Whether a character's escape means something else outside a class, as \b, \B,
+ * \1 and \c0 do.
+ */
+function changesOutsideClass(raw: string) {
+	return (
+		// Backspace, and B without u or v, are word boundary assertions outside
+		raw === "\\b" ||
+		raw === "\\B" ||
+		// Octal escapes without u or v are backreferences outside
+		(/^\\\d+$/u.test(raw) && !raw.startsWith("\\0")) ||
+		// \c0 and \c_ are control characters only in classes
+		/^\\c[\d_]$/u.test(raw)
+	);
+}

@@ -157,6 +157,9 @@ value.match(regex("a+", "g"));
 		},
 		// Shapes that are too deep for arkregex's types
 		...[
+			String.raw`/(abcd)\1\1\1\1/i`,
+			String.raw`/(ab)(?i:\1\1\1\1\1\1\1\1\1)/`,
+			String.raw`/^(kk)-(ss)-(ks)(?:-(\w+))?$/iu`,
 			String.raw`/^(sm:|md:|lg:|xl:)?(dark:)?(hover:)?(focus:)?(-)?(m|p)([b-t])?-(\d+)$/`,
 			String.raw`/^(?i:(?:january|february|march|april|may|june|july|august|september|october|november|december)) (\d+)$/`,
 			String.raw`/(\.js|\.jsx|\.ts|\.tsx|\.mjs|\.cjs|\.mts|\.cts|\.json|\.md|\.css|\.scss|\.less|\.html|\.vue|\.yml|\.yaml|\.toml|\.xml|\.svg|\.png|\.jpg)$/`,

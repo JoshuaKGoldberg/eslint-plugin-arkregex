@@ -24,7 +24,10 @@ import type {
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
-import { definePatternVisitor } from "../../analysis/context.ts";
+import {
+	definePatternVisitor,
+	mightCreateNewElement,
+} from "../../analysis/context.ts";
 import { RESERVED_DOUBLE_PUNCTUATOR_CHARS } from "../../analysis/syntax.ts";
 import { assertNever } from "../../analysis/util.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
@@ -52,6 +55,8 @@ interface ParsedCharAlternative {
 	readonly char: CharSet;
 	readonly elements: CharElementArray;
 	readonly isCharacter: true;
+	/** Whether merging made pieces into new escapes, as in [\x41] from \x|4|1. */
+	readonly joinsElements?: boolean;
 	readonly raw: string;
 }
 interface ParsedNonCharAlternative {
@@ -88,7 +93,7 @@ function findLastIndex<T>(
 /**
  * Returns the string representation of the given character class elements in a character class.
  */
-function elementsToCharacterClass(elements: CharElementArray): string {
+function elementsToCharacterClass(elements: CharElementArray) {
 	// This won't do any optimization.
 	// Its ONLY job is to generate a valid character class from the given elements.
 	// Optimizations can be done by another rule.
@@ -141,7 +146,12 @@ function elementsToCharacterClass(elements: CharElementArray): string {
 		}
 	}
 
-	return `[${parts.join("")}]`;
+	const joinsElements = parts.some(
+		(part, i) =>
+			i > 0 && mightCreateNewElement(parts.slice(0, i).join(""), part, true),
+	);
+
+	return { joinsElements, raw: `[${parts.join("")}]` };
 }
 
 /**
@@ -286,7 +296,7 @@ function optimizeCharacterAlts(alternatives: ParsedAlternative[]): void {
 			char: a.char.union(b.char),
 			elements,
 			isCharacter: true,
-			raw: elementsToCharacterClass(elements),
+			...elementsToCharacterClass(elements),
 		};
 	}
 
@@ -562,10 +572,12 @@ export const rule = createPatternRule({
 						];
 
 						context.report({
-							fix: fixReplaceAlternatives(
-								n,
-								parsedAlts.map((a) => a.raw).join("|"),
-							),
+							fix: parsedAlts.some((a) => a.isCharacter && a.joinsElements)
+								? null
+								: fixReplaceAlternatives(
+										n,
+										parsedAlts.map((a) => a.raw).join("|"),
+									),
 							loc: unionRegexpLocations(changedNodes),
 							messageId: "unexpected",
 							node,
