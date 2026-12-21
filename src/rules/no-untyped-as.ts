@@ -1,5 +1,6 @@
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 
+import { getSplitAstral } from "../analysis/patternSource.ts";
 import { getRegexCall, getStaticFlags } from "../arkregex/calls.ts";
 import { isWideRegexType } from "../arkregex/imports.ts";
 import { getSurroundingFunction } from "../nodes.ts";
@@ -16,7 +17,11 @@ import { hasUntypedCases, isComplex } from "./prefer-regex.ts";
 
 export const rule = createRule<
 	[],
-	"untyped" | "useRegex" | "useRegexComplex" | "useRegexUntypedCases"
+	| "untyped"
+	| "useRegex"
+	| "useRegexComplex"
+	| "useRegexSplitAstral"
+	| "useRegexUntypedCases"
 >({
 	create(context) {
 		const { sourceCode } = context;
@@ -67,7 +72,9 @@ export const rule = createRule<
 											? "useRegexComplex"
 											: hasUntypedCases(ast, flags)
 												? "useRegexUntypedCases"
-												: "useRegex",
+												: getSplitAstral(pattern, flags).length
+													? "useRegexSplitAstral"
+													: "useRegex",
 									},
 								],
 				});
@@ -108,6 +115,8 @@ export const rule = createRule<
 			useRegex: "Use regex().",
 			useRegexComplex:
 				"Use regex(). This pattern may be too complex for TypeScript to infer its types.",
+			useRegexSplitAstral:
+				"Use regex(). Its types split some emoji and other characters outside the BMP into halves, such as 😀 under a quantifier.",
 			useRegexUntypedCases:
 				"Use regex(). Its types leave out some cases the i flag matches, such as ς for σ.",
 		},

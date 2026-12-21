@@ -65,6 +65,8 @@ export function getBackspaceEscapes(
 	let fixable = true;
 	let inClass = false;
 	let inEscape = false;
+	// \\b+ would be a quantified assertion, which is a syntax error
+	let afterBackspace = false;
 
 	function visit(node: TSESTree.Node) {
 		switch (node.type) {
@@ -124,6 +126,17 @@ export function getBackspaceEscapes(
 			.matchAll(/\\[\s\S]|[^\\]/g)) {
 			const [text] = match;
 
+			if (
+				afterBackspace &&
+				(/^[*+?]$/.test(text) ||
+					(text === "{" &&
+						/^\d/.test(sourceCode.text.slice(start + match.index + 1))))
+			) {
+				fixable = false;
+			}
+
+			afterBackspace = false;
+
 			if (inEscape) {
 				inEscape = false;
 			} else if (text === "\\\\") {
@@ -134,6 +147,7 @@ export function getBackspaceEscapes(
 				inClass = false;
 			} else if (text === "\\b" && !inClass) {
 				ranges.push([start + match.index, start + match.index + 2]);
+				afterBackspace = true;
 			}
 		}
 	}

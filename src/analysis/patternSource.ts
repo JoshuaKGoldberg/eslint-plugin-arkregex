@@ -101,25 +101,22 @@ export class PatternSource {
 	readonly value: string;
 	#caseRisk: boolean | undefined;
 	readonly #flags: string;
-	// Flags that can't be read statically could hold any flags, which edits must hold for
-	readonly #flagsKnown: boolean;
 	readonly #regexCall: RegexCall;
 	readonly #segments: readonly PatternSegment[];
 	readonly #sourceCode: SourceCode;
-	#splitAstral: readonly [number, number] | undefined;
+	#splitAstral: readonly string[] | undefined;
 
 	private constructor(
 		sourceCode: SourceCode,
 		regexCall: RegexCall,
 		node: Expression,
-		flags: string | undefined,
+		flags: string,
 		value: string,
 		segments: readonly PatternSegment[],
 	) {
 		this.#sourceCode = sourceCode;
 		this.#regexCall = regexCall;
-		this.#flags = flags ?? "";
-		this.#flagsKnown = flags !== undefined;
+		this.#flags = flags;
 		this.node = node;
 		this.value = value;
 		this.#segments = segments;
@@ -129,7 +126,7 @@ export class PatternSource {
 		context: Rule.RuleContext,
 		regexCall: RegexCall,
 		expression: Expression,
-		flags: string | undefined,
+		flags: string,
 	) {
 		const { sourceCode } = context;
 		const node = dereferenceOwnedVariable(context, expression);
@@ -255,15 +252,25 @@ export class PatternSource {
 	}
 
 	#splitsAstral(changed: string) {
-		const after = countSplitAstral(changed, this.#flags);
-		if (!after[0] && !after[1]) {
+		const after = getSplitAstral(changed, this.#flags);
+
+		if (!after.length) {
 			return false;
 		}
 
-		this.#splitAstral ??= countSplitAstral(this.value, this.#flags);
-		const before = this.#splitAstral;
+		// Each place must have been split before, so the types are no less sound
+		this.#splitAstral ??= getSplitAstral(this.value, this.#flags);
+		const before = [...this.#splitAstral];
 
-		return after[0] > before[0] || after[1] > before[1];
+		return !after.every((place) => {
+			const index = before.indexOf(place);
+			if (index === -1) {
+				return false;
+			}
+
+			before.splice(index, 1);
+			return true;
+		});
 	}
 
 	/**
@@ -334,7 +341,6 @@ export class PatternSource {
 		}
 
 		if (
-			!this.#flagsKnown ||
 			!this.accepts(changed) ||
 			this.#splitsAstral(changed) ||
 			this.#hasStaleProperty() ||
@@ -360,8 +366,12 @@ export class PatternSource {
 		// arkregex only accepts ^ and $ at the ends, which is checked against this
 		// pattern, so another fix in the same pass mustn't add one too, as in
 		// (?<=^)\b(?<=^) becoming ^\b^. Fixes spanning the pattern don't overlap.
+		// Likewise for patterns with astral characters, as fixes to [[😀]x[😁]] could
+		// together make [😀x😁], which arkregex's types split into halves
 		if (
-			countAnchors(changed, this.#flags) > countAnchors(this.value, this.#flags)
+			countAnchors(changed, this.#flags) >
+				countAnchors(this.value, this.#flags) ||
+			hasAstral(changed, this.#flags)
 		) {
 			const [start, end] = getRange(this.node);
 			fixes.push(
@@ -702,40 +712,67 @@ function isInLookaround(node: RegexpAST.Node) {
 	return false;
 }
 
-/** Counts astral characters under quantifiers, and in classes arkregex lists. */
-function countSplitAstral(pattern: string, flags: string): [number, number] {
-	const counts: [number, number] = [0, 0];
+/**
+ * Lists where astral characters are that arkregex's types split into UTF-16 halves:
+ * quantifiers that apply to one, and classes with one that arkregex lists the
+ * characters of. Without u or v, the engine splits them the same way.
+ */
+export function getSplitAstral(pattern: string, flags: string) {
+	const found: string[] = [];
 
-	// Without u or v, they're already two characters to the engine too
 	if (!/[uv]/.test(flags) || !/[\uD800-\uDBFF]|\\u/.test(pattern)) {
-		return counts;
+		return found;
 	}
 
 	const ast = parsePattern(pattern, flags);
 
 	if (ast) {
 		visitRegExpAST(ast, {
-			onCharacterEnter(node) {
-				if (node.value <= 0xffff) {
-					return;
-				}
-
-				if (node.parent.type === "Quantifier") {
-					counts[0]++;
-				} else if (
-					// Others it types as string
-					node.parent.type === "CharacterClass" &&
-					!node.parent.negate &&
-					node.parent.parent.type !== "CharacterClass" &&
-					node.parent.parent.type !== "ClassIntersection" &&
-					node.parent.parent.type !== "ClassSubtraction" &&
-					node.parent.elements.every((element) => element.type === "Character")
+			onCharacterClassEnter(node) {
+				if (
+					isListedClass(node) &&
+					node.elements.some(
+						(element) => element.type === "Character" && element.value > 0xffff,
+					)
 				) {
-					counts[1]++;
+					found.push(`class ${node.raw}`);
+				}
+			},
+			onCharacterEnter(node) {
+				if (node.value > 0xffff && node.parent.type === "Quantifier") {
+					found.push(`quantifier ${node.parent.raw}`);
 				}
 			},
 		});
 	}
 
-	return counts;
+	return found.sort();
+}
+
+/** Whether a pattern can have astral characters, written out or as \u escapes. */
+function hasAstral(pattern: string, flags: string) {
+	return /[uv]/.test(flags) && /[\uD800-\uDBFF]|\\u/.test(pattern);
+}
+
+/** Whether arkregex's types list a class's characters, rather than typing it as string. */
+function isListedClass(node: RegexpAST.CharacterClass) {
+	return (
+		!node.negate &&
+		node.parent.type !== "CharacterClass" &&
+		node.parent.type !== "ClassIntersection" &&
+		node.parent.type !== "ClassSubtraction" &&
+		node.elements.every((element) => {
+			switch (element.type) {
+				case "Character":
+					// It types classes with \x, \u and \c escapes as string
+					return !/^\\[cux]/.test(element.raw);
+				case "CharacterClassRange":
+					return /^\d$/.test(element.min.raw) && /^\d$/.test(element.max.raw);
+				case "CharacterSet":
+					return element.kind === "digit" && !element.negate;
+				default:
+					return false;
+			}
+		})
+	);
 }

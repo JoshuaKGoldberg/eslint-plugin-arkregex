@@ -5,6 +5,11 @@ const importRegex = `import { regex } from "arkregex"; `;
 
 ruleTester.run("no-unescaped-boundaries", rule, {
 	invalid: [
+		// Assertions can't be quantified, so \\b+ would be a syntax error
+		...['"\\b+", "u"', '"x\\b{2}"', '"\\b" + "*"'].map((args) => ({
+			code: `${importRegex}regex(${args});`,
+			errors: [{ messageId: "unescaped" as const, suggestions: [] }],
+		})),
 		{
 			code: `${importRegex}const source = "\\ba"; regex.as(\`x\${source}\`);`,
 			errors: [

@@ -94,7 +94,13 @@ export const rule = createPatternRule({
 										? "character set"
 										: "character class range",
 							},
-							fix: fixReplaceNode(e, expected),
+							// A range next to a -, as in [%-\\d], would join it, as in [%-0-9]
+							fix:
+								expected === "0-9" &&
+								(ccNode.raw[e.start - ccNode.start - 1] === "-" ||
+									ccNode.raw[e.end - ccNode.start] === "-")
+									? () => null
+									: fixReplaceNode(e, expected),
 							loc: getPatternLocation(e),
 							messageId: "unexpected",
 							node,

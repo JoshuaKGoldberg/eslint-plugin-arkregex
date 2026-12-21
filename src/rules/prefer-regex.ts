@@ -8,6 +8,7 @@ import { hasSomeDescendant } from "regexp-ast-analysis";
 
 import { hasTypeCaseMismatch, isCased } from "../analysis/caseVariation.ts";
 import { hasCapturingGroup } from "../analysis/common.ts";
+import { getSplitAstral } from "../analysis/patternSource.ts";
 import { parseFlags } from "../analysis/syntax.ts";
 import {
 	getStaticFlagsArgument,
@@ -38,6 +39,7 @@ type MessageId =
 	| "unsupported"
 	| "useRegex"
 	| "useRegexComplex"
+	| "useRegexSplitAstral"
 	| "useRegexUntypedCases";
 
 interface NativePattern {
@@ -135,9 +137,12 @@ export const rule = createRule<[Options?], MessageId>({
 						: // arkregex's types leave out some cases i matches, as ς for σ
 							ast && hasUntypedCases(ast, native.flags)
 							? { suggest: [{ fix, messageId: "useRegexUntypedCases" }] }
-							: !isSafeToFix(node, sourceCode)
-								? { suggest: [{ fix, messageId: "useRegex" }] }
-								: { fix })),
+							: // as 😀? is typed "\uD83D" | "😀", which leaves out ""
+								getSplitAstral(native.pattern, native.flags).length
+								? { suggest: [{ fix, messageId: "useRegexSplitAstral" }] }
+								: !isSafeToFix(node, sourceCode)
+									? { suggest: [{ fix, messageId: "useRegex" }] }
+									: { fix })),
 			});
 		}
 
@@ -207,6 +212,8 @@ export const rule = createRule<[Options?], MessageId>({
 				"Use regex(). Its .test() may narrow values to never when they don't match.",
 			useRegexComplex:
 				"Use regex(). This pattern may be too complex for TypeScript to infer its types.",
+			useRegexSplitAstral:
+				"Use regex(). Its types split some emoji and other characters outside the BMP into halves, such as 😀 under a quantifier.",
 			useRegexUntypedCases:
 				"Use regex(). Its types leave out some cases the i flag matches, such as ς for σ.",
 		},

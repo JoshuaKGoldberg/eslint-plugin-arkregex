@@ -51,6 +51,7 @@ Some patterns don't have a fix or suggestion, such as if they:
 - Are somewhere that the name `regex` already refers to something else
 
 Patterns with the `i` flag or `(?i:)` and characters with cases that arkregex's types leave out, such as `ς` for `σ` or `SS` for `ß`, only have a suggestion.
+So do patterns with the `u` or `v` flag where arkregex's types split emoji and other characters outside the Basic Multilingual Plane into halves: under a quantifier, as in `😀?`, or in a class it lists the characters of, as in `[😀😁]`.
 
 Patterns that might be too complex for TypeScript to infer only have a suggestion.
 These are patterns over 150 characters long, and patterns that can match or capture a great many different strings, as in `(?:mon|tue|wed|thu|fri|sat|sun)` repeated six times.

@@ -17,7 +17,10 @@ function suggested(
 	code: string,
 	output: string,
 	messageId:
-		"useRegex" | "useRegexComplex" | "useRegexUntypedCases" = "useRegex",
+		| "useRegex"
+		| "useRegexComplex"
+		| "useRegexSplitAstral"
+		| "useRegexUntypedCases" = "useRegex",
 ) {
 	return {
 		code,
@@ -116,6 +119,22 @@ value.match(regex("a+", "g"));
 		),
 		suggested(`${importRegex}/a/.exec;`, `${importRegex}regex("a").exec;`),
 		suggested(`${importRegex}use(/a/);`, `${importRegex}use(regex("a"));`),
+		// arkregex's types split 😀 into halves under quantifiers and in classes it lists
+		suggested(
+			`${importRegex}/^😀?$/u.exec(value);`,
+			`${importRegex}regex("^😀?$", "u").exec(value);`,
+			"useRegexSplitAstral",
+		),
+		suggested(
+			`${importRegex}/^[😀😁]$/v.exec(value);`,
+			`${importRegex}regex("^[😀😁]$", "v").exec(value);`,
+			"useRegexSplitAstral",
+		),
+		{
+			code: `${importRegex}/^😀$/u.exec(value);`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `${importRegex}regex("^😀$", "u").exec(value);`,
+		},
 		// arkregex's types list σ and Σ for σ with i, but not ς
 		suggested(
 			`${importRegex}/^σ$/i.exec(value);`,

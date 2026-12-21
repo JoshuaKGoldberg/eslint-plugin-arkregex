@@ -189,13 +189,18 @@ function createPatternContext(
 		flagsNode as never,
 		sourceCode as unknown as TSESLint.SourceCode,
 	);
+	// Flags that can't be read statically could change how the pattern parses, as
+	// with u or v, and what it matches, so neither reports nor fixes can rely on them
+	if (flagsArgument && flagsString === undefined) {
+		return undefined;
+	}
+
 	const flags = parseFlags(flagsString ?? "");
 	const patternSource = PatternSource.fromExpression(
 		context,
 		regexCall,
 		node,
-		// Without a flags argument, there are none
-		flagsArgument ? flagsString : "",
+		flagsString ?? "",
 	);
 
 	if (!patternSource) {
@@ -357,13 +362,24 @@ function fixFlags(
 		!rest.length &&
 		flagsNode.type === "Literal" &&
 		typeof flagsNode.value === "string" &&
-		patternNode.type !== "SpreadElement" &&
-		!sourceCode.getCommentsBefore(flagsNode).length
+		patternNode.type !== "SpreadElement"
 	) {
-		return fixer.removeRange([
-			sourceCode.getRange(patternNode)[1],
-			sourceCode.getRange(flagsNode)[1],
-		]);
+		// From the comma after the pattern and any parentheses around it, to the call's
+		// closing parenthesis, which leaves out parentheses around the flags and a trailing comma
+		const comma = sourceCode.getTokenAfter(patternNode, {
+			filter: (token) => token.value === ",",
+		});
+		const closing = sourceCode.getLastToken(regexNode);
+		const last = closing && sourceCode.getTokenBefore(closing);
+
+		if (
+			comma &&
+			closing?.value === ")" &&
+			last &&
+			!sourceCode.commentsExistBetween(comma, closing)
+		) {
+			return fixer.removeRange([comma.range[0], last.range[1]]);
+		}
 	}
 
 	const range = getFlagsRange(flagsNode);

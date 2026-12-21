@@ -108,6 +108,9 @@ It's added in the same way as `stylistic`, with `arkregex.configs.strict`.
 
 It supports `regex` from `arkregex` 0.0.18 or later, and from `arktype` 3.0.2 or later.
 
+Rules for patterns check the ones they can read statically, such as string literals and `const` strings.
+They skip patterns whose flags they can't read, such as a `flags` parameter, since flags can change how a pattern is parsed and what it matches.
+
 ### Rules
 
 These are all set to `"error"` in the configs they're enabled in:

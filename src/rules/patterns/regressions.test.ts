@@ -2104,13 +2104,87 @@ ruleTester.run("octal escapes for slashes", strict, {
 	valid: [],
 });
 
-// Flags that can't be read statically could include i
+// Flags that can't be read statically could include i, or u or v, which change how
+// patterns parse
 ruleTester.run("flags that aren't static", preferCharacterClass, {
+	invalid: [],
+	valid: [
+		`import { regex } from "arkregex"; declare const ignoreCase: boolean; regex("(?:b|ab|A|c)", ignoreCase ? "i" : "");`,
+		`import { regex } from "arkregex"; export const emoji = (flags: "u" | "gu") => regex("^[😀👍]+$", flags);`,
+	],
+});
+
+/* Twenty-second review round */
+// Removing the flags argument has to step past parentheses and keep comments
+ruleTester.run("flags arguments that go", noUselessFlag, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; declare const ignoreCase: boolean; regex("(?:b|ab|A|c)", ignoreCase ? "i" : "");`,
+			code: `import { regex } from "arkregex"; regex(("[0-9]"), "i");`,
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: `import { regex } from "arkregex"; regex(("[0-9]"));`,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("[0-9]", ("i"));`,
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: `import { regex } from "arkregex"; regex("[0-9]");`,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("[0-9]", "i",);`,
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: `import { regex } from "arkregex"; regex("[0-9]");`,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("[0-9]" /* digits */, "i");`,
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: `import { regex } from "arkregex"; regex("[0-9]" /* digits */);`,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("[0-9]", "i" /* flags */);`,
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: `import { regex } from "arkregex"; regex("[0-9]", "" /* flags */);`,
+		},
+	],
+	valid: [],
+});
+
+// [%-0-9] would make %-0 a range
+ruleTester.run("ranges next to hyphens", preferD, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("[%-\\d]");`,
 			errors: [{ messageId: "unexpected" }],
+			options: [{ insideCharacterClass: "range" }],
 			output: null,
+		},
+	],
+	valid: [],
+});
+
+// arkregex lists the characters of classes with \d and digit ranges, splitting 😀 into
+// halves, and types classes with \x, \u and \c escapes as string
+ruleTester.run("classes arkregex lists", noDupeCharactersCharacterClass, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("^[😀\\d\\x30]$", "u");`,
+			errors: [{ messageId: "subset" }],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("^[😀\\u{1F600}]$", "u");`,
+			errors: [{ messageId: "duplicateNonObvious" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+// Each fix alone leaves a nested class or range, but together they'd make [😀x😁]
+ruleTester.run("fixes that together list astral characters", noUselessRange, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^[a-a😀b-b]$", "u");`,
+			errors: [{ messageId: "unexpected" }, { messageId: "unexpected" }],
+			output: `import { regex } from "arkregex"; regex("^[a😀b-b]$", "u");`,
 		},
 	],
 	valid: [],
