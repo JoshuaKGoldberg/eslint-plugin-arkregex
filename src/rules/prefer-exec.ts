@@ -9,6 +9,7 @@ import {
 	isMemberNamed,
 	resolveRegexCall,
 } from "../arkregex/calls.ts";
+import { lacksStrictNullChecksIn } from "../arkregex/strictNullChecks.ts";
 import { isRegexType, isStringType } from "../arkregex/types.ts";
 import { followsWord } from "../nodes.ts";
 import { createRule } from "../utils.ts";
@@ -18,6 +19,11 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 		const services = ESLintUtils.getParserServices(context);
 		const checker = services.program.getTypeChecker();
 		const { sourceCode } = context;
+
+		// Without strictNullChecks, arkregex's types infer never for classes
+		if (lacksStrictNullChecksIn(sourceCode)) {
+			return {};
+		}
 
 		function getArgumentText(node: TSESTree.Node) {
 			const text = sourceCode.getText(node);
@@ -34,6 +40,24 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 			);
 
 			return count > keptCounts.reduce((a, b) => a + b);
+		}
+
+		/**
+		 * Whether the result goes somewhere typed as .match()'s RegExpMatchArray, which
+		 * arkregex's narrower exec array may not fit: a let or var that could be given
+		 * other matches, or a place with a type, such as an argument or a callback's
+		 * return value.
+		 */
+		function keepsMatchType(node: TSESTree.CallExpression) {
+			const { parent } = node;
+
+			return (
+				(parent.type === AST_NODE_TYPES.VariableDeclarator &&
+					parent.init === node &&
+					parent.parent.kind !== "const") ||
+				checker.getContextualType(services.esTreeNodeToTSNodeMap.get(node)) !==
+					undefined
+			);
 		}
 
 		function getPatternText(node: TSESTree.Node) {
@@ -77,18 +101,20 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 				context.report({
 					messageId: "preferExec",
 					node: callee.property,
-					suggest: hasOtherComments(node, callee.object, pattern)
-						? []
-						: [
-								{
-									fix: (fixer) =>
-										fixer.replaceText(
-											node,
-											`${followsWord(node, sourceCode) ? " " : ""}${getPatternText(pattern)}.exec(${getArgumentText(callee.object)})`,
-										),
-									messageId: "useExec",
-								},
-							],
+					suggest:
+						hasOtherComments(node, callee.object, pattern) ||
+						keepsMatchType(node)
+							? []
+							: [
+									{
+										fix: (fixer) =>
+											fixer.replaceText(
+												node,
+												`${followsWord(node, sourceCode) ? " " : ""}${getPatternText(pattern)}.exec(${getArgumentText(callee.object)})`,
+											),
+										messageId: "useExec",
+									},
+								],
 				});
 			},
 		};

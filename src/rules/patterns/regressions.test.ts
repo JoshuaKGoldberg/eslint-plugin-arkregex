@@ -7,6 +7,7 @@ import { rule as noDupeCharactersCharacterClass } from "./no-dupe-characters-cha
 import { rule as noDupeDisjunctions } from "./no-dupe-disjunctions.ts";
 import { rule as noEmptyCharacterClass } from "./no-empty-character-class.ts";
 import { rule as noEmptyGroup } from "./no-empty-group.ts";
+import { rule as noExtraLookaroundAssertions } from "./no-extra-lookaround-assertions.ts";
 import { rule as noInvisibleCharacter } from "./no-invisible-character.ts";
 import { rule as noLazyEnds } from "./no-lazy-ends.ts";
 import { rule as noMisleadingUnicodeCharacter } from "./no-misleading-unicode-character.ts";
@@ -2236,5 +2237,63 @@ ruleTester.run("backspaces the source doesn't show", noUnescapedBoundaries, {
 		code: `import { regex } from "arkregex"; regex(${args});`,
 		errors: [{ messageId: "unescaped" as const, suggestions: [] }],
 	})),
+	valid: [],
+});
+
+/* Twenty-fourth review round */
+// Joining sequences, or adding i, can take arkregex's types more steps than TypeScript allows
+const escapes = (count: number) => String.raw`\\.`.repeat(count);
+
+ruleTester.run("sequences that unwrapping joins", noUselessNonCapturingGroup, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^${escapes(25)}(?:${escapes(25)})$");`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("lookarounds that inlining joins", noExtraLookaroundAssertions, {
+	invalid: [
+		{
+			code: `import { regex } from "arkregex"; regex("^(?=${escapes(30)}(?=${escapes(20)}))");`,
+			errors: [{ messageId: "canBeInlined" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("i on long text", useIgnoreCase, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("^[vV]1\\.0\\.0 - 2024-01-01 12:00:00 - 2024-12-31 23:59:59$");`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+// Backspaces in classes are left as they are, so only those outside are counted
+ruleTester.run("backspaces in classes and outside", noUnescapedBoundaries, {
+	invalid: [
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("^[\b\t]*\bword\b", "u");`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: String.raw`import { regex } from "arkregex"; regex("^[\b\t]*\\bword\\b", "u");`,
+						},
+					],
+				},
+			],
+		},
+	],
 	valid: [],
 });

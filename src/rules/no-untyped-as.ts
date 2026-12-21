@@ -3,6 +3,7 @@ import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 import { getSplitAstral } from "../analysis/patternSource.ts";
 import { getRegexCall, getStaticFlags } from "../arkregex/calls.ts";
 import { isWideRegexType } from "../arkregex/imports.ts";
+import { lacksStrictNullChecksIn } from "../arkregex/strictNullChecks.ts";
 import { getSurroundingFunction } from "../nodes.ts";
 import { convertPattern, toStringLiteral } from "../patterns/convert.ts";
 import { getFlagsError, parsePattern } from "../patterns/parse.ts";
@@ -13,11 +14,7 @@ import {
 } from "../patterns/strings.ts";
 import { getUnsupportedSyntax } from "../patterns/unsupported.ts";
 import { createRule } from "../utils.ts";
-import {
-	hasUntypedCases,
-	isComplex,
-	lacksStrictNullChecksIn,
-} from "./prefer-regex.ts";
+import { hasUntypedCases, isComplex } from "./prefer-regex.ts";
 
 export const rule = createRule<
 	[],

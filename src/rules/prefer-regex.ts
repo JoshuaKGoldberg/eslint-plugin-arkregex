@@ -1,6 +1,4 @@
 import type { AST } from "@eslint-community/regexpp";
-import type { ParserServicesWithTypeInformation } from "@typescript-eslint/utils";
-import type ts from "typescript";
 
 import { visitRegExpAST } from "@eslint-community/regexpp";
 import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
@@ -9,12 +7,17 @@ import { hasSomeDescendant } from "regexp-ast-analysis";
 import { hasTypeCaseMismatch, isCased } from "../analysis/caseVariation.ts";
 import { hasCapturingGroup } from "../analysis/common.ts";
 import { getSplitAstral } from "../analysis/patternSource.ts";
+import {
+	countSequenceSteps,
+	maximumSequenceSteps,
+} from "../analysis/sequenceSteps.ts";
 import { parseFlags } from "../analysis/syntax.ts";
 import {
 	getStaticFlagsArgument,
 	isMemberNamed,
 	isMissing,
 } from "../arkregex/calls.ts";
+import { lacksStrictNullChecksIn } from "../arkregex/strictNullChecks.ts";
 import { getRegexReference } from "../arkregex/writeImport.ts";
 import { followsWord, isGlobal } from "../nodes.ts";
 import { convertPattern, toStringLiteral } from "../patterns/convert.ts";
@@ -77,10 +80,7 @@ const maximumRepeats = 500;
 const maximumNesting = 10;
 // - 16 wildcards between text, as in d.] repeated, or 30 parts such as \\w+
 const maximumVariableParts = 12;
-// - about 45 steps in one sequence, where escapes, classes and the like take one,
-//   runs of plain text, groups and lookarounds about one and a half, and quantifiers
-//   one more, or a half more for groups, which this counts doubled, allowing 40
-const maximumSequenceSteps = 80;
+// - about 45 steps in one sequence, which countSequenceSteps models
 // - and in ways not worth modeling, as with long classes such as identifier characters,
 //   in long patterns, which only two in a hundred real patterns are
 const maximumLength = 150;
@@ -311,7 +311,7 @@ export function isComplex({
 		counter.exceeded ||
 		countVariableParts(ast) > maximumVariableParts ||
 		getNesting(ast) > maximumNesting ||
-		countSequenceSteps(ast) > maximumSequenceSteps ||
+		countSequenceSteps(ast, flags) > maximumSequenceSteps ||
 		counter.countCaptures(ast) > maximumCaptureCombinations ||
 		counter.casedLetters > maximumInsensitiveLetters
 	);
@@ -820,36 +820,6 @@ function isSafeToFix(
 // k, K and the Kelvin sign, and s, S and long s, which i folds together with u or v
 const threeCaseCharacters = new Set([0x4b, 0x53, 0x6b, 0x73, 0x17f, 0x212a]);
 
-/**
- * Whether a program checks nulls strictly. TypeScript 6 turns strict on when tsconfigs
- * don't set it, so the checker knows better than the options.
- */
-/** Whether typed linting shows strictNullChecks is off, without which arkregex's classes infer never. */
-export function lacksStrictNullChecksIn(
-	sourceCode: Readonly<TSESLint.SourceCode>,
-) {
-	const program = (
-		sourceCode.parserServices as
-			Partial<ParserServicesWithTypeInformation> | undefined
-	)?.program;
-
-	return !!program && !hasStrictNullChecks(program);
-}
-
-function hasStrictNullChecks(program: ts.Program) {
-	const checker = program.getTypeChecker();
-	// Added in TypeScript 5.4, before which strict was off by default
-	if (typeof checker.isTypeAssignableTo !== "function") {
-		const options = program.getCompilerOptions();
-		return !!(options.strictNullChecks ?? options.strict);
-	}
-
-	return !checker.isTypeAssignableTo(
-		checker.getNullType(),
-		checker.getStringType(),
-	);
-}
-
 /** Whether i, from the flags or (?i:), matches cases arkregex's types leave out. */
 export function hasUntypedCases(ast: AST.Pattern, flags: string) {
 	return (
@@ -860,56 +830,4 @@ export function hasUntypedCases(ast: AST.Pattern, flags: string) {
 			)) &&
 		hasTypeCaseMismatch(ast, parseFlags(flags))
 	);
-}
-
-/** Counts the most steps, doubled, that arkregex's types take on one sequence of elements. */
-function countElementSteps(element: AST.Element): number {
-	switch (element.type) {
-		case "Assertion":
-			return element.kind === "lookahead" || element.kind === "lookbehind"
-				? 3
-				: 2;
-		case "CapturingGroup":
-		case "Group":
-			return 3;
-		case "Quantifier":
-			return (
-				countElementSteps(element.element) +
-				(element.element.type === "CapturingGroup" ||
-				element.element.type === "Group"
-					? 1
-					: 2)
-			);
-		default:
-			return 2;
-	}
-}
-
-function countSequenceSteps(ast: AST.Pattern) {
-	let most = 0;
-
-	hasSomeDescendant(ast, (node) => {
-		if (node.type === "Alternative") {
-			let steps = 0;
-			let run = 0;
-
-			for (const element of node.elements) {
-				if (element.type === "Character" && !element.raw.startsWith("\\")) {
-					run++;
-					// Plain text after the first character of a run costs half a step
-					steps += run === 1 ? 2 : run === 2 ? 1 : 0;
-					continue;
-				}
-
-				run = 0;
-				steps += countElementSteps(element);
-			}
-
-			most = Math.max(most, steps);
-		}
-
-		return false;
-	});
-
-	return most;
 }

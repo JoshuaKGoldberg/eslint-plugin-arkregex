@@ -9,6 +9,9 @@
 `regex()` infers types for its pattern.
 Annotating a `const` variable as `RegExp`, or as `Regex` without type arguments, discards them.
 
+arkregex's types need TypeScript's [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks).
+With [typed linting](https://typescript-eslint.io/getting-started/typed-linting), this rule doesn't report anything if it's off.
+
 ## Invalid Code
 
 ```ts

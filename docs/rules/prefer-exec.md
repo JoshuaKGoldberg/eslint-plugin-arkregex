@@ -13,6 +13,9 @@ Only `.exec()` has the types that arkregex infers for the pattern's groups.
 
 This rule checks patterns created in the same file.
 
+arkregex's types need TypeScript's [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks).
+With [typed linting](https://typescript-eslint.io/getting-started/typed-linting), this rule doesn't report anything if it's off.
+
 ## Invalid Code
 
 ```ts

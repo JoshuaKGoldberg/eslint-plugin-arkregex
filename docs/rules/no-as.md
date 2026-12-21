@@ -15,6 +15,9 @@ These rules allow `regex.as()`, but report likely mistakes with it:
 - [`no-untyped-as`](./no-untyped-as.md) reports calls without type arguments on patterns that `regex()` can infer
 - [`valid-as-types`](./valid-as-types.md) reports type arguments that don't match the pattern
 
+arkregex's types need TypeScript's [`strictNullChecks`](https://www.typescriptlang.org/tsconfig/#strictNullChecks).
+With [typed linting](https://typescript-eslint.io/getting-started/typed-linting), this rule doesn't report anything if it's off.
+
 ## Invalid Code
 
 ```ts

@@ -1,12 +1,18 @@
 import { ASTUtils, TSESTree } from "@typescript-eslint/utils";
 
 import { isRegexFunction } from "../arkregex/calls.ts";
+import { lacksStrictNullChecksIn } from "../arkregex/strictNullChecks.ts";
 import { getDestructuredValue } from "../nodes.ts";
 import { createRule } from "../utils.ts";
 
 export const rule = createRule<[], "as">({
 	create(context) {
 		const { sourceCode } = context;
+
+		// Without strictNullChecks, arkregex's types infer never for classes
+		if (lacksStrictNullChecksIn(sourceCode)) {
+			return {};
+		}
 
 		function isAs(
 			node: TSESTree.MemberExpression | TSESTree.Property,

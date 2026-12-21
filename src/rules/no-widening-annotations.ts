@@ -2,11 +2,17 @@ import { AST_NODE_TYPES, TSESLint, TSESTree } from "@typescript-eslint/utils";
 
 import { getRegexCall } from "../arkregex/calls.ts";
 import { isWideRegexType } from "../arkregex/imports.ts";
+import { lacksStrictNullChecksIn } from "../arkregex/strictNullChecks.ts";
 import { createRule } from "../utils.ts";
 
 export const rule = createRule<[], "removeAnnotation" | "widening">({
 	create(context) {
 		const { sourceCode } = context;
+
+		// Without strictNullChecks, arkregex's types infer never for classes
+		if (lacksStrictNullChecksIn(sourceCode)) {
+			return {};
+		}
 
 		return {
 			'VariableDeclaration[kind="const"] > VariableDeclarator'(

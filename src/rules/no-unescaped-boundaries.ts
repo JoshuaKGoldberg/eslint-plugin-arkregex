@@ -81,7 +81,7 @@ export const rule = createRule<[], "escapeBoundary" | "unescaped">({
 });
 
 /**
- * Whether escaping each backspace in a pattern adds as many word boundaries.
+ * Whether escaping each backspace outside a class adds as many word boundaries.
  * It doesn't when one is quantified, as in \b+, which is a syntax error, or comes
  * after an escaped backslash, as in \x5c\b becoming \\b.
  */
@@ -95,17 +95,34 @@ function addsBoundaries(
 		return true;
 	}
 
-	if (pattern.split("\x08").length - 1 !== backspaces) {
+	const before = parsePattern(pattern, flags ?? "");
+	if (!before) {
 		return false;
 	}
 
-	const before = parsePattern(pattern, flags ?? "");
-	const after = parsePattern(pattern.replaceAll("\x08", "\\b"), flags ?? "");
+	// The fix escapes \b string escapes outside classes, which must be all of these,
+	// as others, such as \x08, would be written another way
+	const starts: number[] = [];
+	visitRegExpAST(before, {
+		onCharacterEnter(node) {
+			if (node.value === 8 && node.raw === "\x08" && !isInClass(node)) {
+				starts.push(node.start);
+			}
+		},
+	});
+
+	if (starts.length !== backspaces) {
+		return false;
+	}
+
+	const escaped = starts.reduceRight(
+		(text, start) => `${text.slice(0, start)}\\b${text.slice(start + 1)}`,
+		pattern,
+	);
+	const after = parsePattern(escaped, flags ?? "");
 
 	return (
-		!!before &&
-		!!after &&
-		countBoundaries(after) === countBoundaries(before) + backspaces
+		!!after && countBoundaries(after) === countBoundaries(before) + backspaces
 	);
 }
 
@@ -121,4 +138,14 @@ function countBoundaries(pattern: AST.Pattern) {
 	});
 
 	return count;
+}
+
+function isInClass(node: AST.Node) {
+	for (let current = node.parent; current; current = current.parent) {
+		if (current.type === "CharacterClass") {
+			return true;
+		}
+	}
+
+	return false;
 }

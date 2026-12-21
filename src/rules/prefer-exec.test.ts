@@ -5,6 +5,15 @@ const declarations = `import { regex } from "arkregex"; declare const value: str
 
 typedRuleTester.run("prefer-exec", rule, {
 	invalid: [
+		// The result goes somewhere typed as RegExpMatchArray, which exec's may not fit
+		...[
+			`let match = value.match(regex("^v(\\d+)$"));`,
+			`export const all = [value].map((line) => line.match(regex("^v(\\d+)$")));`,
+			`declare function use(match: RegExpMatchArray | null): void; use(value.match(regex("a")));`,
+		].map((code) => ({
+			code: `${declarations}${code}`,
+			errors: [{ messageId: "preferExec" as const, suggestions: [] }],
+		})),
 		{
 			code: `
 import { regex } from "arkregex";

@@ -190,6 +190,14 @@ value.match(regex("a+", "g"));
 		...[
 			String.raw`/(ab)(\1\1)\2\2\2/i`,
 			// Each escape and run of text takes arkregex's types another step
+			// Under i, each character takes one, as do {, } and ] without u or v
+			String.raw`/^v1-550e8400-e29b-41d4-a716-446655440000-\d+\.json$/i`,
+			String.raw`/^{a}{b}{c}{d}{e}{f}{g}{h}{i}{j}{k}{l}{m}{n}{o}{p}$/`,
+			// What capturing groups contain adds to the steps after them, and
+			// alternatives add up
+			String.raw`/(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)/u`,
+			String.raw`/^(\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.)\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.$/`,
+			String.raw`/^(?:\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.|\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.)$/`,
 			String.raw`/a\.b\.c\.d\.e\.f\.g\.h\.i\.j\.k\.l\.m\.n\.o\.p\.q\.r\.s\.t\.u\.v\.w\.x\.y/g`,
 			// Chains like this took seconds to count, as each group counted the ones before it again
 			String.raw`/(a)(\1\1\1\1\1)(\2\2\2\2\2)(\3\3\3\3\3)(\4\4\4\4\4)(\5\5\5\5\5)(\6\6\6\6\6)(\7\7\7\7\7)(\8\8\8\8\8)(\9\9\9\9\9)(\10\10\10\10\10)(\11\11\11\11\11)/i`,

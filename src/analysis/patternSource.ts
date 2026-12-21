@@ -28,6 +28,7 @@ import {
 	getStringValueRange,
 	isStringLiteral,
 } from "./nodes.ts";
+import { countSequenceSteps, maximumSequenceSteps } from "./sequenceSteps.ts";
 import { hasStaleCaseFolding } from "./staleCaseFolding.ts";
 import { hasStaleProperty } from "./staleProperties.ts";
 import { parseFlags } from "./syntax.ts";
@@ -175,10 +176,32 @@ export class PatternSource {
 
 		return (
 			this.#regexCall.as ||
-			this.#getRejections(this.value, flags).every((rejection) =>
+			(this.#getRejections(this.value, flags).every((rejection) =>
 				rejections.includes(rejection),
-			)
+			) &&
+				// i makes arkregex's types take a step for each character
+				!this.#deepens(this.value, flags))
 		);
+	}
+
+	/**
+	 * Whether a pattern takes arkregex's types more steps than TypeScript allows, and
+	 * more than this one, as when unwrapping (?:) joins two sequences.
+	 */
+	#deepens(pattern: string, flags: string) {
+		const ast = parsePattern(pattern, flags);
+		if (!ast) {
+			return false;
+		}
+
+		const steps = countSequenceSteps(ast, flags);
+		if (steps <= maximumSequenceSteps) {
+			return false;
+		}
+
+		const before = parsePattern(this.value, this.#flags);
+
+		return !before || steps > countSequenceSteps(before, this.#flags);
 	}
 
 	/**
@@ -240,16 +263,16 @@ export class PatternSource {
 		return hasTypeCaseMismatch(ast, flags) || hasStaleCaseFolding(ast, flags);
 	}
 
-	/**
-	 * Whether an edit puts astral characters, such as 😀, where arkregex's types split
-	 * them into their UTF-16 halves: under quantifiers, as 😀? is typed "\uD83D" | "😀",
-	 * and in classes it lists, as [😀] is typed "\uD83D" | "\uDE00".
-	 */
 	#hasCaseRisk() {
 		this.#caseRisk ??= this.#findCaseRisk();
 		return this.#caseRisk;
 	}
 
+	/**
+	 * Whether an edit puts astral characters, such as 😀, where arkregex's types split
+	 * them into their UTF-16 halves: under quantifiers, as 😀? is typed "\uD83D" | "😀",
+	 * and in classes it lists, as [😀] is typed "\uD83D" | "\uDE00".
+	 */
 	#splitsAstral(changed: string) {
 		// Whether a split shows in the types depends on what's around it, such as a
 		// neighbor typed as string, or the i flag's limit on listed letters, so edits
@@ -327,6 +350,7 @@ export class PatternSource {
 		if (
 			!this.accepts(changed) ||
 			this.#splitsAstral(changed) ||
+			this.#deepens(changed, this.#flags) ||
 			this.#hasStaleProperty() ||
 			this.#hasCaseRisk()
 		) {
