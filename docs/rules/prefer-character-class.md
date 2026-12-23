@@ -1,5 +1,7 @@
 # prefer-character-class
 
+📝 Prefer character classes over alternatives of single characters.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

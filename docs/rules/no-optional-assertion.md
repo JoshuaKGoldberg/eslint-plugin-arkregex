@@ -1,5 +1,7 @@
 # no-optional-assertion
 
+📝 Disallow assertions that don't have to match.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

@@ -1,5 +1,7 @@
 # no-useless-lazy
 
+📝 Disallow lazy quantifiers where being lazy has no effect.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

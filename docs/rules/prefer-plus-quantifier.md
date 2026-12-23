@@ -1,5 +1,7 @@
 # prefer-plus-quantifier
 
+📝 Prefer `+` over `{1,}`.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

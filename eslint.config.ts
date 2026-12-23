@@ -73,20 +73,6 @@ export default defineConfig(
 		},
 	},
 	{
-		// These are adapted from eslint-plugin-regexp
-		files: ["src/analysis/**/*.ts", "src/rules/patterns/**/*.ts"],
-		rules: {
-			// Most of these are for array elements, whose types don't include undefined
-			"@typescript-eslint/no-non-null-assertion": "off",
-			"@typescript-eslint/no-unnecessary-condition": "off",
-
-			"jsdoc/match-description": "off",
-
-			// These only contain types
-			"n/no-missing-import": ["error", { allowModules: ["estree"] }],
-		},
-	},
-	{
 		extends: [vitest.configs.recommended],
 		files: ["**/*.test.*"],
 		rules: {

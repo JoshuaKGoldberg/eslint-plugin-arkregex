@@ -1,5 +1,7 @@
 # match-any
 
+📝 Enforce one way of writing a class that matches any character.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

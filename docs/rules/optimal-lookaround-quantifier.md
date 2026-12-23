@@ -1,5 +1,7 @@
 # optimal-lookaround-quantifier
 
+📝 Disallow quantifiers at the edge of lookarounds that match more than they need to.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).

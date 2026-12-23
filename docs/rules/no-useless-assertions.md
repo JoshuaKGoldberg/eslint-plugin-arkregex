@@ -1,5 +1,7 @@
 # no-useless-assertions
 
+📝 Disallow assertions that always or never match.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).

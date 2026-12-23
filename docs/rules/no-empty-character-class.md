@@ -1,5 +1,7 @@
 # no-empty-character-class
 
+📝 Disallow character classes that can't match anything.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

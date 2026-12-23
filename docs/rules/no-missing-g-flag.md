@@ -1,5 +1,7 @@
 # no-missing-g-flag
 
+📝 Disallow passing patterns without the `g` flag to `matchAll()` and `replaceAll()`.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

@@ -1,5 +1,7 @@
 # no-obscure-range
 
+📝 Disallow character ranges that aren't obvious.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

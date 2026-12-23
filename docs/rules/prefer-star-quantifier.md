@@ -1,5 +1,7 @@
 # prefer-star-quantifier
 
+📝 Prefer `*` over `{0,}`.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

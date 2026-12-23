@@ -1,5 +1,7 @@
 # no-misleading-capturing-group
 
+📝 Disallow capturing groups that don't capture what they seem to.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).

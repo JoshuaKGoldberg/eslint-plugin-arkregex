@@ -1,5 +1,7 @@
 # no-extra-lookaround-assertions
 
+📝 Disallow lookarounds that are unnecessarily nested.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

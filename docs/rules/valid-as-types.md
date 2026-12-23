@@ -1,5 +1,7 @@
 # valid-as-types
 
+📝 Enforce that the type arguments of `regex.as()` match its pattern and flags.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->
