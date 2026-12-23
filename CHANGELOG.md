@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.0](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.1.0...0.2.0) (2026-12-23)
+
+### Features
+
+- raise minimum ESLint version to 9.15 and remove unreachable code ([#10](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/10)) ([beded67](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/beded67e17135d0072de7d00f85dfa7ea6aa1991)), closes [#9](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/9)
+
 ## 0.1.0 (2026-12-23)
 
 ### Features
