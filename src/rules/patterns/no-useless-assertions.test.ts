@@ -1167,6 +1167,53 @@ regex("foo|b(?:oo)|baz");
 				},
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?=a^)a");
+`,
+			errors: [
+				{ column: 12, endColumn: 13, line: 3, messageId: "alwaysRejectByChar" },
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?!a^)a");
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 13,
+					line: 3,
+					messageId: "alwaysRejectByChar",
+					suggestions: [
+						{
+							messageId: "rejectSuggestion",
+							output: `
+import { regex } from "arkregex";
+regex("a");
+`,
+						},
+					],
+				},
+			],
+		},
+		// Removing the \b would create a {1,2} quantifier
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("((?:)){1,\\b2}");
+`,
+			errors: [
+				{
+					column: 17,
+					endColumn: 20,
+					line: 3,
+					messageId: "alwaysAcceptOrRejectFollowedByWord",
+				},
+			],
+		},
 	],
 	valid: [
 		String.raw`
@@ -1283,6 +1330,22 @@ regex(
 import { regex } from "arkregex";
 const orig = regex("^https?:\\/\\/", "i");
 const clone = regex(orig);
+`,
+		`
+import { regex } from "arkregex";
+regex("(?=ab)a");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?=a$)a");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?=a\\b)a");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?=\\w(?=))h");
 `,
 	],
 });
