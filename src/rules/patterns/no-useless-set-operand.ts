@@ -1,16 +1,20 @@
-import { toUnicodeSet } from "regexp-ast-analysis";
+import type { ReadonlyFlags } from "regexp-ast-analysis";
+
+import { hasSomeDescendant, toUnicodeSet } from "regexp-ast-analysis";
 
 import type {
 	CharacterClassElement,
 	ClassSetOperand,
 	ExpressionCharacterClass,
 	Node,
+	Pattern,
 	StringAlternative,
 } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
 import { definePatternVisitor } from "../../analysis/context.ts";
+import { parsePattern } from "../../patterns/parse.ts";
 import { createPatternRule } from "../../utils.ts";
 
 type FlatElement = CharacterClassElement | StringAlternative;
@@ -45,6 +49,21 @@ function getFlatElements(
 	return [];
 }
 
+/** Whether the expression at the same place in a changed pattern matches the same text. */
+function isSameExpression(
+	changed: Pattern,
+	expression: ExpressionCharacterClass["expression"],
+	flags: ReadonlyFlags,
+) {
+	return hasSomeDescendant(
+		changed,
+		(node) =>
+			node.type === expression.type &&
+			node.start === expression.start &&
+			toUnicodeSet(node, flags).equals(toUnicodeSet(expression, flags)),
+	);
+}
+
 function removeDescendant(root: Node, e: FlatElement): string {
 	let { end, start } = e;
 
@@ -72,7 +91,7 @@ function removeDescendant(root: Node, e: FlatElement): string {
 export const rule = createPatternRule({
 	create(context) {
 		function createVisitor(patternContext: PatternContext): PatternVisitor {
-			const { fixReplaceNode, flags, getPatternLocation, node } =
+			const { fixReplaceNode, flags, getPatternLocation, node, pattern } =
 				patternContext;
 
 			if (!flags.unicodeSets) {
@@ -89,6 +108,27 @@ export const rule = createPatternRule({
 				}
 
 				return fixReplaceNode(expr, "[]");
+			}
+
+			function fixRemoveDescendant(
+				root: ExpressionCharacterClass["expression"],
+				descendant: FlatElement,
+			) {
+				return fixReplaceNode(root, () => {
+					const replacement = removeDescendant(root, descendant);
+					const changed = parsePattern(
+						pattern.slice(0, root.start) +
+							replacement +
+							pattern.slice(root.end),
+						"v",
+					);
+
+					// What's around an element can change meaning without it, as when
+					// [a^b] becomes [^b]
+					return changed && isSameExpression(changed, root, flags)
+						? replacement
+						: null;
+				});
 			}
 
 			return {
@@ -149,7 +189,7 @@ export const rule = createPatternRule({
 							data: {
 								expr: e.raw,
 							},
-							fix: fixReplaceNode(iNode, removeDescendant(iNode, e)),
+							fix: fixRemoveDescendant(iNode, e),
 							loc: getPatternLocation(e),
 							messageId: "subtractionRemove",
 							node,
@@ -196,7 +236,7 @@ export const rule = createPatternRule({
 							data: {
 								expr: e.raw,
 							},
-							fix: fixReplaceNode(sNode, removeDescendant(sNode, e)),
+							fix: fixRemoveDescendant(sNode, e),
 							loc: getPatternLocation(e),
 							messageId: "subtractionRemove",
 							node,

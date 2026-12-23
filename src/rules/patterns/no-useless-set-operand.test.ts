@@ -182,6 +182,37 @@ import { regex } from "arkregex";
 regex("[\\w--\\q{a}]", "v");
 `,
 		},
+		// Removing the [\)] would make the class start with ^
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[\\w--[[\\)]^\\d\\s]]", "v");
+`,
+			errors: [
+				{ column: 15, endColumn: 20, line: 3, messageId: "subtractionRemove" },
+				{ column: 16, endColumn: 19, line: 3, messageId: "subtractionRemove" },
+				{ column: 20, endColumn: 21, line: 3, messageId: "subtractionRemove" },
+				{ column: 24, endColumn: 27, line: 3, messageId: "subtractionRemove" },
+			],
+			output: [
+				String.raw`
+import { regex } from "arkregex";
+regex("[\\w--[[]^\\d\\s]]", "v");
+`,
+				String.raw`
+import { regex } from "arkregex";
+regex("[\\w--[[]\\d\\s]]", "v");
+`,
+				String.raw`
+import { regex } from "arkregex";
+regex("[\\w--[\\d\\s]]", "v");
+`,
+				String.raw`
+import { regex } from "arkregex";
+regex("[\\w--[\\d]]", "v");
+`,
+			],
+		},
 	],
 	valid: [
 		String.raw`
