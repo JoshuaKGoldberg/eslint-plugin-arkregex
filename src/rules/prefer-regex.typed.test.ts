@@ -70,6 +70,20 @@ check(regex("a"));`,
 				},
 			],
 		},
+		// Parameters that only take RegExps
+		{
+			code: `
+import { regex } from "arkregex";
+declare function check(pattern: RegExp): void;
+check(/a/);
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `
+import { regex } from "arkregex";
+declare function check(pattern: RegExp): void;
+check(regex("a"));
+`,
+		},
 	],
 	valid: [],
 });
