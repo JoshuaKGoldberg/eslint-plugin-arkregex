@@ -144,7 +144,7 @@ function insertImport(
 	}
 
 	const statement =
-		body.find((node) => !("directive" in node && node.directive)) ?? body[0];
+		body[body.findIndex((node) => !("directive" in node && node.directive))];
 
 	return fixer.insertTextBefore(
 		getAttachedComment(statement, sourceCode) ?? statement,

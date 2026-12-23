@@ -62,18 +62,12 @@ export function isGlobal(
 export function getDestructuredValue(
 	property: TSESTree.Property,
 ): TSESTree.Node | undefined {
-	const pattern = property.parent;
-
-	if (pattern.type !== AST_NODE_TYPES.ObjectPattern) {
-		return undefined;
-	}
-
-	const { parent } = pattern;
+	const { parent } = property.parent as TSESTree.ObjectPattern;
 
 	switch (parent.type) {
 		case AST_NODE_TYPES.AssignmentExpression:
 		case AST_NODE_TYPES.AssignmentPattern:
-			return parent.left === pattern ? parent.right : undefined;
+			return parent.right;
 
 		case AST_NODE_TYPES.VariableDeclarator:
 			return parent.init ?? undefined;

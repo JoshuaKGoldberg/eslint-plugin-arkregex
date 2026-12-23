@@ -325,8 +325,7 @@ function getPrivateMembers(sourceCode: SourceCode) {
 
 function getTypeInformation(sourceCode: SourceCode) {
 	const { esTreeNodeToTSNodeMap, program } =
-		(sourceCode.parserServices as
-			Partial<ParserServicesWithTypeInformation> | undefined) ?? {};
+		sourceCode.parserServices as Partial<ParserServicesWithTypeInformation>;
 
 	return esTreeNodeToTSNodeMap && program
 		? { esTreeNodeToTSNodeMap, program }

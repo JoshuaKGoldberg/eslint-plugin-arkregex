@@ -211,7 +211,7 @@ function getTemplateString(
 					raw: quasis.map(({ value }) =>
 						kind === "raw"
 							? value.raw.replaceAll(/\r\n?/g, "\n")
-							: (value.cooked ?? ""),
+							: String(value.cooked),
 					),
 				},
 				...values,

@@ -18,7 +18,7 @@ function describeReference(reference: CapturingGroupReference) {
 		.join(" ");
 }
 
-function getReferences(code: string, strictTypes = true) {
+function getReferences(code: string) {
 	return analyzeCode(code, (context, find) => {
 		const raw = /\/\(a\)\(b\)\/g?/.exec(code)![0];
 		const node = find(raw, "Literal");
@@ -29,7 +29,6 @@ function getReferences(code: string, strictTypes = true) {
 				parseFlags(raw.slice(raw.lastIndexOf("/") + 1)),
 				2,
 				context,
-				{ strictTypes },
 			),
 		].map(describeReference);
 	});
@@ -171,10 +170,9 @@ describe(extractCapturingGroupReferences, () => {
 	});
 
 	it.each([
-		["value.search(/(a)(b)/);", ["UnknownUsage"], ["WithoutRef search"]],
-		["[].search(/(a)(b)/);", ["UnknownUsage"], ["UnknownUsage"]],
-	])("%s with and without strict types", (code, strict, loose) => {
-		expect(getReferences(code, true)).toEqual(strict);
-		expect(getReferences(code, false)).toEqual(loose);
+		["value.search(/(a)(b)/);", ["UnknownUsage"]],
+		["[].search(/(a)(b)/);", ["UnknownUsage"]],
+	])("%s on values that aren't known to be strings", (code, expected) => {
+		expect(getReferences(code)).toEqual(expected);
 	});
 });

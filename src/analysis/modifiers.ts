@@ -129,11 +129,12 @@ export function getModifierFreePattern(
 			toSetSource(chars),
 			flags.unicodeSets ? "iv" : flags.unicode ? "iu" : "i",
 		);
-		const [element] = pattern?.alternatives[0]?.elements ?? [];
+		const [element] = pattern!.alternatives[0].elements;
 
-		return element?.type === "CharacterClass"
-			? toUnicodeSet(element, { ...flags, ignoreCase: true }).chars
-			: chars;
+		return toUnicodeSet(element as AST.CharacterClass, {
+			...flags,
+			ignoreCase: true,
+		}).chars;
 	}
 
 	/** Writes a class with escapes, which are valid in any mode, even v. */
@@ -345,12 +346,7 @@ export function getModifierFreePattern(
 	const pattern = parsePattern(
 		output,
 		flags.unicodeSets ? "v" : flags.unicode ? "u" : "",
-	);
-
-	// This shouldn't happen, but the original is better than nothing
-	if (!pattern) {
-		return unchanged;
-	}
+	)!;
 
 	return {
 		ast: {
@@ -368,17 +364,8 @@ export function getModifierFreePattern(
 			},
 			pattern,
 		},
-		getOriginal: (quantifier) => {
-			const original = quantifiers.get(
-				`${String(quantifier.start)}-${String(quantifier.end)}`,
-			);
-
-			if (!original) {
-				throw new Error(`Unknown quantifier ${quantifier.raw}`);
-			}
-
-			return original;
-		},
+		getOriginal: (quantifier) =>
+			quantifiers.get(`${String(quantifier.start)}-${String(quantifier.end)}`)!,
 		isCopy: (quantifier) =>
 			copies.has(`${String(quantifier.start)}-${String(quantifier.end)}`),
 	};

@@ -69,18 +69,15 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 		}
 
 		function breaksAt(
-			start: TSESTree.Node,
+			start: Exclude<TSESTree.Node, TSESTree.Program>,
 			startExecTypes: ts.Type[],
 			depth: number,
 		): boolean {
-			let current = start;
+			let current: Exclude<TSESTree.Node, TSESTree.Program> = start;
 			let execTypes = narrowLike(startExecTypes, start);
 
 			for (;;) {
-				const parent: TSESTree.Node | undefined = current.parent;
-				if (!parent) {
-					return true;
-				}
+				const parent: TSESTree.Node = current.parent;
 
 				// !, and the left of ?? or ||, take out undefined as well as null
 				if (
@@ -170,10 +167,6 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 			}
 
 			const { parent } = current;
-
-			if (!parent) {
-				return true;
-			}
 
 			if (isTested(current)) {
 				return false;
@@ -447,9 +440,7 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 					? tuples.isUnion()
 						? tuples.types
 						: [tuples]
-					: type.isUnion()
-						? type.types
-						: [type];
+					: [type];
 
 				for (const owner of owners) {
 					// Elements of tuples like [string, undefined] read as never otherwise

@@ -36,7 +36,7 @@ export function findVariable(
 	node: Identifier,
 ): null | Scope.Variable {
 	return ASTUtils.findVariable(
-		getScope(context, node) as never,
+		context.sourceCode.getScope(node) as never,
 		node as never,
 	) as null | Scope.Variable;
 }
@@ -89,7 +89,7 @@ export function getStringIfConstant(
 
 	return ASTUtils.getStringIfConstant(
 		node as never,
-		getScope(context, node) as never,
+		context.sourceCode.getScope(node) as never,
 	);
 }
 
@@ -153,7 +153,7 @@ export function getStaticValue(
 
 	return ASTUtils.getStaticValue(
 		node as never,
-		getScope(context, node) as never,
+		context.sourceCode.getScope(node) as never,
 	);
 }
 
@@ -218,25 +218,6 @@ export function findFunction(
 
 		return null;
 	}
-}
-
-function getScope(context: Rule.RuleContext, currentNode: Node): Scope.Scope {
-	const scopeManager: Scope.ScopeManager = context.sourceCode.scopeManager;
-
-	let node: (Node & { parent?: Node }) | null = currentNode;
-	for (; node; node = node.parent ?? null) {
-		const scope = scopeManager.acquire(node, false);
-
-		if (scope) {
-			if (scope.type === "function-expression-name") {
-				return scope.childScopes[0];
-			}
-
-			return scope;
-		}
-	}
-
-	return scopeManager.scopes[0];
 }
 
 /**

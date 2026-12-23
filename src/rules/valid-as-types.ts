@@ -125,11 +125,11 @@ export const rule = createRule<[], MessageId>({
 					});
 				}
 
-				if (unknown.length) {
+				if (member && unknown.length) {
 					context.report({
 						data: { names: unknown.join(", ") },
 						messageId: "unknownNames",
-						node: member ?? fallbackNode,
+						node: member,
 					});
 				}
 			}

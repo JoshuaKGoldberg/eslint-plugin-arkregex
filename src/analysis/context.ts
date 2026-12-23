@@ -43,7 +43,7 @@ import { hasStaleProperty } from "./staleProperties.ts";
 import { parseFlags } from "./syntax.ts";
 import { getFlagsTypeChange } from "./typeReliance.ts";
 import { getUsageOfPattern } from "./usage.ts";
-import { cachedFn, lazy } from "./util.ts";
+import { lazy } from "./util.ts";
 
 /** A pattern given to `regex()` or `regex.as()`, and ways to report and fix it. */
 export interface PatternContext {
@@ -66,9 +66,7 @@ export interface PatternContext {
 	/** The flags as they're written. */
 	flagsString: string;
 	getAllCapturingGroups: () => CapturingGroup[];
-	getCapturingGroupReferences: (options?: {
-		strictTypes?: boolean;
-	}) => CapturingGroupReference[];
+	getCapturingGroupReferences: () => CapturingGroupReference[];
 	getFlagLocation: (flag: string) => AST.SourceLocation;
 	getFlagsLocation: () => AST.SourceLocation;
 	getPatternLocation: (
@@ -223,17 +221,14 @@ function createPatternContext(
 	}
 
 	const getAllCapturingGroups = lazy(() => extractCaptures(patternAst).groups);
-	const getReferences = cachedFn((options: { strictTypes: boolean }) => [
+	const getCapturingGroupReferences = lazy(() => [
 		...extractCapturingGroupReferences(
 			regexNode,
 			flags,
 			getAllCapturingGroups().length,
 			context,
-			options,
 		),
 	]);
-	const strict = { strictTypes: true };
-	const loose = { strictTypes: false };
 
 	return {
 		fixReplaceFlags:
@@ -293,15 +288,11 @@ function createPatternContext(
 		},
 		fixReplaceQuant: (quantifier, replacement) => (fixer) => {
 			const [start, end] = getQuantifierOffsets(quantifier);
-			const changesGreedy =
-				typeof replacement !== "string" &&
-				replacement.greedy !== undefined &&
-				replacement.greedy !== quantifier.greedy;
 
 			return (
 				patternSource
 					.getReplaceRange({
-						end: quantifier.start + end + (changesGreedy ? 1 : 0),
+						end: quantifier.start + end,
 						start: quantifier.start + start,
 					})
 					?.replace(
@@ -315,8 +306,7 @@ function createPatternContext(
 		flags: toCache(flags),
 		flagsString,
 		getAllCapturingGroups,
-		getCapturingGroupReferences: ({ strictTypes = true } = {}) =>
-			getReferences(strictTypes ? strict : loose),
+		getCapturingGroupReferences,
 		getFlagLocation: (flag) =>
 			getFlagLocation(sourceCode, regexNode, flagsNode, flag),
 		getFlagsLocation: () => getFlagsLocation(sourceCode, regexNode, flagsNode),
@@ -664,20 +654,13 @@ function isOnlyChange(
 }
 
 /**
- * Removes the given alternative from its parent.
+ * Removes the given alternative from its parent, which must have others.
  */
 export function fixRemoveAlternative(
 	context: PatternContext,
 	alternative: Alternative,
 ): (fixer: Rule.RuleFixer) => null | Rule.Fix[] {
 	const { parent } = alternative;
-	if (parent.alternatives.length === 1) {
-		// We can't really remove an alternative if the parent only has one.
-		// So instead, we will replace the alternative with an empty character
-		// set. This ensure that the alternative is *functionally* removed.
-		return context.fixReplaceNode(alternative, "[]");
-	}
-
 	return context.fixReplaceNode(parent, () => {
 		let { end, start } = alternative;
 		if (parent.alternatives[0] === alternative) {
