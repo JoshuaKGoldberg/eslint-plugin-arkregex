@@ -486,5 +486,10 @@ regex("[a--b--[c]]", "v");
 import { regex } from "arkregex";
 regex("[[^^]\\D]", "v");
 `,
+		// [^--[a]] would start with a negation
+		`
+import { regex } from "arkregex";
+regex("[[^a]&&^]", "v");
+`,
 	],
 });
