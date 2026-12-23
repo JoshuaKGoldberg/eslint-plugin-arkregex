@@ -1,5 +1,6 @@
 import type { Rule } from "eslint";
 
+import { visitRegExpAST } from "@eslint-community/regexpp";
 import { CharSet, JS } from "refa";
 import { Chars, toUnicodeSet } from "regexp-ast-analysis";
 
@@ -7,6 +8,7 @@ import type {
 	CharacterClass,
 	CharacterClassElement,
 	Node,
+	Pattern,
 	StringAlternative,
 } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
@@ -27,6 +29,7 @@ import { mention } from "../../analysis/mention.ts";
 import { hasStaleCaseFolding } from "../../analysis/staleCaseFolding.ts";
 import { UsageOfPattern } from "../../analysis/usage.ts";
 import { cachedFn } from "../../analysis/util.ts";
+import { parsePattern } from "../../patterns/parse.ts";
 import { createPatternRule } from "../../utils.ts";
 
 type FlatClassElement = CharacterClassElement | StringAlternative;
@@ -97,11 +100,44 @@ function without<T>(iter: Iterable<T>, set: ReadonlySet<T>): T[] {
 	return result;
 }
 
+/** Describes a pattern's character classes, apart from some of their elements. */
+function describeClasses(ast: Pattern, removed: readonly Node[] = []) {
+	const classes: unknown[] = [];
+
+	visitRegExpAST(ast, {
+		onCharacterClassEnter({ elements, end, negate, start }) {
+			if (removed.some((node) => node.start <= start && end <= node.end)) {
+				return;
+			}
+
+			classes.push([
+				negate,
+				...elements
+					.flatMap((element): FlatClassElement[] =>
+						element.type === "ClassStringDisjunction"
+							? element.alternatives
+							: [element],
+					)
+					.filter((element) => !removed.includes(element))
+					// Classes in classes are described on their own
+					.map(({ raw, type }) =>
+						type === "CharacterClass" || type === "ExpressionCharacterClass"
+							? type
+							: raw,
+					),
+			]);
+		},
+	});
+
+	return JSON.stringify(classes);
+}
+
 /**
  * Removes all the given nodes from the given pattern.
  */
 function removeAll(
 	fixer: Rule.RuleFixer,
+	patternAst: Pattern,
 	patternSource: PatternSource,
 	nodes: readonly Node[],
 	flags: string,
@@ -144,6 +180,15 @@ function removeAll(
 	for (const { end, start } of sorted) {
 		pattern = pattern.slice(0, start - removed) + pattern.slice(end - removed);
 		removed += end - start;
+	}
+
+	// What's left can mean something else, as in [A-C1a-c-9] becoming [A-C1-9]
+	const changedAst = parsePattern(pattern, flags);
+	if (
+		!changedAst ||
+		describeClasses(changedAst) !== describeClasses(patternAst, nodes)
+	) {
+		return null;
 	}
 
 	// The pattern and flags are each checked on their own, so this checks them together,
@@ -284,6 +329,7 @@ export const rule = createPatternRule({
 						fix(fixer) {
 							const patternFix = removeAll(
 								fixer,
+								patternAst,
 								patternSource,
 								uselessElements,
 								getIgnoreCaseFlagsString(flagsString),
