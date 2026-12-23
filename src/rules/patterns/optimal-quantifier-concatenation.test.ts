@@ -946,6 +946,11 @@ regex("\\w+\\d{4}");
 import { regex } from "arkregex";
 regex("\\w+a");
 `,
+		// Characters in strings can't match by themselves
+		String.raw`
+import { regex } from "arkregex";
+regex("[\\q{ab|ba}]+b*", "v");
+`,
 		String.raw`
 import { regex } from "arkregex";
 regex("\\w{3,5}\\d{2,4}");

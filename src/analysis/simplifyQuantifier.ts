@@ -9,6 +9,7 @@ import {
 	isEmpty,
 	isPotentiallyZeroLength,
 	isZeroLength,
+	toUnicodeSet,
 } from "regexp-ast-analysis";
 
 import type {
@@ -212,13 +213,11 @@ function canAbsorbElementFast(
 		quantifier.element.type === "CharacterClass" ||
 		quantifier.element.type === "CharacterSet"
 	) {
-		if (quantifier.max !== Infinity) {
-			// This check is redundant because of the star check above,
-			// but it makes the reasoning more local.
-			return false;
-		}
-
-		if (qChar.exact && qChar.chars.isSupersetOf(eChar.chars)) {
+		// Strings such as [\q{ab}] consume characters that they don't match alone
+		if (
+			toUnicodeSet(quantifier.element, flags).accept.isEmpty &&
+			qChar.chars.isSupersetOf(eChar.chars)
+		) {
 			return true;
 		}
 	}
