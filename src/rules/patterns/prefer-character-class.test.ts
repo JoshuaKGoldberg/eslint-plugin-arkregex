@@ -502,6 +502,63 @@ import { regex } from "arkregex";
 regex("(?:[ab])");
 `,
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[d]|[]");
+`,
+			errors: [{ column: 12, endColumn: 14, line: 3, messageId: "unexpected" }],
+			output: `
+import { regex } from "arkregex";
+regex("[d]");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[]|[<]");
+`,
+			errors: [{ column: 8, endColumn: 10, line: 3, messageId: "unexpected" }],
+			output: `
+import { regex } from "arkregex";
+regex("[<]");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[]|[^b]", "v");
+`,
+			errors: [{ column: 8, endColumn: 15, line: 3, messageId: "unexpected" }],
+			output: `
+import { regex } from "arkregex";
+regex("[[^b]]", "v");
+`,
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nregex(`x|[\n]|a|b`);\n',
+			errors: [
+				{
+					column: 8,
+					endColumn: 6,
+					endLine: 4,
+					line: 3,
+					messageId: "unexpected",
+				},
+			],
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nregex(`(?:\n|a|\\\\s)`);\n',
+			errors: [
+				{
+					column: 11,
+					endColumn: 7,
+					endLine: 4,
+					line: 3,
+					messageId: "unexpected",
+				},
+			],
+		},
 	],
 	valid: [
 		`

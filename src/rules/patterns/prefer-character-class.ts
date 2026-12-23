@@ -1,4 +1,3 @@
-import type { Position, SourceLocation } from "estree";
 import type { CharSet } from "refa";
 import type { FirstConsumedChar, ReadonlyFlags } from "regexp-ast-analysis";
 
@@ -18,7 +17,6 @@ import type {
 	ExpressionCharacterClass,
 	Group,
 	LookaroundAssertion,
-	Node,
 	Pattern,
 } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
@@ -31,19 +29,6 @@ import {
 import { RESERVED_DOUBLE_PUNCTUATOR_CHARS } from "../../analysis/syntax.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
 
-/**
- * Find the first index of an element that satisfies the given condition.
- */
-function findIndex<T>(
-	arr: readonly T[],
-	condFn: (item: T, index: number) => boolean,
-): number {
-	return arr.findIndex(condFn);
-}
-
-/**
- * Find the last index of an element that satisfies the given condition.
- */
 type CharElementArray = Readonly<CharacterClassElement>[];
 
 type NodeWithAlternatives =
@@ -75,18 +60,6 @@ interface RawCharAlternative {
 interface RawNonCharAlternative {
 	readonly alternative: Alternative;
 	readonly isCharacter: false;
-}
-function findLastIndex<T>(
-	arr: readonly T[],
-	condFn: (item: T, index: number) => boolean,
-): number {
-	for (let i = arr.length - 1; i >= 0; i--) {
-		if (condFn(arr[i], i)) {
-			return i;
-		}
-	}
-
-	return -1;
 }
 
 /**
@@ -444,32 +417,6 @@ function getParentPrefixAndSuffix(
 	}
 }
 
-/**
- * Returns the minimum position.
- */
-function minPos(a: Position, b: Position): Position {
-	if (a.column < b.column) {
-		return a;
-	} else if (b.column < a.column) {
-		return b;
-	}
-
-	return a.line < b.line ? a : b;
-}
-
-/**
- * Returns the maximum position.
- */
-function maxPos(a: Position, b: Position): Position {
-	if (a.column > b.column) {
-		return a;
-	} else if (b.column > a.column) {
-		return b;
-	}
-
-	return a.line > b.line ? a : b;
-}
-
 export const rule = createPatternRule({
 	create(context) {
 		const minCharacterAlternatives: number =
@@ -494,22 +441,6 @@ export const rule = createPatternRule({
 			) {
 				const [prefix, suffix] = getParentPrefixAndSuffix(n);
 				return fixReplaceNode(n, prefix + newAlternatives + suffix);
-			}
-
-			/**
-			 * Returns the combined location of the locations of the given
-			 * elements.
-			 */
-			function unionRegexpLocations(elements: Node[]): SourceLocation {
-				let { end, start } = getPatternLocation(elements[0]);
-
-				for (let i = 1; i < elements.length; i++) {
-					const other = getPatternLocation(elements[1]);
-					start = minPos(start, other.start);
-					end = maxPos(end, other.end);
-				}
-
-				return { end, start };
 			}
 
 			function process(n: NodeWithAlternatives): void {
@@ -566,20 +497,19 @@ export const rule = createPatternRule({
 						// Try to narrow down the range of which alternatives changed as much as possible.
 						// This won't change that we replace the whole element but it will give a lot more precise error
 						// messages for elements with many alternatives.
-						const firstChanged = findIndex(
-							parsedAlts,
-							(a, i) => a.raw !== n.alternatives[i].raw,
+						const removedCount = n.alternatives.length - parsedAlts.length;
+						const firstChanged = n.alternatives.findIndex(
+							(alt, i) => alt.raw !== parsedAlts.at(i)?.raw,
 						);
-						const lastChanged = findLastIndex(parsedAlts, (a, i) => {
-							const index = n.alternatives.length + i - parsedAlts.length;
-							return a.raw !== n.alternatives[index].raw;
-						});
-						const changedNodes = [
-							n.alternatives[firstChanged],
-							n.alternatives[
-								n.alternatives.length + lastChanged - parsedAlts.length
-							],
-						];
+						const lastChanged = n.alternatives.findLastIndex(
+							(alt, i) => alt.raw !== parsedAlts[i - removedCount]?.raw,
+						);
+
+						// Alternatives can be in different strings, which can be in any order
+						const positions = [firstChanged, lastChanged]
+							.map((i) => getPatternLocation(n.alternatives[i]))
+							.flatMap(({ end, start }) => [start, end])
+							.sort((a, b) => a.line - b.line || a.column - b.column);
 
 						context.report({
 							fix: parsedAlts.some((a) => a.isCharacter && a.joinsElements)
@@ -588,7 +518,7 @@ export const rule = createPatternRule({
 										n,
 										parsedAlts.map((a) => a.raw).join("|"),
 									),
-							loc: unionRegexpLocations(changedNodes),
+							loc: { end: positions[3], start: positions[0] },
 							messageId: "unexpected",
 							node,
 						});
