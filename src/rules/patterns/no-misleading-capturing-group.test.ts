@@ -93,6 +93,84 @@ regex("^([a\\q{abc}]*).+", "v");
 `,
 			errors: [{ column: 10, endColumn: 22, line: 3, messageId: "trading" }],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex(".*((a)?)");
+`,
+			errors: [
+				{ column: 11, endColumn: 15, line: 3, messageId: "removeQuant" },
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a*(a+)");
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 13,
+					line: 3,
+					messageId: "replaceQuant",
+					suggestions: [
+						{
+							messageId: "suggestionReplace",
+							output: `
+import { regex } from "arkregex";
+regex("a*(a)");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\w+(\\d{3,})");
+`,
+			errors: [
+				{
+					column: 13,
+					endColumn: 20,
+					line: 3,
+					messageId: "replaceQuant",
+					suggestions: [
+						{
+							messageId: "suggestionReplace",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\w+(\\d{3})");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a*(a{2,}b)");
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 16,
+					line: 3,
+					messageId: "replaceQuant",
+					suggestions: [
+						{
+							messageId: "suggestionReplace",
+							output: `
+import { regex } from "arkregex";
+regex("a*(a{2}b)");
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		`
@@ -130,5 +208,41 @@ regex("^(a*).+", "u");
 `,
 			options: [{ reportBacktrackingEnds: false }],
 		},
+		String.raw`
+import { regex } from "arkregex";
+regex("(\\w*|)*");
+`,
+		`
+import { regex } from "arkregex";
+regex("((a{0}b)?)");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(\\w+?)");
+`,
+		`
+import { regex } from "arkregex";
+regex("(a{2})");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(.)(\\1)");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(a*)[\\q{}]", "v");
+`,
+		`
+import { regex } from "arkregex";
+regex("((?:aa)*)");
+`,
+		`
+import { regex } from "arkregex";
+regex("(a+)*b(a{2,})");
+`,
+		`
+import { regex } from "arkregex";
+regex("(aba)+");
+`,
 	],
 });

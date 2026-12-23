@@ -113,5 +113,9 @@ regex("[а-я А-Я]");
 `,
 			options: [{ allowed: ["alphanumeric", "а-я", "А-Я"] }],
 		},
+		`
+import { regex } from "arkregex";
+regex("[a-a]");
+`,
 	],
 });

@@ -152,6 +152,46 @@ import { regex } from "arkregex";
 regex("[\\q{a}]+", "v");
 `,
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:[a]+)*", "i");
+`,
+			errors: [{ column: 8, endColumn: 17, line: 3, messageId: "nested" }],
+			output: `
+import { regex } from "arkregex";
+regex("[a]*", "i");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:(a)+)?");
+`,
+			errors: [{ column: 8, endColumn: 17, line: 3, messageId: "nested" }],
+			output: `
+import { regex } from "arkregex";
+regex("(a)*");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:[^]+)*");
+`,
+			errors: [{ column: 8, endColumn: 17, line: 3, messageId: "nested" }],
+			output: `
+import { regex } from "arkregex";
+regex("[^]*");
+`,
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?:\\p{L}+)+", "u");
+`,
+			errors: [{ column: 8, endColumn: 20, line: 3, messageId: "nested" }],
+		},
 	],
 	valid: [
 		// b c can start after one b, but not after several
@@ -186,6 +226,14 @@ regex("(?:a+?)+");
 		String.raw`
 import { regex } from "arkregex";
 regex("(?:[\\q{a}])+", "v");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?:a{1})+");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?:a??|)+");
 `,
 	],
 });

@@ -1243,5 +1243,9 @@ regex("(,)[\\0]");
 import { regex } from "arkregex";
 regex("(,)[\\01]");
 `,
+		`
+import { regex } from "arkregex";
+regex("[[]]", "v");
+`,
 	],
 });

@@ -264,6 +264,36 @@ regex("(a)(?:\\1|b?)");
 				},
 			],
 		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(\\1?a)");
+`,
+			errors: [
+				{
+					column: 9,
+					endColumn: 13,
+					line: 3,
+					messageId: "empty",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("(\\1a)");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("()\\1?1");
+`,
+			errors: [{ column: 10, endColumn: 14, line: 3, messageId: "empty" }],
+		},
 	],
 	valid: [
 		`

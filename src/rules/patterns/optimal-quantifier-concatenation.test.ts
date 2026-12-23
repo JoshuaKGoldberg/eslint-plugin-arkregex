@@ -954,6 +954,31 @@ regex("[ab]*[\\q{a|bb}]", "v");
 				},
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a+()*");
+`,
+			errors: [{ column: 8, endColumn: 13, line: 3, messageId: "removeRight" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(.+)a+");
+`,
+			errors: [
+				{ column: 12, endColumn: 14, line: 3, messageId: "replaceQuant" },
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("a+(\\1?)");
+`,
+			errors: [
+				{ column: 11, endColumn: 15, line: 3, messageId: "nestedRemove" },
+			],
+		},
 	],
 	valid: [
 		// An odd number of characters needs both
@@ -1018,6 +1043,17 @@ regex("(?:a|b)?c", "v");
 			code: String.raw`
 import { regex } from "arkregex";
 regex("(\\d)\\d+");
+`,
+			options: [{ capturingGroups: "ignore" }],
+		},
+		`
+import { regex } from "arkregex";
+regex("a*(|$)|");
+`,
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(.+)a+");
 `,
 			options: [{ capturingGroups: "ignore" }],
 		},

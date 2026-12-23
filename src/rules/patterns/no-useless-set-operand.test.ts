@@ -213,11 +213,52 @@ regex("[\\w--[\\d]]", "v");
 `,
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[a&&a]", "v");
+`,
+			errors: [
+				{ column: 9, endColumn: 13, line: 3, messageId: "intersectionSubset" },
+			],
+			output: `
+import { regex } from "arkregex";
+regex("[a]", "v");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[a&&b&&c]", "v");
+`,
+			errors: [
+				{
+					column: 9,
+					endColumn: 16,
+					line: 3,
+					messageId: "intersectionDisjoint",
+				},
+				{
+					column: 9,
+					endColumn: 13,
+					line: 3,
+					messageId: "intersectionDisjoint",
+				},
+			],
+			output: `
+import { regex } from "arkregex";
+regex("[[]&&c]", "v");
+`,
+		},
 	],
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
 regex("[\\w--\\d]", "v");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[[[^a]]&&\\D]", "v");
 `,
 	],
 });

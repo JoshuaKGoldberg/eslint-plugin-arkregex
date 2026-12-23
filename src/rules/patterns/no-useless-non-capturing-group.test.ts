@@ -394,5 +394,9 @@ bar.exec("a");
 `,
 			options: [{ allowTop: "partial" }],
 		},
+		`
+import { regex } from "arkregex";
+regex("(?:|)*");
+`,
 	],
 });

@@ -286,6 +286,13 @@ regex("[\\q{\\x1f}]", "v");
 `,
 			errors: [{ column: 13, endColumn: 18, line: 3, messageId: "unexpected" }],
 		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex(regex("\u0001").source);
+`,
+			errors: [{ column: 14, endColumn: 20, line: 3, messageId: "unexpected" }],
+		},
 	],
 	valid: [
 		String.raw`

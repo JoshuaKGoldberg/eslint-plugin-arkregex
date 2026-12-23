@@ -112,6 +112,29 @@ regex(
 				},
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("$(a?)", "m");
+`,
+			errors: [
+				{
+					column: 10,
+					endColumn: 12,
+					line: 3,
+					messageId: "cannotEnterQuantifier",
+					suggestions: [
+						{
+							messageId: "removeQuantifier",
+							output: `
+import { regex } from "arkregex";
+regex("$()", "m");
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		String.raw`
@@ -145,6 +168,34 @@ regex("(?:aa|a\\b)-?a");
 		String.raw`
 import { regex } from "arkregex";
 regex("(?:aa|a\\b)-?a", "v");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?<=)^", "m");
+`,
+		`
+import { regex } from "arkregex";
+regex("($)?", "m");
+`,
+		`
+import { regex } from "arkregex";
+regex("()?^", "m");
+`,
+		`
+import { regex } from "arkregex";
+regex("$($)", "m");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?=^)", "m");
+`,
+		`
+import { regex } from "arkregex";
+regex("a{0}^", "m");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?:$)+a?");
 `,
 	],
 });

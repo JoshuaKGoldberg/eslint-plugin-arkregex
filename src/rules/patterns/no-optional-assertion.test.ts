@@ -69,6 +69,16 @@ regex("(?:(?=[\\q{a}]))?", "v");
 				{ column: 11, endColumn: 23, line: 3, messageId: "optionalAssertion" },
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(^$)*");
+`,
+			errors: [
+				{ column: 9, endColumn: 10, line: 3, messageId: "optionalAssertion" },
+				{ column: 10, endColumn: 11, line: 3, messageId: "optionalAssertion" },
+			],
+		},
 	],
 	valid: [
 		String.raw`

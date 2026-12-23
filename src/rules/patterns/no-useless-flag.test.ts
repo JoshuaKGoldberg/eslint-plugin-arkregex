@@ -542,6 +542,56 @@ import { regex } from "arkregex";
 regex("[\\s\\S]*");
 `,
 		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\B", "m");
+`,
+			errors: [
+				{
+					column: 15,
+					endColumn: 16,
+					line: 3,
+					messageId: "uselessMultilineFlag",
+				},
+			],
+			output: String.raw`
+import { regex } from "arkregex";
+regex("\\B");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+const pattern = regex("a", "g");
+"a".split(pattern);
+"a".search(pattern);
+`,
+			errors: [
+				{ column: 29, endColumn: 30, line: 3, messageId: "uselessGlobalFlag" },
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+const pattern = regex("a", "y");
+"a".split(pattern);
+`,
+			errors: [
+				{ column: 29, endColumn: 30, line: 3, messageId: "uselessStickyFlag" },
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+const pattern = regex("a", "y");
+"a".split(pattern);
+"b".split(pattern);
+`,
+			errors: [
+				{ column: 29, endColumn: 30, line: 3, messageId: "uselessStickyFlag" },
+			],
+		},
 	],
 	valid: [
 		// Callbacks aren't the functions that they're parameters of
@@ -652,5 +702,20 @@ import { regex } from "arkregex";
 const orig = regex("\\w");
 const clone = regex(orig, "i");
 `,
+		`
+import { regex } from "arkregex";
+export const pattern = regex("a", "g");
+`,
+		`
+import { regex } from "arkregex";
+regex("a", "g");
+`,
+		{
+			code: `
+import { regex } from "arkregex";
+"a".split(regex("a", "y"));
+`,
+			options: [{ ignore: ["y"] }],
+		},
 	],
 });

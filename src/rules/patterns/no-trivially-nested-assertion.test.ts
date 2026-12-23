@@ -269,6 +269,17 @@ import { regex } from "arkregex";
 regex("(?<=a)");
 `,
 		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?!\\B)");
+`,
+			errors: [{ column: 8, endColumn: 15, line: 3, messageId: "unexpected" }],
+			output: String.raw`
+import { regex } from "arkregex";
+regex("\\b");
+`,
+		},
 	],
 	valid: [
 		`
@@ -298,6 +309,14 @@ regex("(?!(?!(a)))");
 		String.raw`
 import { regex } from "arkregex";
 regex("(?=[\\q{$}])", "v");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?=)?");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?=|)");
 `,
 	],
 });

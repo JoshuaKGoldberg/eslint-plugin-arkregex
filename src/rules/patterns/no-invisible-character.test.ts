@@ -133,6 +133,17 @@ regex('\t\xa0\u1680\u180e\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\
 `,
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("\u00a0" + "a");
+`,
+			errors: [{ column: 8, endColumn: 9, line: 3, messageId: "unexpected" }],
+			output: String.raw`
+import { regex } from "arkregex";
+regex("\xa0" + "a");
+`,
+		},
 	],
 	valid: [
 		`
