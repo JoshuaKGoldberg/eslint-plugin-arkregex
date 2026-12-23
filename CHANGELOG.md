@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.4](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.2.3...0.2.4) (2026-12-23)
+
+### Bug Fixes
+
+- don't treat optional assertions as always checked ([#49](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/49)) ([c9615c7](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/c9615c72d3831233bd78273faa5d493da05ae162)), closes [#48](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/48)
+- escape what's left when removing one end of a range ([#45](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/45)) ([3e9c88e](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/3e9c88e160a32d6650a6e7d361f246d3b3b3bb28)), closes [#44](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/44)
+- treat patterns that may have g or y as stateful in no-never-narrowing ([#52](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/52)) ([431999e](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/431999ef4d3d4a80323f9cbf879b4601e9ca7e5d)), closes [#51](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/51)
+- use all of Unicode for patterns with the v flag in no-super-linear-move ([#41](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/41)) ([9b79a7f](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/9b79a7f43aa1e5ffff4fb2ed7d3912d3907f611e)), closes [#40](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/40)
+
 ## [0.2.3](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.2.2...0.2.3) (2026-12-23)
 
 ### Bug Fixes
