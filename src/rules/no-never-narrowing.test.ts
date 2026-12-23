@@ -1,3 +1,7 @@
+import * as parser from "@typescript-eslint/parser";
+import { RuleTester } from "@typescript-eslint/rule-tester";
+import { fileURLToPath } from "node:url";
+
 import { rule } from "./no-never-narrowing.ts";
 import { createTypedRuleTester } from "./typedRuleTester.ts";
 
@@ -2800,6 +2804,43 @@ use({
 		return !regex(".").test(value);
 	},
 });
+`,
+	],
+});
+
+// Parsers don't have to list the keys of every type of node
+const looseKeysRuleTester = new RuleTester({
+	languageOptions: {
+		parser: {
+			...parser,
+			parseForESLint(
+				...parameters: Parameters<typeof parser.parseForESLint>
+			): ReturnType<typeof parser.parseForESLint> {
+				const result = parser.parseForESLint(...parameters);
+
+				return {
+					...result,
+					visitorKeys: { ...result.visitorKeys, Identifier: undefined },
+				};
+			},
+		},
+		parserOptions: {
+			projectService: { allowDefaultProject: ["*.ts"] },
+			tsconfigRootDir: fileURLToPath(new URL("../..", import.meta.url)),
+		},
+	},
+});
+
+looseKeysRuleTester.run("no-never-narrowing without some keys", rule, {
+	invalid: [],
+	valid: [
+		`
+import { regex } from "arkregex";
+declare const other: string;
+declare const value: string;
+if (!regex(".").test(value)) {
+	other;
+}
 `,
 	],
 });
