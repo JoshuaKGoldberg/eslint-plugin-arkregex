@@ -19,10 +19,6 @@ import { createPatternRule } from "../../utils.ts";
  */
 function makeGreedy({ patternSource }: PatternContext, qNode: Quantifier) {
 	return (fixer: Rule.RuleFixer): null | Rule.Fix[] => {
-		if (qNode.greedy) {
-			return null;
-		}
-
 		const range = patternSource.getReplaceRange({
 			end: qNode.end,
 			start: qNode.end - 1,

@@ -1,6 +1,3 @@
-import type { ReadonlyFlags, ToUnicodeSetElement } from "regexp-ast-analysis";
-
-import { RegExpParser } from "@eslint-community/regexpp";
 import { toUnicodeSet } from "regexp-ast-analysis";
 
 import type {
@@ -17,6 +14,7 @@ import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
 import { definePatternVisitor } from "../../analysis/context.ts";
+import { parsePattern } from "../../patterns/parse.ts";
 import { createPatternRule } from "../../utils.ts";
 
 type NegatableCharacterClassElement =
@@ -79,35 +77,10 @@ function collectIntersectionOperands(
 	return operands;
 }
 
-/** Gets the parsed result element. */
-function getParsedElement(
-	pattern: string,
-	flags: ReadonlyFlags,
-): null | ToUnicodeSetElement {
-	try {
-		const ast = new RegExpParser().parsePattern(pattern, undefined, undefined, {
-			unicode: flags.unicode,
-			unicodeSets: flags.unicodeSets,
-		});
-		if (ast.alternatives.length === 1) {
-			if (ast.alternatives[0].elements.length === 1) {
-				const element = ast.alternatives[0].elements[0];
-				if (
-					element.type !== "Assertion" &&
-					element.type !== "Quantifier" &&
-					element.type !== "CapturingGroup" &&
-					element.type !== "Group" &&
-					element.type !== "Backreference"
-				) {
-					return element;
-				}
-			}
-		}
-	} catch {
-		// ignore
-	}
-
-	return null;
+/** Gets the character class that a pattern consists of, if it's valid. */
+function parseCharacterClass(pattern: string) {
+	return parsePattern(pattern, "v")?.alternatives[0].elements[0] as
+		CharacterClass | ExpressionCharacterClass | undefined;
 }
 
 export const rule = createPatternRule({
@@ -165,7 +138,7 @@ export const rule = createPatternRule({
 			}) {
 				const us = toUnicodeSet(targetNode, flags);
 				const fixedText = fix();
-				const convertedElement = getParsedElement(fixedText, flags);
+				const convertedElement = parseCharacterClass(fixedText);
 				if (!convertedElement) {
 					return false;
 				}

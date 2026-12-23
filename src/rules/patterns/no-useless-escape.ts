@@ -7,7 +7,6 @@ import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
 import { canUnwrapped, definePatternVisitor } from "../../analysis/context.ts";
-import { RESERVED_DOUBLE_PUNCTUATOR_CP } from "../../analysis/syntax.ts";
 import {
 	CP_BACK_SLASH,
 	CP_CARET,
@@ -129,33 +128,32 @@ export const rule = createPatternRule({
 									}
 								}
 
+								// Everything else that v lets classes escape is a ClassSetReservedDoublePunctuator
 								if (flags.unicodeSets) {
-									if (RESERVED_DOUBLE_PUNCTUATOR_CP.has(cNode.value)) {
-										if (pattern[cNode.end] === escapedChar) {
-											// Escaping is valid if it is a ClassSetReservedDoublePunctuator.
+									if (pattern[cNode.end] === escapedChar) {
+										// Escaping is valid if it is a ClassSetReservedDoublePunctuator.
+										return;
+									}
+
+									const prevIndex = cNode.start - 1;
+									if (pattern[prevIndex] === escapedChar) {
+										if (escapedChar !== "^") {
+											// e.g. [&\&]
+											//        ^ // If it's the second character, it's a valid escape.
 											return;
 										}
 
-										const prevIndex = cNode.start - 1;
-										if (pattern[prevIndex] === escapedChar) {
-											if (escapedChar !== "^") {
-												// e.g. [&\&]
-												//        ^ // If it's the second character, it's a valid escape.
-												return;
-											}
-
-											const elementStartIndex =
-												characterClassNode.start +
-												1 + // opening bracket(`[`)
-												(characterClassNode.negate
-													? 1 // `negate` caret(`^`)
-													: 0);
-											if (elementStartIndex <= prevIndex) {
-												// [^^\^], [_^\^]
-												//    ^       ^ // If it's the second caret(`^`) character, it's a valid escape.
-												// But [^\^] is unnecessary escape.
-												return;
-											}
+										const elementStartIndex =
+											characterClassNode.start +
+											1 + // opening bracket(`[`)
+											(characterClassNode.negate
+												? 1 // `negate` caret(`^`)
+												: 0);
+										if (elementStartIndex <= prevIndex) {
+											// [^^\^], [_^\^]
+											//    ^       ^ // If it's the second caret(`^`) character, it's a valid escape.
+											// But [^\^] is unnecessary escape.
+											return;
 										}
 									}
 								}

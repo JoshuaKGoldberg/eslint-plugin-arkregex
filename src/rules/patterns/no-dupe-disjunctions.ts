@@ -60,13 +60,8 @@ type ParentNode = CapturingGroup | Group | LookaroundAssertion | Pattern;
  * Returns whether the node or the elements of the node are effectively
  * quantified with a star.
  */
-function isStared(node: Node): boolean {
-	let max = getEffectiveMaximumRepetition(node);
-	if (node.type === "Quantifier") {
-		max *= node.max;
-	}
-
-	return max > 10;
+function isStared(node: ParentNode): boolean {
+	return getEffectiveMaximumRepetition(node) > 10;
 }
 
 /**
@@ -326,9 +321,7 @@ function* iteratePartialAlternatives(
 }
 
 function unionAll(nfas: readonly ReadonlyNFA[]): ReadonlyNFA {
-	if (nfas.length === 0) {
-		throw new Error("Cannot union 0 NFAs.");
-	} else if (nfas.length === 1) {
+	if (nfas.length === 1) {
 		return nfas[0];
 	}
 
@@ -569,10 +562,6 @@ function* findPrefixDuplicationNfa(
 	alternatives: [NFA, boolean, Alternative][],
 	parser: JS.Parser,
 ): Iterable<Result> {
-	if (alternatives.length === 0) {
-		return;
-	}
-
 	// For two alternatives `A|B`, `B` is useless if `B` is a subset of `A[^]*`
 
 	const all = NFA.all({ maxCharacter: alternatives[0][0].maxCharacter });
@@ -876,12 +865,7 @@ function fixRemoveNestedAlternative(
 		case "CharacterSet":
 		case "ClassStringDisjunction":
 		case "ExpressionCharacterClass": {
-			if (alternative.parent.type !== "CharacterClass") {
-				// This isn't supposed to happen. We can't just remove the only
-				// alternative of its parent
-				return () => null;
-			}
-
+			// Other operands aren't nested alternatives, and ranges are shortened instead
 			return fixRemoveCharacterClassElement(context, alternative);
 		}
 		case "StringAlternative":

@@ -30,7 +30,7 @@ export const rule = createPatternRule({
 		const allowList: Allowed[] = getOptions(context).allows;
 		const allows = new Set<string>(allowList);
 
-		const preference: Allowed | null = allowList[0] || null;
+		const [preference] = allowList;
 
 		/**
 		 * Fix source code
@@ -41,10 +41,6 @@ export const rule = createPatternRule({
 			{ patternSource }: PatternContext,
 			regexNode: Node,
 		): null | Rule.Fix[] {
-			if (!preference) {
-				return null;
-			}
-
 			// Other fixes could change the s flag that this would rely on
 			if (preference === OPTION_DOTALL) {
 				return null;

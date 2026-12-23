@@ -25,7 +25,7 @@ function validateRegExpPattern(
 		validator.validatePattern(pattern, undefined, undefined, flags);
 		return null;
 	} catch (err) {
-		return err instanceof Error ? err.message : null;
+		return (err as Error).message;
 	}
 }
 

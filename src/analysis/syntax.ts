@@ -1,7 +1,5 @@
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
-import { toCodePoints } from "./util.ts";
-
 const RESERVED_DOUBLE_PUNCTUATORS = "&!#$%*+,.:;<=>?@^`~-";
 
 /**
@@ -11,13 +9,6 @@ const RESERVED_DOUBLE_PUNCTUATORS = "&!#$%*+,.:;<=>?@^`~-";
  */
 export const RESERVED_DOUBLE_PUNCTUATOR_CHARS: ReadonlySet<string> = new Set(
 	RESERVED_DOUBLE_PUNCTUATORS,
-);
-
-/**
- * Same as {@link RESERVED_DOUBLE_PUNCTUATOR_CHARS} but as code points.
- */
-export const RESERVED_DOUBLE_PUNCTUATOR_CP: ReadonlySet<number> = new Set(
-	toCodePoints(RESERVED_DOUBLE_PUNCTUATORS),
 );
 
 /**

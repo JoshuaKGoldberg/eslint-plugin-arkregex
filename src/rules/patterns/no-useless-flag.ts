@@ -45,7 +45,8 @@ type RegExpMethodKind =
 	| "test";
 
 class RegExpReference {
-	public defineId?: CodePathId;
+	/** Set when leaving the call to `regex()`, before anything is reported. */
+	public defineId!: CodePathId;
 
 	public readonly patternContext: PatternContext;
 
@@ -113,30 +114,20 @@ class RegExpReference {
 		codePathId: string,
 		loopNode: Statement | undefined,
 	) {
-		const exprState = this.readNodes.get(node);
-		if (exprState) {
-			exprState.marked = true;
-			exprState.usedInExec = { id: { codePathId, loopNode } };
-		}
+		const exprState = this.readNodes.get(node)!;
+		exprState.marked = true;
+		exprState.usedInExec = { id: { codePathId, loopNode } };
 
 		this.addUsedNode("exec", node);
 	}
 
 	public markAsUsedInSearch(node: Expression) {
-		const exprState = this.readNodes.get(node);
-		if (exprState) {
-			exprState.marked = true;
-		}
-
+		this.readNodes.get(node)!.marked = true;
 		this.addUsedNode("search", node);
 	}
 
 	public markAsUsedInSplit(node: Expression) {
-		const exprState = this.readNodes.get(node);
-		if (exprState) {
-			exprState.marked = true;
-		}
-
+		this.readNodes.get(node)!.marked = true;
 		this.addUsedNode("split", node);
 	}
 
@@ -145,11 +136,9 @@ class RegExpReference {
 		codePathId: string,
 		loopNode: Statement | undefined,
 	) {
-		const exprState = this.readNodes.get(node);
-		if (exprState) {
-			exprState.marked = true;
-			exprState.usedInTest = { id: { codePathId, loopNode } };
-		}
+		const exprState = this.readNodes.get(node)!;
+		exprState.marked = true;
+		exprState.usedInTest = { id: { codePathId, loopNode } };
 
 		this.addUsedNode("test", node);
 	}
@@ -175,11 +164,7 @@ function fixRemoveFlag(
 	{ fixReplaceFlags, flagsString }: PatternContext,
 	flag: "g" | "i" | "m" | "s" | "y",
 ) {
-	if (flagsString) {
-		return fixReplaceFlags(flagsString.replace(flag, ""));
-	}
-
-	return null;
+	return fixReplaceFlags(flagsString.replace(flag, ""));
 }
 
 /**
@@ -353,11 +338,6 @@ function createUselessGlobalFlagVisitor(
 
 			const usedInExecOrTest = readData.usedInExec ?? readData.usedInTest;
 			if (usedInExecOrTest) {
-				if (!regExpReference.defineId) {
-					// The definition scope is unknown. Probably broken.
-					return null;
-				}
-
 				if (
 					regExpReference.defineId.codePathId ===
 						usedInExecOrTest.id.codePathId &&
@@ -399,13 +379,14 @@ function createUselessGlobalFlagVisitor(
 				return { fixable, kind: ReportKind.usedOnlyInSearch };
 			}
 
-			if (method === "exec" && nodes.length === 1) {
-				return { fixable, kind: ReportKind.usedOnlyOnceInExec };
-			}
-
-			if (method === "test" && nodes.length === 1) {
-				return { fixable, kind: ReportKind.usedOnlyOnceInTest };
-			}
+			// Other methods make isUsedShortCircuit() true, and more than one use isn't reported
+			return {
+				fixable,
+				kind:
+					method === "exec"
+						? ReportKind.usedOnlyOnceInExec
+						: ReportKind.usedOnlyOnceInTest,
+			};
 		}
 
 		return { kind: ReportKind.unused };
@@ -441,7 +422,7 @@ function createUselessStickyFlagVisitor(
 	strictTypes: boolean,
 ) {
 	interface ReportData {
-		fixable?: boolean;
+		fixable: boolean;
 	}
 
 	/**
@@ -475,24 +456,13 @@ function createUselessStickyFlagVisitor(
 			}
 		} // Need to report
 
-		return buildReportData(regExpReference);
-	}
+		// Other methods make isUsedShortCircuit() true
+		const nodes = regExpReference.getUsedNodes().get("split")!;
 
-	function buildReportData(regExpReference: RegExpReference) {
-		const usedNodes = regExpReference.getUsedNodes();
-		if (usedNodes.size === 1) {
-			const [[method, nodes]] = usedNodes;
+		return {
 			// Make it fixable only if the regex is used directly.
-			const fixable =
-				nodes.length === 1 && nodes.includes(regExpReference.defineNode);
-			if (method === "split") {
-				return {
-					fixable,
-				};
-			}
-		}
-
-		return {};
+			fixable: nodes.length === 1 && nodes.includes(regExpReference.defineNode),
+		};
 	}
 
 	return createRegExpReferenceExtractVisitor(context, {
@@ -664,10 +634,6 @@ function createRegExpReferenceExtractVisitor(
 				stack?.loopStack.unshift(node);
 			},
 			"CallExpression:exit"(node: CallExpression) {
-				if (!stack) {
-					return;
-				}
-
 				if (
 					!isKnownMethodCall(node, {
 						// marked as unused
@@ -698,12 +664,7 @@ function createRegExpReferenceExtractVisitor(
 					node.callee.property.name === "exec"
 				) {
 					verifyForExecOrTest(node, node.callee.property.name);
-				} else if (
-					node.callee.property.name === "match" ||
-					node.callee.property.name === "matchAll" ||
-					node.callee.property.name === "replace" ||
-					node.callee.property.name === "replaceAll"
-				) {
+				} else {
 					const regExpReference = regExpReferenceMap.get(node.arguments[0]);
 					regExpReference?.markAsUsed(
 						node.callee.property.name,
@@ -712,16 +673,12 @@ function createRegExpReferenceExtractVisitor(
 				}
 			},
 			"Literal, NewExpression, CallExpression:exit"(node: Node) {
-				if (!stack) {
-					return;
-				}
-
 				const regExpReference = regExpReferenceMap.get(node);
 				if (regExpReference?.defineNode !== node) {
 					return;
 				}
 
-				regExpReference.setDefineId(stack.codePathId, stack.loopStack[0]);
+				regExpReference.setDefineId(stack!.codePathId, stack!.loopStack[0]);
 			},
 		},
 	);

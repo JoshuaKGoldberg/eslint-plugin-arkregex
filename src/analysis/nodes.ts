@@ -160,9 +160,12 @@ export function getStaticValue(
 /**
  * Gets the scope for the current node
  */
-export type KnownMethodCall = CallExpression & {
+export type KnownMethodCall<Name extends string = string> = CallExpression & {
 	arguments: Expression[];
-	callee: MemberExpression & { object: Expression; property: Identifier };
+	callee: MemberExpression & {
+		object: Expression;
+		property: Identifier & { name: Name };
+	};
 	parent: Node;
 };
 
@@ -254,10 +257,10 @@ interface BaseElement {
 	range: [number, number];
 	type: string;
 }
-export function isKnownMethodCall(
+export function isKnownMethodCall<Name extends string>(
 	node: CallExpression,
-	methods: Record<string, number>,
-): node is KnownMethodCall {
+	methods: Record<Name, number>,
+): node is KnownMethodCall<Name> {
 	const mem = node.callee;
 	if (
 		mem.type !== "MemberExpression" ||
@@ -267,7 +270,7 @@ export function isKnownMethodCall(
 		return false;
 	}
 
-	const argLength = methods[mem.property.name];
+	const argLength = (methods as Record<string, number>)[mem.property.name];
 	if (node.arguments.length !== argLength) {
 		return false;
 	}

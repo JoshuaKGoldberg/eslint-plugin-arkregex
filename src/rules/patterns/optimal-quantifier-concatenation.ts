@@ -318,11 +318,11 @@ function getQuantifierRepeatedElementReplacement(
 	if (left.type === "Quantifier") {
 		elementRaw = left.element.raw;
 		quant = quantAddConst(left, right.min);
-	} else if (right.type === "Quantifier") {
-		elementRaw = right.element.raw;
-		quant = quantAddConst(right, left.min);
 	} else {
-		throw new Error();
+		// One of the two always is
+		const quantifier = right as Quantifier;
+		elementRaw = quantifier.element.raw;
+		quant = quantAddConst(quantifier, left.min);
 	}
 
 	const raw = elementRaw + quantToString(quant);

@@ -26,10 +26,7 @@ import { createPatternRule } from "../../utils.ts";
  * Returns a new quant which is the combination of both given quantifiers.
  */
 function getCombinedQuant(parent: Quantifier, child: Quantifier): null | Quant {
-	if (parent.max === 0 || child.max === 0) {
-		// other rules deal with this case
-		return null;
-	} else if (parent.greedy === child.greedy) {
+	if (parent.greedy === child.greedy) {
 		const greedy = parent.greedy;
 
 		// Explanation of the following condition:
@@ -114,10 +111,7 @@ function getSimplifiedChildQuant(
 	parent: Quantifier,
 	child: Quantifier,
 ): null | Quant {
-	if (parent.max === 0 || child.max === 0) {
-		// this rule doesn't handle this
-		return null;
-	} else if (parent.greedy !== child.greedy) {
+	if (parent.greedy !== child.greedy) {
 		// maybe some optimization is possible, but I'm not sure, so let's be safe
 		return null;
 	}

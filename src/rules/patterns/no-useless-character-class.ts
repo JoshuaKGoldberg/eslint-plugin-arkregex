@@ -139,13 +139,8 @@ export const rule = createPatternRule({
 							messageData = { type: "string literal" };
 						} else if (element.type === "CharacterSet") {
 							messageData = { type: "character class escape" };
-						} else if (
-							element.type === "CharacterClass" ||
-							element.type === "ExpressionCharacterClass"
-						) {
-							messageData = { type: "character class" };
 						} else {
-							return;
+							messageData = { type: "character class" };
 						}
 
 						messageId = "unexpectedCharacterClassWith";
@@ -220,20 +215,10 @@ export const rule = createPatternRule({
 					}
 
 					/**
-					 * Checks whether an escape is required if the given element is placed last
+					 * Checks whether an escape is required if the given raw text is placed last
 					 * after character class replacement.
 					 */
-					function needEscapedForLastElement(element: CharacterClassElement) {
-						const char =
-							element.type === "Character"
-								? element.raw
-								: element.type === "CharacterClassRange"
-									? element.max.raw
-									: null;
-						if (char == null) {
-							return false;
-						}
-
+					function needEscapedForLastRaw(char: string) {
 						if (characterClassStack.length) {
 							// Nesting character class
 
@@ -269,13 +254,14 @@ export const rule = createPatternRule({
 					function getEscapedLastRawIfNeeded(
 						lastElement: CharacterClassElement,
 					) {
-						if (needEscapedForLastElement(lastElement)) {
-							const lastRaw =
-								lastElement.type === "Character"
-									? lastElement.raw
-									: lastElement.type === "CharacterClassRange"
-										? lastElement.max.raw
-										: ""; // never
+						const lastRaw =
+							lastElement.type === "Character"
+								? lastElement.raw
+								: lastElement.type === "CharacterClassRange"
+									? lastElement.max.raw
+									: undefined;
+
+						if (lastRaw !== undefined && needEscapedForLastRaw(lastRaw)) {
 							const prefix = lastElement.raw.slice(0, -lastRaw.length);
 							return `${prefix}\\${lastRaw}`;
 						}

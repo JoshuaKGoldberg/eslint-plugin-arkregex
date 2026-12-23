@@ -167,10 +167,6 @@ function removeAll(
  * Adds the `i` flag to the given flags string.
  */
 function getIgnoreCaseFlagsString(flags: string): string {
-	if (flags.includes("i")) {
-		return flags;
-	}
-
 	// keep flags sorted
 	for (let i = 0; i < flags.length; i++) {
 		if (flags[i] > "i") {
@@ -304,14 +300,7 @@ export const rule = createPatternRule({
 								return null;
 							}
 
-							const fix = [...patternFix];
-							if (Array.isArray(flagsFix)) {
-								fix.push(...flagsFix);
-							} else {
-								fix.push(flagsFix);
-							}
-
-							return fix;
+							return [...patternFix, ...flagsFix];
 						},
 						loc: getFlagsLocation(),
 						messageId: "unexpected",

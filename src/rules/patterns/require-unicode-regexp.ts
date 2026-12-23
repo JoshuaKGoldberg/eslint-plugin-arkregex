@@ -1,7 +1,7 @@
 import type { CharRange } from "refa";
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
-import { RegExpParser, visitRegExpAST } from "@eslint-community/regexpp";
+import { visitRegExpAST } from "@eslint-community/regexpp";
 import {
 	getFirstCharAfter,
 	hasSomeDescendant,
@@ -22,6 +22,7 @@ import type { PatternContext } from "../../analysis/context.ts";
 
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { hasStaleCaseFolding } from "../../analysis/staleCaseFolding.ts";
+import { parsePattern } from "../../patterns/parse.ts";
 import { createPatternRule } from "../../utils.ts";
 
 const UTF16_MAX = 0xffff;
@@ -40,19 +41,10 @@ const UTF16_MAX = 0xffff;
  * @returns `false` or the parsed Unicode pattern
  */
 function isSyntacticallyCompatible(pattern: Pattern): false | Pattern {
-	const INCOMPATIBLE = new Error("Incompatible");
-
 	// See whether it's syntactically valid
 
-	let uPattern;
-	try {
-		uPattern = new RegExpParser().parsePattern(
-			pattern.raw,
-			undefined,
-			undefined,
-			{ unicode: true },
-		);
-	} catch {
+	const uPattern = parsePattern(pattern.raw, "u");
+	if (!uPattern) {
 		return false;
 	}
 
@@ -67,48 +59,26 @@ function isSyntacticallyCompatible(pattern: Pattern): false | Pattern {
 	// We want to make sure that no surrogate is a quantified element or
 	// character class element.
 
-	try {
-		visitRegExpAST(pattern, {
-			onCharacterEnter(node) {
-				if (/^\\(?![bfnrtv])[A-Za-z]$/u.test(node.raw)) {
-					// All cool Unicode feature are behind escapes like \p.
-					throw INCOMPATIBLE;
-				}
-			},
-		});
-
+	const isIncompatible =
+		hasSomeDescendant(
+			pattern,
+			(node) =>
+				// All cool Unicode feature are behind escapes like \p.
+				node.type === "Character" && /^\\(?![bfnrtv])[A-Za-z]$/u.test(node.raw),
+		) ||
 		// See no-misleading-character-class for more details
-		visitRegExpAST(uPattern, {
-			onCharacterEnter(node) {
-				if (
+		hasSomeDescendant(uPattern, (node) =>
+			node.type === "Quantifier"
+				? // /😃+/ != /😃+/u
+					node.element.type === "Character" && node.element.value > UTF16_MAX
+				: // /[😃]/ != /[😃]/u
+					node.type === "Character" &&
 					node.value > UTF16_MAX &&
 					(node.parent.type === "CharacterClass" ||
-						node.parent.type === "CharacterClassRange")
-				) {
-					// /[😃]/ != /[😃]/u
-					throw INCOMPATIBLE;
-				}
-			},
-			onQuantifierEnter(node) {
-				if (
-					node.element.type === "Character" &&
-					node.element.value > UTF16_MAX
-				) {
-					// /😃+/ != /😃+/u
-					throw INCOMPATIBLE;
-				}
-			},
-		});
-	} catch (error) {
-		if (error === INCOMPATIBLE) {
-			return false;
-		}
+						node.parent.type === "CharacterClassRange"),
+		);
 
-		// just rethrow
-		throw error;
-	}
-
-	return uPattern;
+	return !isIncompatible && uPattern;
 }
 
 const HIGH_SURROGATES: CharRange = { max: 0xdbff, min: 0xd800 };

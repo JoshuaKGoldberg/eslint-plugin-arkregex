@@ -158,15 +158,13 @@ export const rule = createPatternRule({
 					replacement = "\\b";
 				}
 
-				if (kind && replacement) {
-					context.report({
-						data: { expr: replacement, kind },
-						fix: fixReplaceNode(aNode, replacement),
-						loc: getPatternLocation(aNode),
-						messageId: "replace",
-						node,
-					});
-				}
+				context.report({
+					data: { expr: replacement, kind },
+					fix: fixReplaceNode(aNode, replacement),
+					loc: getPatternLocation(aNode),
+					messageId: "replace",
+					node,
+				});
 			}
 
 			/**
