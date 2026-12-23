@@ -62,11 +62,7 @@ function getFlags(flags: string) {
 
 function getLinearMatcher(pattern: string, flags: string) {
 	// .test() finds a match anywhere, which this matches the whole string against
-	const ast = parsePattern(`[\\s\\S]*(?:${pattern})[\\s\\S]*`, flags);
-
-	if (!ast) {
-		return undefined;
-	}
+	const ast = parsePattern(`[\\s\\S]*(?:${pattern})[\\s\\S]*`, flags)!;
 
 	try {
 		const parsedFlags = getFlags(flags);

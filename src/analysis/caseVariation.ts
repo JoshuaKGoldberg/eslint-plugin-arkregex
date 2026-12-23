@@ -258,15 +258,16 @@ export function hasTypeCaseMismatch(node: Node, flags: ReadonlyFlags) {
 
 		// arkregex's types give Lowercase<char> | Uppercase<char>, which leaves out
 		// letters in title case such as ǅ, and with u or v the third case of k and s
-		const typed =
-			(flags.unicode || flags.unicodeSets) &&
-			threeCaseFamilies.has(descendant.value)
-				? new Set(
-						[...(threeCaseFamilies.get(descendant.value) ?? [])].map((value) =>
-							String.fromCodePoint(value),
-						),
-					)
-				: new Set([char.toLowerCase(), char.toUpperCase()]);
+		const family =
+			flags.unicode || flags.unicodeSets
+				? threeCaseFamilies.get(descendant.value)
+				: undefined;
+		const typed = new Set(
+			family?.map((value) => String.fromCodePoint(value)) ?? [
+				char.toLowerCase(),
+				char.toUpperCase(),
+			],
+		);
 		const folded = toUnicodeSet(descendant, ignoreCaseFlags).chars;
 		const foldedSize = folded.ranges.reduce(
 			(size, { max, min }) => size + max - min + 1,
@@ -278,7 +279,7 @@ export function hasTypeCaseMismatch(node: Node, flags: ReadonlyFlags) {
 			[...typed].some(
 				(variant) =>
 					Array.from(variant).length !== 1 ||
-					!folded.has(variant.codePointAt(0) ?? -1),
+					!folded.has(variant.codePointAt(0)!),
 			)
 		);
 	});

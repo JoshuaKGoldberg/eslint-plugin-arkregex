@@ -24,7 +24,7 @@ import {
 import { extractPropertyReferencesForPattern } from "./propertyReferences.ts";
 import { extractPropertyReferences } from "./propertyReferences.ts";
 import { parseReplacementsForString } from "./replacements.ts";
-import { isString, maybeString } from "./typeTracker.ts";
+import { isString } from "./typeTracker.ts";
 
 export type ArrayRef =
 	| {
@@ -142,7 +142,6 @@ interface ExtractCapturingGroupReferencesContext {
 	context: Rule.RuleContext;
 	countOfCapturingGroup: number;
 	flags: ReadonlyFlags;
-	isString: (node: Expression) => boolean;
 }
 const WELL_KNOWN_ARRAY_METHODS: Record<
 	ArrayMethodName,
@@ -213,17 +212,11 @@ export function* extractCapturingGroupReferences(
 	flags: ReadonlyFlags,
 	countOfCapturingGroup: number,
 	context: Rule.RuleContext,
-	options: {
-		strictTypes: boolean;
-	},
 ): Iterable<CapturingGroupReference> {
 	const ctx: ExtractCapturingGroupReferencesContext = {
 		context,
 		countOfCapturingGroup,
 		flags,
-		isString: options.strictTypes
-			? (n) => isString(context, n)
-			: (n) => maybeString(context, n),
 	};
 	for (const ref of extractExpressionReferences(node, context)) {
 		if (ref.type === "argument") {
@@ -262,7 +255,7 @@ function* iterateForArgument(
 		return;
 	}
 
-	if (!ctx.isString(callExpression.callee.object)) {
+	if (!isString(ctx.context, callExpression.callee.object)) {
 		yield {
 			node: argument,
 			type: "UnknownUsage",

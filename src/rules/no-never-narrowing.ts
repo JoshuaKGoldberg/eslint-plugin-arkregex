@@ -391,10 +391,6 @@ function getFailedBranches(
 				];
 
 			case AST_NODE_TYPES.IfStatement: {
-				if (parent.test !== current) {
-					return branches;
-				}
-
 				const [failed, passed] = value
 					? [parent.consequent, parent.alternate]
 					: [parent.alternate, parent.consequent];

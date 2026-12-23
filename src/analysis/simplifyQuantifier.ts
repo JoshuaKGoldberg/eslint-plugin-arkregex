@@ -12,7 +12,13 @@ import {
 	toUnicodeSet,
 } from "regexp-ast-analysis";
 
-import type { Element, Node, QuantifiableElement, Quantifier } from "./ast.ts";
+import type {
+	Alternative,
+	Element,
+	Node,
+	QuantifiableElement,
+	Quantifier,
+} from "./ast.ts";
 
 import { isEqualDfa } from "./refa.ts";
 import { cachedFn, reversed } from "./util.ts";
@@ -431,19 +437,16 @@ function getPrecedingQuantifiers(
 		]);
 	}
 
-	if (parent.type !== "Alternative") {
-		return undefined;
-	}
-
 	const inc = direction === "ltr" ? -1 : 1;
-	const { elements } = parent;
+	const alternative = parent as Alternative;
+	const { elements } = alternative;
 	const elementIndex = elements.indexOf(element);
 	for (
 		let precedingIndex = elementIndex + inc;
 		precedingIndex >= 0 && precedingIndex < elements.length;
 		precedingIndex += inc
 	) {
-		const preceding = parent.elements[precedingIndex];
+		const preceding = elements[precedingIndex];
 
 		// skip empty elements
 		if (isEmpty(preceding, flags)) {
@@ -453,9 +456,9 @@ function getPrecedingQuantifiers(
 		return getTailQuantifiers(preceding, direction, flags, entered);
 	}
 
-	if (parent.parent.type === "Pattern") {
+	if (alternative.parent.type === "Pattern") {
 		return undefined;
 	}
 
-	return getPrecedingQuantifiers(parent.parent, direction, flags, entered);
+	return getPrecedingQuantifiers(alternative.parent, direction, flags, entered);
 }

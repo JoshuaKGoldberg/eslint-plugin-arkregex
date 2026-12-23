@@ -95,11 +95,9 @@ export const rule = createRule<
 				) {
 					// regex.as becomes regex, keeping parentheses, as in (regex as typeof regex).as
 					const callee = node.callee as TSESTree.MemberExpression;
-					const dot = sourceCode.getTokenBefore(callee.property);
+					const dot = sourceCode.getTokenBefore(callee.property)!;
 
-					if (dot) {
-						yield fixer.removeRange([dot.range[0], callee.range[1]]);
-					}
+					yield fixer.removeRange([dot.range[0], callee.range[1]]);
 
 					// String.raw's type is string, which regex() can't infer from
 					if (

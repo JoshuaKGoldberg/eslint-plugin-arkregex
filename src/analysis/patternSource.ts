@@ -97,7 +97,7 @@ class PatternReplaceRange {
 
 	/** Writes text as part of the string literal this range is in. */
 	toSource(text: string) {
-		const quote = this.node.raw?.[0] ?? '"';
+		const quote = this.node.raw![0];
 
 		return toStringContents(text, quote);
 	}
@@ -222,9 +222,7 @@ export class PatternSource {
 	}
 
 	#countSteps(pattern: string, flags: string) {
-		const ast = parsePattern(pattern, flags);
-
-		return ast ? countSequenceSteps(ast, flags) : 0;
+		return countSequenceSteps(parsePattern(pattern, flags)!, flags);
 	}
 
 	/**
@@ -324,12 +322,10 @@ export class PatternSource {
 		const ranges = this.#getSegments(range).map(({ node }) => getRange(node));
 
 		// The range comes from multiple strings, or one that isn't a literal
-		return ranges.length
-			? [
-					Math.min(...ranges.map(([start]) => start)),
-					Math.max(...ranges.map(([, end]) => end)),
-				]
-			: getRange(this.node);
+		return [
+			Math.min(...ranges.map(([start]) => start)),
+			Math.max(...ranges.map(([, end]) => end)),
+		];
 	}
 
 	/**
@@ -538,12 +534,8 @@ export class PatternSource {
 			);
 			const raw = text.slice(rawStart, rawEnd);
 			const value = cooked
-				? quasi.value.cooked
+				? quasi.value.cooked!
 				: raw.replaceAll(/\r\n?/g, "\n");
-
-			if (value == null) {
-				return undefined;
-			}
 
 			pieces.push({
 				toSource: cooked
@@ -561,11 +553,7 @@ export class PatternSource {
 				const expressionValue = getStaticString(
 					expression as never,
 					this.#sourceCode as unknown as TSESLint.SourceCode,
-				);
-
-				if (expressionValue === undefined) {
-					return undefined;
-				}
+				)!;
 
 				// as in `a${"b"}`
 				pieces.push(...(this.#getTextPieces(expression, valueStart) ?? []));
@@ -629,11 +617,11 @@ export class PatternSource {
 	#getSegments(range: PatternRange) {
 		// An empty range at the end of one segment is in it, as in the "a|" of "a|" + "|"
 		if (range.start === range.end) {
-			const segment = this.#segments.find(
-				({ end, start }) => start <= range.start && range.end <= end,
-			);
-
-			return segment ? [segment] : [];
+			return [
+				this.#segments.find(
+					({ end, start }) => start <= range.start && range.end <= end,
+				)!,
+			];
 		}
 
 		return this.#segments.filter(
@@ -679,20 +667,17 @@ export class PatternSource {
  */
 function countAnchors(pattern: string, flags: string) {
 	let count = 0;
-	const ast = parsePattern(pattern, flags);
 
-	if (ast) {
-		visitRegExpAST(ast, {
-			onAssertionEnter(node) {
-				if (
-					(node.kind === "end" || node.kind === "start") &&
-					!isInLookaround(node)
-				) {
-					count++;
-				}
-			},
-		});
-	}
+	visitRegExpAST(parsePattern(pattern, flags)!, {
+		onAssertionEnter(node) {
+			if (
+				(node.kind === "end" || node.kind === "start") &&
+				!isInLookaround(node)
+			) {
+				count++;
+			}
+		},
+	});
 
 	return count;
 }

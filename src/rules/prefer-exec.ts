@@ -77,10 +77,7 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 			let execTypes = narrowLike(startExecTypes, start);
 
 			for (;;) {
-				const parent: TSESTree.Node | undefined = current.parent;
-				if (!parent) {
-					return true;
-				}
+				const parent = current.parent!;
 
 				// !, and the left of ?? or ||, take out undefined as well as null
 				if (
@@ -169,11 +166,7 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 				execTypes = narrowLike(properties, current);
 			}
 
-			const { parent } = current;
-
-			if (!parent) {
-				return true;
-			}
+			const parent = current.parent!;
 
 			if (isTested(current)) {
 				return false;
@@ -447,9 +440,7 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 					? tuples.isUnion()
 						? tuples.types
 						: [tuples]
-					: type.isUnion()
-						? type.types
-						: [type];
+					: [type];
 
 				for (const owner of owners) {
 					// Elements of tuples like [string, undefined] read as never otherwise
