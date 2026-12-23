@@ -466,6 +466,67 @@ regex.as("\\h");
 `,
 			errors: [{ messageId: "untyped", suggestions: null }],
 		},
+		// Patterns whose types could be too complex, or wrong
+		{
+			code: `
+import { regex } from "arkregex";
+regex.as("(?:a|b|c|d|e|f|g|h|i|j)(?:a|b|c|d|e|f|g|h|i|j)(?:a|b|c|d|e|f|g|h|i|j)(?:a|b|c|d|e|f|g|h|i|j)");
+`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `
+import { regex } from "arkregex";
+regex("(?:a|b|c|d|e|f|g|h|i|j)(?:a|b|c|d|e|f|g|h|i|j)(?:a|b|c|d|e|f|g|h|i|j)(?:a|b|c|d|e|f|g|h|i|j)");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex.as("\u03c3", "i");
+`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegexUntypedCases",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\u03c3", "i");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex.as("\u{1f600}?", "u");
+`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegexSplitAstral",
+							output: `
+import { regex } from "arkregex";
+regex("\u{1f600}?", "u");
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		// regex() would reject these

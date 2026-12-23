@@ -1214,6 +1214,369 @@ regex(/* why */ "a").exec(value);
 				},
 			],
 		},
+		// Accessors can be changed later too
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+export class A {
+	accessor match = value.match(regex("a"));
+}
+`,
+			errors: [{ messageId: "preferExec" }],
+		},
+		// Operators that change it, or take any type
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+const match = value.match(regex("^(a)b$"));
+if (match) delete match[1];
+`,
+			errors: [{ messageId: "preferExec" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(value: unknown): void;
+use(typeof value.match(regex("a")));
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(value: unknown): void;
+use(typeof regex("a").exec(value));
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(value: unknown): void;
+use(+value.match(regex("a"))![0]);
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(value: unknown): void;
+use(+regex("a").exec(value)![0]);
+`,
+						},
+					],
+				},
+			],
+		},
+		// Templates given to places that take several types
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(text?: string): void;
+use(\`\${value.match(regex("a"))}\`);
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(text?: string): void;
+use(\`\${regex("a").exec(value)}\`);
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(text: \`a\${string}\` | undefined): void;
+use(\`a\${value.match(regex("a"))}\`);
+`,
+			errors: [{ messageId: "preferExec" }],
+		},
+		// Members that arkregex's types don't have
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+if (value.match(regex("^(a)b$"))?.[5]) {
+}
+`,
+			errors: [{ messageId: "preferExec" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+class A {
+	#a = 0;
+	read() {
+		return value.match(regex("a")).#a;
+	}
+}
+`,
+			errors: [{ messageId: "preferExec" }],
+		},
+		// Members read with strings
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(index: number | undefined): void;
+use(value.match(regex("a"))?.["index"]);
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(index: number | undefined): void;
+use(regex("a").exec(value)?.["index"]);
+`,
+						},
+					],
+				},
+			],
+		},
+		// Functions that aren't callbacks
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+export const read = () => value.match(regex("a"));
+`,
+			errors: [{ messageId: "preferExec" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+export const read = (): string | undefined => value.match(regex("a"))?.[0];
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+export const read = (): string | undefined => regex("a").exec(value)?.[0];
+`,
+						},
+					],
+				},
+			],
+		},
+		// Callbacks that aren't arrow functions
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+export const all = [value].filter(function (line) {
+	return line.match(regex("a"));
+});
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+export const all = [value].filter(function (line) {
+	return regex("a").exec(line);
+});
+`,
+						},
+					],
+				},
+			],
+		},
+		// Comparisons with other parts of it
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+const match = value.match(regex("^([ab])([ab])$"));
+if (match?.[1] === match?.[2]) {
+}
+`,
+			errors: [{ messageId: "preferExec" }],
+		},
+		// Joined to other strings
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+declare const unit: "px" | "em";
+export const size = value.match(regex("^([ab])$"))![1] + unit;
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+declare const unit: "px" | "em";
+export const size = regex("^([ab])$").exec(value)![1] + unit;
+`,
+						},
+					],
+				},
+			],
+		},
+		// Fallbacks that could be falsy themselves
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(value: unknown): void;
+use(value.match(regex("a"))?.index || 0 || 1);
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(value: unknown): void;
+use(regex("a").exec(value)?.index || 0 || 1);
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(value: unknown): void;
+use(value.match(regex("a")) || 1 || null);
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(value: unknown): void;
+use(regex("a").exec(value) || 1 || null);
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(value: unknown): void;
+use(value.match(regex("a")) || false || null);
+`,
+			errors: [{ messageId: "preferExec" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(value: unknown): void;
+use(value.match(regex("a")) || true || null);
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+declare function use(value: unknown): void;
+use(regex("a").exec(value) || true || null);
+`,
+						},
+					],
+				},
+			],
+		},
+		// Longer statements that it starts, without semicolons before them
+		{
+			code: `
+import { regex, type Regex } from "arkregex";
+declare const value: string;
+declare function log(): void;
+log()
+value.match(regex("a") as Regex<"a">)?.index;
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex, type Regex } from "arkregex";
+declare const value: string;
+declare function log(): void;
+log()
+;(regex("a") as Regex<"a">).exec(value)?.index;
+`,
+						},
+					],
+				},
+			],
+		},
+		// Patterns that could be nullish, which have no methods to compare
+		{
+			code: `
+import { regex, type Regex } from "arkregex";
+declare const value: string;
+value.match(regex("a") as Regex<"a"> | undefined);
+`,
+			errors: [{ messageId: "preferExec" }],
+		},
 	],
 	valid: [
 		`value.match(regex("a"));`,

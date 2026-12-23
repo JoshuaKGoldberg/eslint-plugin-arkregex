@@ -133,6 +133,14 @@ function f({ as } = regex) {}
 `,
 			errors: [{ messageId: "as" }],
 		},
+		// Imports with string names
+		{
+			code: `
+import { "regex" as re } from "arkregex";
+re.as("a");
+`,
+			errors: [{ messageId: "as" }],
+		},
 	],
 	valid: [
 		`

@@ -46,6 +46,8 @@ const supported: [pattern: string, flags?: string][] = [
 	["a(?!$)b"],
 	["a(?<=^a)b"],
 	["a(?m:^)b"],
+	["a(?i:^)b", "m"],
+	["a(?-i:^)b", "im"],
 	["é\\é😀"],
 	[`a${zeroWidthSpace}b`],
 	[`(?:a${zeroWidthSpace})`],
