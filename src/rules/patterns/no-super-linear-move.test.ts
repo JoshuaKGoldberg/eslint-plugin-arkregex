@@ -108,6 +108,13 @@ regex("a*b", "y");
 			errors: [{ column: 8, endColumn: 10, line: 3, messageId: "unexpected" }],
 			options: [{ ignoreSticky: false }],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:(?:ab|c$)+)d", "v");
+`,
+			errors: [{ column: 11, endColumn: 21, line: 3, messageId: "unexpected" }],
+		},
 	],
 	valid: [
 		`
@@ -154,5 +161,9 @@ regex("a*b", "y");
 `,
 			options: [{ ignoreSticky: true }],
 		},
+		String.raw`
+import { regex } from "arkregex";
+regex("(?:(n)^\\1)+", "v");
+`,
 	],
 });

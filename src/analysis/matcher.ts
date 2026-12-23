@@ -4,7 +4,6 @@ import type { Concatenation, Element, Expression, Node, NoParent } from "refa";
 import { RegExpParser } from "@eslint-community/regexpp";
 import {
 	CombinedTransformer,
-	JS,
 	NFA,
 	transform,
 	Transformers,
@@ -15,6 +14,7 @@ import { hasSomeDescendant, toCache } from "regexp-ast-analysis";
 import { analyse } from "scslre";
 
 import { parsePattern } from "../patterns/parse.ts";
+import { createParser } from "./refa.ts";
 import { hasStaleCaseFolding } from "./staleCaseFolding.ts";
 import { hasStaleProperty } from "./staleProperties.ts";
 
@@ -75,7 +75,7 @@ function getLinearMatcher(pattern: string, flags: string) {
 			return undefined;
 		}
 
-		const { expression, maxCharacter } = JS.Parser.fromAst({
+		const { expression, maxCharacter } = createParser({
 			flags: parsedFlags,
 			pattern: ast,
 		}).parse({ assertions: "parse", backreferences: "throw", simplify: true });
@@ -87,8 +87,7 @@ function getLinearMatcher(pattern: string, flags: string) {
 
 		const nfa = NFA.fromRegex(
 			simplified,
-			// refa's parser gives 0xFFFF for the v flag, which has code points
-			{ maxCharacter: parsedFlags.unicodeSets ? 0x10ffff : maxCharacter },
+			{ maxCharacter },
 			{ assertions: "throw" },
 			new NFA.LimitedNodeFactory(maxNodes),
 		);
