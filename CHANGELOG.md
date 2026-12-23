@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.3](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.2.2...0.2.3) (2026-12-23)
+
+### Bug Fixes
+
+- account for optional groups skipping empty matches ([#33](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/33)) ([9c795c2](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/9c795c2e77edf5a35dfcc5e24d467f7100e6ce72)), closes [#32](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/32)
+- check all of a lookaround before calling it useless ([#39](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/39)) ([c6e4e51](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/c6e4e51737f1c5edadde8e6b93b43a6ccf21c9f6)), closes [#38](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/38)
+- don't turn classes into negated ones when removing operands ([#37](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/37)) ([368fddb](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/368fddbf0beaaaa3268ecf4254eb099d1ceaefd3)), closes [#36](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/36)
+- handle merging empty character classes ([#35](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/35)) ([40a4114](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/40a4114bb048ebe23393c3129aa0c3195550335a)), closes [#34](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/34)
+
 ## [0.2.2](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.2.1...0.2.2) (2026-12-23)
 
 ### Bug Fixes
