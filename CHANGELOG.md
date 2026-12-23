@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.5](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.2.4...0.2.5) (2026-12-23)
+
+### Bug Fixes
+
+- don't change what classes match when removing letters in use-ignore-case ([#54](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/54)) ([3241975](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/3241975414f9b70ca39472f17b41e93712a3f346)), closes [#53](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/53)
+
 ## [0.2.4](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.2.3...0.2.4) (2026-12-23)
 
 ### Bug Fixes
