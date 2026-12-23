@@ -333,6 +333,14 @@ regex("([^a-\\uF0FF])");
 `,
 			errors: [{ column: 1, endColumn: 24, line: 3, messageId: "require" }],
 		},
+		// Escapes that u doesn't allow
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\-");
+`,
+			errors: [{ messageId: "require" }],
+		},
 	],
 	valid: [
 		`

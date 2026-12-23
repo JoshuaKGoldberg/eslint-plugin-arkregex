@@ -4,6 +4,7 @@ import { rule as noDupeDisjunctions } from "../rules/patterns/no-dupe-disjunctio
 import { rule as noUselessCharacterClass } from "../rules/patterns/no-useless-character-class.ts";
 import { rule as noUselessFlag } from "../rules/patterns/no-useless-flag.ts";
 import { rule as preferD } from "../rules/patterns/prefer-d.ts";
+import { rule as requireUnicodeRegexp } from "../rules/patterns/require-unicode-regexp.ts";
 import { createRuleTester } from "../rules/ruleTester.ts";
 import { getSplitAstral } from "./patternSource.ts";
 
@@ -376,6 +377,20 @@ import { regex } from "arkregex";
 regex("1", flags);
 `,
 	],
+});
+
+ruleTester.run("flags that aren't string literals", requireUnicodeRegexp, {
+	invalid: [
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a", \`g\`);
+`,
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
+	],
+	valid: [],
 });
 
 ruleTester.run("replacements", noUselessCharacterClass, {
