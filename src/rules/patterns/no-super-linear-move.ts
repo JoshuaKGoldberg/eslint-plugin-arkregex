@@ -27,6 +27,7 @@ import type { ModifierFreePattern } from "../../analysis/modifiers.ts";
 
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { getModifierFreePattern } from "../../analysis/modifiers.ts";
+import { createParser } from "../../analysis/refa.ts";
 import { UsageOfPattern } from "../../analysis/usage.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
 
@@ -168,7 +169,7 @@ export const rule = createPatternRule({
 		): Iterable<Report> {
 			const { flags, pattern: patternAst } = ast;
 
-			const parser = JS.Parser.fromAst(ast);
+			const parser = createParser(ast);
 
 			for (const q of findReachableQuantifiers(patternAst, flags)) {
 				if (q.max !== Infinity) {

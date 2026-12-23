@@ -2,7 +2,12 @@ import { RegExpParser } from "@eslint-community/regexpp";
 import { CharSet, DFA, JS, NFA } from "refa";
 import { describe, expect, it } from "vitest";
 
-import { assertValidFlags, isEqualDfa, toCharSetSource } from "./refa.ts";
+import {
+	assertValidFlags,
+	createParser,
+	isEqualDfa,
+	toCharSetSource,
+} from "./refa.ts";
 
 function createDfa(source: string) {
 	const parser = JS.Parser.fromAst(
@@ -27,6 +32,20 @@ describe(assertValidFlags, () => {
 		expect(() => {
 			assertValidFlags({ unicode: true, unicodeSets: true });
 		}).toThrow('Invalid flags: {"unicode":true,"unicodeSets":true}');
+	});
+});
+
+describe(createParser, () => {
+	it.each([
+		["", 0xffff],
+		["i", 0xffff],
+		["u", 0x10ffff],
+		["v", 0x10ffff],
+	])("with the %j flags, characters go up to %i", (flags, maximum) => {
+		const parser = createParser(new RegExpParser().parseLiteral(`/a/${flags}`));
+
+		expect(parser.maxCharacter).toBe(maximum);
+		expect(parser.parse().maxCharacter).toBe(maximum);
 	});
 });
 

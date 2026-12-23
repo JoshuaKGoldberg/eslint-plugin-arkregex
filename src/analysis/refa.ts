@@ -38,16 +38,23 @@ export function getJSRegexppAst(
 }
 
 /**
- * Returns a `JS.Parser` for the given regex context.
+ * Creates a `JS.Parser` that uses all of Unicode for the v flag.
+ * refa's own only does that for the u flag, but its character sets do for both.
  */
-export const getParser = cachedFn((context: PatternContext) => {
-	const parser = JS.Parser.fromAst(getJSRegexppAst(context));
+export function createParser(ast: JS.RegexppAst) {
+	const parser = JS.Parser.fromAst(ast);
 
-	// refa only uses all of Unicode with the u flag, but character sets do with v too
-	return context.flags.unicodeSets
+	return ast.flags.unicodeSets
 		? Object.assign(parser, { maxCharacter: 0x10ffff })
 		: parser;
-});
+}
+
+/**
+ * Returns a `JS.Parser` for the given regex context.
+ */
+export const getParser = cachedFn((context: PatternContext) =>
+	createParser(getJSRegexppAst(context)),
+);
 
 /**
  * Asserts that the given flags are valid (no `u` and `v` flag together).
