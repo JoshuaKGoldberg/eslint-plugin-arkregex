@@ -6,6 +6,7 @@ export default {
 	ignoreDependencies: ["arkregex"],
 	ignoreExportsUsedInFile: { interface: true, type: true },
 	project: [
+		"!src/analysis/analyzeCode.ts!",
 		"!src/rules/ruleTester.ts!",
 		"!src/rules/typedRuleTester.ts!",
 		"src/**/*.ts!",

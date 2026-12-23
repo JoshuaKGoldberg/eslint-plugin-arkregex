@@ -166,9 +166,7 @@ function* iteratePropertyReferencesForArrayPattern(
 	node: ArrayPattern,
 	context: Rule.RuleContext,
 ): Iterable<PropertyReference> {
-	let index = 0;
-	for (; index < node.elements.length; index++) {
-		const element = node.elements[index];
+	for (const [index, element] of node.elements.entries()) {
 		if (!element) {
 			continue;
 		}
@@ -181,8 +179,7 @@ function* iteratePropertyReferencesForArrayPattern(
 				yield offsetRef(ref, index);
 			}
 
-			index++;
-			break;
+			continue;
 		}
 
 		yield {
@@ -192,21 +189,6 @@ function* iteratePropertyReferencesForArrayPattern(
 			name: String(index),
 			node: element,
 			type: "destructuring",
-		};
-	}
-
-	for (; index < node.elements.length; index++) {
-		const element = node.elements[index];
-		if (!element) {
-			continue;
-		}
-
-		yield {
-			*extractPropertyReferences() {
-				yield* iteratePropertyReferencesForPattern(element, context);
-			},
-			node: element,
-			type: "unknown",
 		};
 	}
 }

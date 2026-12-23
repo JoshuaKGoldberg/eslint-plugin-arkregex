@@ -44,11 +44,7 @@ export class Tokenizer {
 		const endIndex = this.end ?? this.source.length;
 		while (this.pos < endIndex) {
 			const start = this.pos;
-			const cp = this.source.codePointAt(start);
-			if (cp == null) {
-				throw new Error("Unterminated string constant");
-			}
-
+			const cp = this.source.codePointAt(start)!;
 			this.pos = inc(start, cp);
 			if (cp === quote) {
 				break;
