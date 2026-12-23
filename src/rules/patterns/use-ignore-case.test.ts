@@ -61,6 +61,17 @@ regex("[[a]1]", "iv");
 		{
 			code: `
 import { regex } from "arkregex";
+regex("[[a]1[A]]", "v");
+`,
+			errors: [{ messageId: "unexpected" }],
+			output: `
+import { regex } from "arkregex";
+regex("[[a]1]", "iv");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
 regex("[1[Aa]]", "v");
 `,
 			errors: [{ messageId: "unexpected" }],
