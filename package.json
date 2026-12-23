@@ -1,6 +1,6 @@
 {
 	"name": "eslint-plugin-arkregex",
-	"version": "0.2.5",
+	"version": "0.2.6",
 	"description": "ESLint plugin for arkregex, the type-safe wrapper around RegExp. ⛵",
 	"keywords": [
 		"arkregex",

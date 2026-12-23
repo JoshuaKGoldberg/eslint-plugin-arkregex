@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.2.6](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.2.5...0.2.6) (2026-12-23)
+
+### Bug Fixes
+
+- report patterns with Unicode properties that refa doesn't know ([#61](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/61)) ([83719ce](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/83719ce0f427fb98cbb4591e4a3b33c001e94858)), closes [#60](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/60)
+
 ## [0.2.5](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.2.4...0.2.5) (2026-12-23)
 
 ### Bug Fixes
