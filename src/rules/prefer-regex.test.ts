@@ -2321,6 +2321,213 @@ export const matcher = (ark) => /a/;
 			options: [{ checkDynamic: true }],
 			output: null,
 		},
+		// Groups in lookarounds and groups with modifiers
+		{
+			code: `
+import { regex } from "arkregex";
+text.replace(/(?=(a))b/, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `
+import { regex } from "arkregex";
+text.replace(regex("(?=(a))b"), "");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+text.replace(/(?=(a))b/i, "");
+`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `
+import { regex } from "arkregex";
+text.replace(regex("(?=(a))b", "i"), "");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+text.replace(/(?i:(a))b/, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `
+import { regex } from "arkregex";
+text.replace(regex("(?i:(a))b"), "");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+text.replace(/(?-i:(a))b/i, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `
+import { regex } from "arkregex";
+text.replace(regex("(?-i:(a))b", "i"), "");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+text.replace(/(?s:(.))b/, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `
+import { regex } from "arkregex";
+text.replace(regex("(?s:(.))b"), "");
+`,
+		},
+		// Repeated groups
+		{
+			code: `
+import { regex } from "arkregex";
+text.replace(/(a){2}/, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `
+import { regex } from "arkregex";
+text.replace(regex("(a){2}"), "");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+text.replace(/(a)*/, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `
+import { regex } from "arkregex";
+text.replace(regex("(a)*"), "");
+`,
+		},
+		// Backreferences, whose variants are counted with the i flag
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+text.replace(/(a)\1/, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: String.raw`
+import { regex } from "arkregex";
+text.replace(regex("(a)\\1"), "");
+`,
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+text.replace(/([ab1])\1/i, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: String.raw`
+import { regex } from "arkregex";
+text.replace(regex("([ab1])\\1", "i"), "");
+`,
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+text.replace(/([k1])\1/iu, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: String.raw`
+import { regex } from "arkregex";
+text.replace(regex("([k1])\\1", "iu"), "");
+`,
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+text.replace(/(k)\1/iu, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: String.raw`
+import { regex } from "arkregex";
+text.replace(regex("(k)\\1", "iu"), "");
+`,
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+text.replace(/(\d)\1/i, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: String.raw`
+import { regex } from "arkregex";
+text.replace(regex("(\\d)\\1", "i"), "");
+`,
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+text.replace(/(a{2})\1/i, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: String.raw`
+import { regex } from "arkregex";
+text.replace(regex("(a{2})\\1", "i"), "");
+`,
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+text.replace(/(a+)\1/i, "");
+`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`
+import { regex } from "arkregex";
+text.replace(regex("(a+)\\1", "i"), "");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+text.replace(/(a{6})\1/i, "");
+`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`
+import { regex } from "arkregex";
+text.replace(regex("(a{6})\\1", "i"), "");
+`,
+						},
+					],
+				},
+			],
+		},
+		// Classes
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+text.replace(/[^a][\da]/, "");
+`,
+			errors: [{ messageId: "preferRegex" }],
+			output: String.raw`
+import { regex } from "arkregex";
+text.replace(regex("[^a][\\da]"), "");
+`,
+		},
 	],
 	valid: [
 		`import { regex } from "arkregex";

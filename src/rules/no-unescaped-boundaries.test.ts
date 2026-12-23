@@ -366,6 +366,35 @@ regex('\\ba' satisfies string);
 				},
 			],
 		},
+		// Flags that aren't known
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\ba", flags);
+`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\ba", flags);
+`,
+						},
+					],
+				},
+			],
+		},
+		// Patterns that aren't valid
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\b(");
+`,
+			errors: [{ messageId: "unescaped" }],
+		},
 	],
 	valid: [
 		// Variables used elsewhere aren't only patterns

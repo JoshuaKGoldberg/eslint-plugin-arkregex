@@ -112,6 +112,17 @@ class A {
 import { regex } from "arkregex";
 regex("a").test("a");
 `,
+		// Destructuring of values that aren't known
+		`
+function last({ $1 }) {}
+`,
+		`
+for (const { $1 } of [RegExp]) {
+}
+`,
+		`
+const [{ $1 }] = [RegExp];
+`,
 	],
 });
 

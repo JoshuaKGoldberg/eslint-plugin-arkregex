@@ -2138,6 +2138,59 @@ const a = {
 				},
 			],
 		},
+		// Loose comparisons
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+if (regex(".").test(value) != true) {
+	value;
+}
+`,
+			errors: [
+				{
+					messageId: "never",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+if ((regex(".").exec(value) !== null) != true) {
+	value;
+}
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+if (regex(".").test(value) == false) {
+	value;
+}
+`,
+			errors: [
+				{
+					messageId: "never",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+if ((regex(".").exec(value) !== null) == false) {
+	value;
+}
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		// Patterns that never have g or y
@@ -2697,5 +2750,56 @@ declare const values: string[];
 declare const other: boolean;
 const word = regex("\\w");
 values.map((line) => word.test(line) > other);`,
+		`
+import { regex } from "arkregex";
+declare const value: string;
+if (regex(".").test(value) > false) {
+	value;
+}
+`,
+		// Conditions that only give one of a choice of values
+		`
+import { regex } from "arkregex";
+declare const value: string;
+declare const check: boolean;
+if (check ? regex(".").test(value) : false) {
+	value;
+}
+`,
+		`
+import { regex } from "arkregex";
+declare const value: string;
+for (; ; regex(".").test(value)) {
+	value;
+}
+`,
+		// Functions that return the test
+		`
+import { regex } from "arkregex";
+declare const value: string;
+export function check(text: string) {
+	return regex(".").test(text);
+}
+`,
+		// Methods with names that aren't known
+		`
+import { regex } from "arkregex";
+declare const name: string;
+declare function use(checks: Record<string, (value: string) => boolean>): void;
+use({
+	[name](value) {
+		return !regex(".").test(value);
+	},
+});
+`,
+		`
+import { regex } from "arkregex";
+declare function use(checks: { check(value: string): boolean }): void;
+use({
+	["che" + "ck"](value) {
+		return !regex(".").test(value);
+	},
+});
+`,
 	],
 });
