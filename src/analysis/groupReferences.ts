@@ -364,24 +364,14 @@ function* iterateForStringReplace(
 	ctx: ExtractCapturingGroupReferencesContext,
 	on: "replace" | "replaceAll",
 ): Iterable<CapturingGroupReference> {
-	const replacementNode = node.arguments[1];
+	const replacement = node.arguments[1];
 	if (
-		replacementNode.type === "FunctionExpression" ||
-		replacementNode.type === "ArrowFunctionExpression"
+		replacement.type === "FunctionExpression" ||
+		replacement.type === "ArrowFunctionExpression"
 	) {
 		// replacer function
-		yield* iterateForReplacerFunction(replacementNode, argument, on, ctx);
+		yield* iterateForReplacerFunction(replacement, argument, on, ctx);
 	} else {
-		const replacement = node.arguments[1];
-		if (!replacement) {
-			yield {
-				node: argument,
-				on,
-				type: "UnknownUsage",
-			};
-			return;
-		}
-
 		if (replacement.type === "Literal") {
 			yield* verifyForReplaceReplacementLiteral(replacement, argument, on, ctx);
 		} else {
@@ -734,10 +724,7 @@ function* iterateForArrayMethodOfStringMatchAll(
 			for (const ref of extractPropertyReferences(node, ctx.context)) {
 				yield* iterateForRegExpMatchArrayReference(ref);
 			}
-		} else if (
-			arrayMethod.result === "array" ||
-			arrayMethod.result === "iterator"
-		) {
+		} else {
 			yield* iterateForStringMatchAll(node, argument, ctx);
 		}
 	}

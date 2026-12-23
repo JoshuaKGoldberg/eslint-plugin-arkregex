@@ -28,7 +28,7 @@ import { fixSimplifyQuantifier } from "../../analysis/fixSimplifyQuantifier.ts";
 import { joinEnglishList, mention } from "../../analysis/mention.ts";
 import { getParser, toCharSetSource } from "../../analysis/refa.ts";
 import { canSimplifyQuantifier } from "../../analysis/simplifyQuantifier.ts";
-import { assertNever, cachedFn, reversed } from "../../analysis/util.ts";
+import { cachedFn, reversed } from "../../analysis/util.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
 
 /**
@@ -89,8 +89,6 @@ function* getStartQuantifiers(
 			}
 
 			break;
-		default:
-			yield assertNever(root);
 	}
 }
 
@@ -195,9 +193,6 @@ function uncachedGetSingleRepeatedChar(
 			}
 
 			return getSingleRepeatedChar(element.element, flags, cache);
-
-		default:
-			return assertNever(element);
 	}
 }
 
@@ -256,9 +251,6 @@ function getTradingQuantifiersAfter(
 					case "Group":
 					case "Quantifier":
 						return state;
-
-					default:
-						return assertNever(element);
 				}
 			},
 		},

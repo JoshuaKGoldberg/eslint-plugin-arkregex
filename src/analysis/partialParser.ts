@@ -9,8 +9,6 @@ import type {
 
 import { JS } from "refa";
 
-import { assertNever } from "./util.ts";
-
 export type NestedAlternative =
 	AST.Alternative | AST.CharacterClassElement | AST.StringAlternative;
 
@@ -49,40 +47,17 @@ export class PartialParser {
 	}
 
 	/**
-	 * Parses the given element while guaranteeing that all paths of the returned
-	 * expression go through the given alternative.
+	 * Parses the given alternative while guaranteeing that all paths of the returned
+	 * expression go through the given nested alternative.
 	 */
 	public parse(
-		node: JS.ParsableElement,
+		node: AST.Alternative,
 		alternative: NestedAlternative,
 	): NoParent<Expression> {
-		switch (node.type) {
-			case "Alternative":
-				return {
-					alternatives: [this.parseAlternative(node, new Context(alternative))],
-					type: "Expression",
-				};
-
-			case "Pattern":
-				return {
-					alternatives: this.parseAlternatives(
-						node.alternatives,
-						new Context(alternative),
-					),
-					type: "Expression",
-				};
-
-			default:
-				return {
-					alternatives: [
-						{
-							elements: [this.parseElement(node, new Context(alternative))],
-							type: "Concatenation",
-						},
-					],
-					type: "Expression",
-				};
-		}
+		return {
+			alternatives: [this.parseAlternative(node, new Context(alternative))],
+			type: "Expression",
+		};
 	}
 
 	private nativeParseElement(element: Parsable): NoParent<Element> {
@@ -243,9 +218,6 @@ export class PartialParser {
 					type: "Quantifier",
 				};
 			}
-
-			default:
-				assertNever(element);
 		}
 	}
 

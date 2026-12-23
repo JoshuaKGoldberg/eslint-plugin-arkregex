@@ -29,7 +29,6 @@ import {
 	mightCreateNewElement,
 } from "../../analysis/context.ts";
 import { RESERVED_DOUBLE_PUNCTUATOR_CHARS } from "../../analysis/syntax.ts";
-import { assertNever } from "../../analysis/util.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
 
 /**
@@ -120,9 +119,6 @@ function elementsToCharacterClass(elements: CharElementArray) {
 			case "ExpressionCharacterClass":
 				parts.push(e.raw);
 				break;
-
-			default:
-				assertNever(e);
 		}
 	});
 
@@ -248,9 +244,6 @@ function toCharacterClassElement(
 
 		case "ExpressionCharacterClass":
 			return [element];
-
-		default:
-			return assertNever(element);
 	}
 }
 
@@ -448,9 +441,6 @@ function getParentPrefixAndSuffix(
 
 		case "Pattern":
 			return ["", ""];
-
-		default:
-			return assertNever(parent);
 	}
 }
 

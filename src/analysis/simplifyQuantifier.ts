@@ -19,7 +19,7 @@ import type {
 	Quantifier,
 } from "./ast.ts";
 
-import { assertNever, cachedFn, reversed } from "./util.ts";
+import { cachedFn, reversed } from "./util.ts";
 
 /** Returns whether the given node contains any assertions. */
 const containsAssertions = cachedFn((node: Node) => {
@@ -419,9 +419,6 @@ function getTailQuantifiers(
 
 		case "Quantifier":
 			return [element];
-
-		default:
-			return assertNever(element);
 	}
 }
 

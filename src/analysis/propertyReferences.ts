@@ -308,7 +308,7 @@ function* iteratePropertyReferencesForShallowCopy(
 	const spreadParent = spread.parent;
 	if (spreadParent.type === "ObjectExpression") {
 		yield* extractPropertyReferences(spreadParent, context);
-	} else if (spreadParent.type === "ArrayExpression") {
+	} else {
 		const index = spreadParent.elements.indexOf(spread);
 		if (index === 0) {
 			// e.g. [...expr] or [...expr, after]

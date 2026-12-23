@@ -3,8 +3,6 @@ import { hasSomeDescendant } from "regexp-ast-analysis";
 
 import type { CapturingGroup, Node, Pattern, RegExpLiteral } from "./ast.ts";
 
-export type ShortCircuit = (aNode: Node, bNode: Node) => boolean | null;
-
 interface CapturingGroups {
 	count: number;
 	groups: CapturingGroup[];

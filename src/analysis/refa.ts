@@ -19,19 +19,19 @@ export function getJSRegexppAst(
 
 	return {
 		flags: {
-			dotAll: flags.dotAll ?? false,
+			dotAll: flags.dotAll,
 			end: NaN,
-			global: flags.global ?? false,
-			hasIndices: flags.hasIndices ?? false,
-			ignoreCase: flags.ignoreCase ?? false,
-			multiline: flags.multiline ?? false,
+			global: flags.global,
+			hasIndices: flags.hasIndices,
+			ignoreCase: flags.ignoreCase,
+			multiline: flags.multiline,
 			parent: null,
 			raw: flagsString ?? "",
 			start: NaN,
-			sticky: !ignoreSticky && (flags.sticky ?? false),
+			sticky: !ignoreSticky && flags.sticky,
 			type: "Flags",
-			unicode: flags.unicode ?? false,
-			unicodeSets: flags.unicodeSets ?? false,
+			unicode: flags.unicode,
+			unicodeSets: flags.unicodeSets,
 		},
 		pattern: patternAst,
 	};

@@ -1,25 +1,20 @@
 import type { CharSet } from "refa";
-import type {
-	ReadonlyFlags,
-	ToCharSetElement,
-	ToUnicodeSetElement,
-} from "regexp-ast-analysis";
+import type { ReadonlyFlags, ToUnicodeSetElement } from "regexp-ast-analysis";
 
-import { toCharSet, toUnicodeSet } from "regexp-ast-analysis";
+import { toUnicodeSet } from "regexp-ast-analysis";
 
 import type {
 	Alternative,
 	CapturingGroup,
+	Element,
 	Group,
 	LookaroundAssertion,
-	Node,
-	Pattern,
 	Quantifier,
 } from "./ast.ts";
 
 import { isEqualNodes } from "./isEquals.ts";
-import { assertNever } from "./util.ts";
 
+/** Nodes that are normalized: alternatives, and what's inside of them. */
 type NormalizedNode =
 	| NormalizedAlternative
 	| NormalizedCharacter
@@ -27,24 +22,26 @@ type NormalizedNode =
 	| NormalizedLookaroundAssertion
 	| NormalizedOptional
 	| NormalizedOther;
+
 interface NormalizedNodeBase {
 	readonly type: string;
 }
-
 interface Options {
 	canOmitRight: boolean;
 	flags: ReadonlyFlags;
 }
+
+type SourceNode = Alternative | Element;
 class NormalizedOther implements NormalizedNodeBase {
-	public readonly node: Node;
+	public readonly node: SourceNode;
 
 	public readonly type = "NormalizedOther";
 
-	private constructor(node: Node) {
+	private constructor(node: SourceNode) {
 		this.node = node;
 	}
 
-	public static fromNode(node: Node) {
+	public static fromNode(node: SourceNode) {
 		return new NormalizedOther(node);
 	}
 }
@@ -64,10 +61,6 @@ class NormalizedCharacter implements NormalizedNodeBase {
 
 	public static fromChars(charSet: CharSet) {
 		return new NormalizedCharacter(charSet);
-	}
-
-	public static fromElement(element: ToCharSetElement, options: Options) {
-		return new NormalizedCharacter(toCharSet(element, options.flags));
 	}
 }
 
@@ -154,7 +147,7 @@ class NormalizedAlternative implements NormalizedNodeBase {
 
 /**
  * Normalized disjunctions
- * CapturingGroup, Group and Pattern are converted to this.
+ * CapturingGroup and Group are converted to this.
  * If there is only one element of disjunctions, it will be skipped. e.g. /(abc)/
  */
 class NormalizedDisjunctions implements NormalizedNodeBase {
@@ -173,7 +166,7 @@ class NormalizedDisjunctions implements NormalizedNodeBase {
 	private normalizedAlternatives?: readonly NormalizedAlternative[];
 
 	private constructor(
-		node: CapturingGroup | Group | Pattern | ToUnicodeSetElement,
+		node: CapturingGroup | Group | ToUnicodeSetElement,
 		getAlternatives: () => readonly NormalizedAlternative[],
 	) {
 		this.raw = node.raw;
@@ -182,15 +175,12 @@ class NormalizedDisjunctions implements NormalizedNodeBase {
 
 	public static fromAlternatives(
 		alternatives: readonly NormalizedAlternative[],
-		node: CapturingGroup | Group | Pattern | ToUnicodeSetElement,
+		node: CapturingGroup | Group | ToUnicodeSetElement,
 	) {
 		return new NormalizedDisjunctions(node, () => alternatives);
 	}
 
-	public static fromNode(
-		node: CapturingGroup | Group | Pattern,
-		options: Options,
-	) {
+	public static fromNode(node: CapturingGroup | Group, options: Options) {
 		if (node.alternatives.length === 1) {
 			return NormalizedAlternative.fromAlternative(
 				node.alternatives[0],
@@ -344,8 +334,8 @@ class NormalizedOptional implements NormalizedNodeBase {
 
 /** Checks whether the right node is covered by the left node. */
 export function isCoveredNode(
-	left: Node,
-	right: Node,
+	left: SourceNode,
+	right: SourceNode,
 	options: Options,
 ): boolean {
 	const leftNode = normalizeNode(left, options);
@@ -422,16 +412,12 @@ function isCoveredForNormalizedNode(
 	}
 
 	// NormalizedCharacter
-	if (right.type === "NormalizedCharacter") {
-		return right.charSet.isSubsetOf(left.charSet);
-	}
-
-	return false;
+	return right.charSet.isSubsetOf(left.charSet);
 }
 
-const cacheNormalizeNode = new WeakMap<Node, NormalizedNode>();
+const cacheNormalizeNode = new WeakMap<SourceNode, NormalizedNode>();
 
-function normalizeNode(node: Node, options: Options): NormalizedNode {
+function normalizeNode(node: SourceNode, options: Options): NormalizedNode {
 	let n = cacheNormalizeNode.get(node);
 	if (n) {
 		return n;
@@ -443,7 +429,7 @@ function normalizeNode(node: Node, options: Options): NormalizedNode {
 }
 
 function normalizeNodeWithoutCache(
-	node: Node,
+	node: SourceNode,
 	options: Options,
 ): NormalizedNode {
 	switch (node.type) {
@@ -456,24 +442,15 @@ function normalizeNodeWithoutCache(
 
 			return NormalizedOther.fromNode(node);
 		case "Backreference":
-		case "Flags":
-		case "ModifierFlags":
-		case "Modifiers":
 			return NormalizedOther.fromNode(node);
 		case "CapturingGroup":
 		case "Group":
-		case "Pattern":
 			return NormalizedDisjunctions.fromNode(node, options);
 
 		case "Character":
 		case "CharacterClass":
-		case "CharacterClassRange":
 		case "CharacterSet":
-		case "ClassIntersection":
-		case "ClassStringDisjunction":
-		case "ClassSubtraction":
-		case "ExpressionCharacterClass":
-		case "StringAlternative": {
+		case "ExpressionCharacterClass": {
 			const set = toUnicodeSet(node, options.flags);
 			if (set.accept.isEmpty) {
 				return NormalizedCharacter.fromChars(set.chars);
@@ -489,11 +466,6 @@ function normalizeNodeWithoutCache(
 		}
 		case "Quantifier":
 			return NormalizedOptional.fromQuantifier(node, options);
-		case "RegExpLiteral":
-			return normalizeNode(node.pattern, options);
-
-		default:
-			return assertNever(node);
 	}
 }
 

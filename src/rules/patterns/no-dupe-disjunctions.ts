@@ -46,7 +46,6 @@ import { mention, mentionChar } from "../../analysis/mention.ts";
 import { PartialParser } from "../../analysis/partialParser.ts";
 import { assertValidFlags, getParser } from "../../analysis/refa.ts";
 import { UsageOfPattern } from "../../analysis/usage.ts";
-import { assertNever } from "../../analysis/util.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
 
 type ParentNode = CapturingGroup | Group | LookaroundAssertion | Pattern;
@@ -262,8 +261,6 @@ function* iterateNestedAlternatives(
 						nested.push(...charElement.alternatives);
 						break;
 					}
-					default:
-						assertNever(charElement);
 				}
 			};
 
@@ -426,9 +423,6 @@ function getPartialSubsetRelation(
 				return SubsetRelation.none;
 			case SubsetRelation.leftSupersetOfRight:
 				return SubsetRelation.leftSupersetOfRight;
-
-			default:
-				return assertNever(relation);
 		}
 	}
 
@@ -440,9 +434,6 @@ function getPartialSubsetRelation(
 				return SubsetRelation.leftSubsetOfRight;
 			case SubsetRelation.leftSupersetOfRight:
 				return SubsetRelation.none;
-
-			default:
-				return assertNever(relation);
 		}
 	}
 
@@ -464,10 +455,8 @@ interface NestedSubsetResult extends ResultBase {
 	type: "NestedSubset";
 }
 interface Options {
-	fastAst: boolean;
 	hasNothingAfter: boolean;
 	ignoreOverlap: boolean;
-	noNfa: boolean;
 	parser: JS.Parser;
 }
 interface OverlapResult extends ResultBase {
@@ -506,30 +495,6 @@ function faToSource(fa: FiniteAutomaton, flags: ReadonlyFlags): string {
 		return JS.toLiteral(fa.toRegex(), { flags }).source;
 	} catch {
 		return "<ERROR>";
-	}
-}
-
-/**
- * Tries to find duplication in the given alternatives
- */
-function* findDuplicationAstFast(
-	alternatives: Alternative[],
-	flags: ReadonlyFlags,
-): Iterable<Result> {
-	const shortCircuit: Parameters<typeof isEqualNodes>[3] = (a) => {
-		return a.type === "CapturingGroup" ? false : null;
-	};
-
-	for (let i = 0; i < alternatives.length; i++) {
-		const alternative = alternatives[i];
-
-		for (let j = 0; j < i; j++) {
-			const other = alternatives[j];
-
-			if (isEqualNodes(other, alternative, flags, shortCircuit)) {
-				yield { alternative, others: [other], type: "Duplicate" };
-			}
-		}
 	}
 }
 
@@ -731,9 +696,6 @@ function* findDuplicationNfa(
 
 					break;
 				}
-
-				default:
-					assertNever(relation);
 			}
 		}
 
@@ -798,16 +760,10 @@ function* findDuplication(
 	options: Options,
 ): Iterable<Result> {
 	// AST-based approach
-	if (options.fastAst) {
-		yield* findDuplicationAstFast(alternatives, flags);
-	} else {
-		yield* findDuplicationAst(alternatives, flags, options.hasNothingAfter);
-	}
+	yield* findDuplicationAst(alternatives, flags, options.hasNothingAfter);
 
 	// NFA-based approach
-	if (!options.noNfa) {
-		yield* findDuplicationNfa(alternatives, flags, options);
-	}
+	yield* findDuplicationNfa(alternatives, flags, options);
 }
 
 const RESULT_TYPE_ORDER: Result["type"][] = [
@@ -919,9 +875,6 @@ function fixRemoveNestedAlternative(
 		}
 		case "StringAlternative":
 			return fixRemoveStringAlternative(context, alternative);
-
-		default:
-			assertNever(alternative);
 	}
 }
 
@@ -984,9 +937,6 @@ export const rule = createPatternRule({
 					case ReportExponentialBacktracking.potential:
 						reportExp = stared !== MaybeBool.false;
 						break;
-
-					default:
-						assertNever(reportExponentialBacktracking);
 				}
 
 				let reportPrefix: boolean;
@@ -998,9 +948,6 @@ export const rule = createPatternRule({
 					case ReportUnreachable.potential:
 						reportPrefix = nothingAfter !== MaybeBool.false;
 						break;
-
-					default:
-						assertNever(reportUnreachable);
 				}
 
 				return { nothingAfter, reportExp, reportPrefix, stared };
@@ -1011,10 +958,8 @@ export const rule = createPatternRule({
 				const info = getFilterInfo(parentNode);
 
 				const rawResults = findDuplication(parentNode.alternatives, flags, {
-					fastAst: false,
 					hasNothingAfter: info.reportPrefix,
 					ignoreOverlap: !info.reportExp && report !== ReportOption.all,
-					noNfa: false,
 					parser,
 				});
 
@@ -1057,9 +1002,6 @@ export const rule = createPatternRule({
 									return reportPrefix;
 								case "Superset":
 									return reportExp || nothingAfter === MaybeBool.false;
-
-								default:
-									assertNever(type);
 							}
 						});
 					}
@@ -1083,14 +1025,9 @@ export const rule = createPatternRule({
 								case "PrefixNestedSubset":
 								case "PrefixSubset":
 									return reportPrefix;
-
-								default:
-									assertNever(type);
 							}
 						});
 					}
-					default:
-						assertNever(report);
 				}
 			}
 
@@ -1305,9 +1242,6 @@ export const rule = createPatternRule({
 							suggest,
 						});
 						break;
-
-					default:
-						assertNever(result);
 				}
 			}
 

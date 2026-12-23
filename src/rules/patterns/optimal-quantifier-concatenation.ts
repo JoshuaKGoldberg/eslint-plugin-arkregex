@@ -31,7 +31,6 @@ import { joinEnglishList, mention } from "../../analysis/mention.ts";
 import { quantToString } from "../../analysis/quantifier.ts";
 import { getParser } from "../../analysis/refa.ts";
 import { canSimplifyQuantifier } from "../../analysis/simplifyQuantifier.ts";
-import { assertNever } from "../../analysis/util.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
 
 interface SingleConsumedChar {
@@ -100,9 +99,6 @@ function getSingleConsumedChar(
 				complete: set.accept.isEmpty,
 			};
 		}
-
-		default:
-			return assertNever(element);
 	}
 }
 
@@ -153,8 +149,6 @@ function isGroupOrCharacter(element: Element): element is GroupOrCharacter {
 		case "ExpressionCharacterClass":
 		case "Group":
 			return true;
-		default:
-			return assertNever(element);
 	}
 }
 
