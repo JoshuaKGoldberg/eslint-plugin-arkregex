@@ -1,12 +1,14 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-super-linear-backtracking.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-super-linear-backtracking", rule, {
 	invalid: [
 		{
 			code: `
 import { regex } from "arkregex";
-regex("b(?:a+)+b")
+regex("b(?:a+)+b");
 `,
 			errors: [
 				{
@@ -19,7 +21,7 @@ regex("b(?:a+)+b")
 							messageId: "replace",
 							output: `
 import { regex } from "arkregex";
-regex("ba+b")
+regex("ba+b");
 `,
 						},
 					],
@@ -29,14 +31,14 @@ regex("ba+b")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:ba+|a+b){2}")
+regex("(?:ba+|a+b){2}");
 `,
 			errors: [{ column: 12, endColumn: 17, line: 3, messageId: "trade" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\ba+a+$")
+regex("\\ba+a+$");
 `,
 			errors: [
 				{
@@ -49,7 +51,7 @@ regex("\\ba+a+$")
 							messageId: "replace",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\ba{2,}$")
+regex("\\ba{2,}$");
 `,
 						},
 					],
@@ -59,7 +61,7 @@ regex("\\ba{2,}$")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\b\\w+a\\w+$")
+regex("\\b\\w+a\\w+$");
 `,
 			errors: [
 				{
@@ -72,7 +74,7 @@ regex("\\b\\w+a\\w+$")
 							messageId: "replace",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\b\\w[\\dA-Z_b-z]*a\\w+$")
+regex("\\b\\w[\\dA-Z_b-z]*a\\w+$");
 `,
 						},
 					],
@@ -82,14 +84,14 @@ regex("\\b\\w[\\dA-Z_b-z]*a\\w+$")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\b\\w+a?b{4}\\w+$")
+regex("\\b\\w+a?b{4}\\w+$");
 `,
 			errors: [{ column: 11, endColumn: 25, line: 3, messageId: "trade" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{a}]*b?[\\q{a}]+$", "v")
+regex("[\\q{a}]*b?[\\q{a}]+$", "v");
 `,
 			errors: [
 				{
@@ -102,7 +104,7 @@ regex("[\\q{a}]*b?[\\q{a}]+$", "v")
 							messageId: "replace",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("(?:[\\q{a}]+(?:b[\\q{a}]+)?|b[\\q{a}]+)$", "v")
+regex("(?:[\\q{a}]+(?:b[\\q{a}]+)?|b[\\q{a}]+)$", "v");
 `,
 						},
 					],
@@ -113,19 +115,19 @@ regex("(?:[\\q{a}]+(?:b[\\q{a}]+)?|b[\\q{a}]+)$", "v")
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("regexp")
+regex("regexp");
 `,
 		`
 import { regex } from "arkregex";
-regex("a+b+a+b+")
+regex("a+b+a+b+");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w+\\b[\\w-]+")
+regex("\\w+\\b[\\w-]+");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{ab}]*[\\q{ab}]*$", "v")
+regex("[\\q{ab}]*[\\q{ab}]*$", "v");
 `,
 	],
 });

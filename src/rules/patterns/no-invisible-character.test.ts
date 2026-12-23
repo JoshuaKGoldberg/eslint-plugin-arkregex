@@ -1,25 +1,40 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-invisible-character.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-invisible-character", rule, {
 	invalid: [
 		// Strings held in variables are checked too
 		{
-			code: "\nimport { regex } from \"arkregex\";\nconst a = '' + '\t';\nregex(a)\n",
+			code: `
+import { regex } from "arkregex";
+const a = "" + "	";
+regex(a);
+`,
 			errors: [{ column: 17, line: 3, messageId: "unexpected" }],
-			output:
-				"\nimport { regex } from \"arkregex\";\nconst a = '' + '\\t';\nregex(a)\n",
-		},
-		{
-			code: '\nimport { regex } from "arkregex";\nregex("\u00a0")\n',
-			errors: [{ column: 8, endColumn: 9, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\xa0")
+const a = "" + "\t";
+regex(a);
 `,
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\\t\u00a0\u1680\u180e\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000\ufeff\u0085\u200b]")\n',
+			code: `
+import { regex } from "arkregex";
+regex("\u00a0");
+`,
+			errors: [{ column: 8, endColumn: 9, line: 3, messageId: "unexpected" }],
+			output: String.raw`
+import { regex } from "arkregex";
+regex("\xa0");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[\\t\u00a0\u1680\u180e\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000\ufeff\u0085\u200b]");
+`,
 			errors: [
 				{ column: 11, endColumn: 12, line: 3, messageId: "unexpected" },
 				{ column: 12, endColumn: 13, line: 3, messageId: "unexpected" },
@@ -43,34 +58,47 @@ regex("\xa0")
 				{ column: 30, endColumn: 31, line: 3, messageId: "unexpected" },
 			],
 			output: [
-				'\nimport { regex } from "arkregex";\nregex("[\\t\\xa0\u1680\\u180e\u2000\\u2001\u2002\\u2003\u2004\\u2005\u2006\\u2007\u2008\\u2009\u200a\\u202f\u205f\\u3000\ufeff\\x85\u200b]")\n',
+				`
+import { regex } from "arkregex";
+regex("[\\t\\xa0\u1680\\u180e\u2000\\u2001\u2002\\u2003\u2004\\u2005\u2006\\u2007\u2008\\u2009\u200a\\u202f\u205f\\u3000\ufeff\\x85\u200b]");
+`,
 				String.raw`
 import { regex } from "arkregex";
-regex("[\t\xa0\u1680\u180e\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000\ufeff\x85\u200b]")
+regex("[\t\xa0\u1680\u180e\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000\ufeff\x85\u200b]");
 `,
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\\\\t\u00a0\\\\u1680\u180e\\\\u2000\u2001\\\\u2002\u2003\\\\u2004\u2005\\\\u2006\u2007\\\\u2008\u2009\\\\u200a\u202f\\\\u205f\u3000\\\\ufeff\u0085\\\\u200b]")\n',
+			code: `
+import { regex } from "arkregex";
+regex(
+	"[\\\\t\u00a0\\\\u1680\u180e\\\\u2000\u2001\\\\u2002\u2003\\\\u2004\u2005\\\\u2006\u2007\\\\u2008\u2009\\\\u200a\u202f\\\\u205f\u3000\\\\ufeff\u0085\\\\u200b]",
+);
+`,
 			errors: [
-				{ column: 12, endColumn: 13, line: 3, messageId: "unexpected" },
-				{ column: 20, endColumn: 21, line: 3, messageId: "unexpected" },
-				{ column: 28, endColumn: 29, line: 3, messageId: "unexpected" },
-				{ column: 36, endColumn: 37, line: 3, messageId: "unexpected" },
-				{ column: 44, endColumn: 45, line: 3, messageId: "unexpected" },
-				{ column: 52, endColumn: 53, line: 3, messageId: "unexpected" },
-				{ column: 60, endColumn: 61, line: 3, messageId: "unexpected" },
-				{ column: 68, endColumn: 69, line: 3, messageId: "unexpected" },
-				{ column: 76, endColumn: 77, line: 3, messageId: "unexpected" },
-				{ column: 84, endColumn: 85, line: 3, messageId: "unexpected" },
+				{ column: 7, endColumn: 8, line: 4, messageId: "unexpected" },
+				{ column: 15, endColumn: 16, line: 4, messageId: "unexpected" },
+				{ column: 23, endColumn: 24, line: 4, messageId: "unexpected" },
+				{ column: 31, endColumn: 32, line: 4, messageId: "unexpected" },
+				{ column: 39, endColumn: 40, line: 4, messageId: "unexpected" },
+				{ column: 47, endColumn: 48, line: 4, messageId: "unexpected" },
+				{ column: 55, endColumn: 56, line: 4, messageId: "unexpected" },
+				{ column: 63, endColumn: 64, line: 4, messageId: "unexpected" },
+				{ column: 71, endColumn: 72, line: 4, messageId: "unexpected" },
+				{ column: 79, endColumn: 80, line: 4, messageId: "unexpected" },
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\t\xa0\\u1680\u180e\\u2000\u2001\\u2002\u2003\\u2004\u2005\\u2006\u2007\\u2008\u2009\\u200a\u202f\\u205f\u3000\\ufeff\x85\\u200b]")
+regex(
+	"[\\t\xa0\\u1680\u180e\\u2000\u2001\\u2002\u2003\\u2004\u2005\\u2006\u2007\\u2008\u2009\\u200a\u202f\\u205f\u3000\\ufeff\x85\\u200b]",
+);
 `,
 		},
 		{
-			code: "\nimport { regex } from \"arkregex\";\nregex('\t\u00a0\u1680\u180e\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000\ufeff\u0085\u200b')\n",
+			code: `
+import { regex } from "arkregex";
+regex('	\u00a0\u1680\u180e\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000\ufeff\u0085\u200b');
+`,
 			errors: [
 				{ column: 8, endColumn: 9, line: 3, messageId: "unexpected" },
 				{ column: 9, endColumn: 10, line: 3, messageId: "unexpected" },
@@ -95,10 +123,13 @@ regex("[\\t\xa0\\u1680\u180e\\u2000\u2001\\u2002\u2003\\u2004\u2005\\u2006\u2007
 				{ column: 28, endColumn: 29, line: 3, messageId: "unexpected" },
 			],
 			output: [
-				"\nimport { regex } from \"arkregex\";\nregex('\\t\u00a0\\u1680\u180e\\u2000\u2001\\u2002\u2003\\u2004\u2005\\u2006\u2007\\u2008\u2009\\u200a\u202f\\u205f\u3000\\ufeff\u0085\\u200b')\n",
+				`
+import { regex } from "arkregex";
+regex('\\t\u00a0\\u1680\u180e\\u2000\u2001\\u2002\u2003\\u2004\u2005\\u2006\u2007\\u2008\u2009\\u200a\u202f\\u205f\u3000\\ufeff\u0085\\u200b');
+`,
 				String.raw`
 import { regex } from "arkregex";
-regex('\t\xa0\u1680\u180e\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000\ufeff\x85\u200b')
+regex('\t\xa0\u1680\u180e\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\u2009\u200a\u202f\u205f\u3000\ufeff\x85\u200b');
 `,
 			],
 		},
@@ -106,51 +137,51 @@ regex('\t\xa0\u1680\u180e\u2000\u2001\u2002\u2003\u2004\u2005\u2006\u2007\u2008\
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("a")
+regex("a");
 `,
 		`
 import { regex } from "arkregex";
-regex(" ")
+regex(" ");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a]")
+regex("[a]");
 `,
 		`
 import { regex } from "arkregex";
-regex("[ ]")
+regex("[ ]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\t")
+regex("\\t");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex('\t')
+regex('\t');
 `,
 		`
 import { regex } from "arkregex";
-regex(' ')
+regex(' ');
 `,
 		`
 import { regex } from "arkregex";
-regex('a')
+regex('a');
 `,
 		`
 import { regex } from "arkregex";
-regex('[ ]')
+regex('[ ]');
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{\\t}]", "v")
+regex("[\\q{\\t}]", "v");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\t]")
+regex("[\t]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{\t}]", "v")
+regex("[\\q{\t}]", "v");
 `,
 	],
 });

@@ -1,12 +1,14 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./strict.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("strict", rule, {
 	invalid: [
 		{
 			code: `
 import { regex } from "arkregex";
-regex("]")
+regex("]");
 `,
 			errors: [
 				{
@@ -18,13 +20,13 @@ regex("]")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\]")
+regex("\\]");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("{")
+regex("{");
 `,
 			errors: [
 				{
@@ -36,13 +38,13 @@ regex("{")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\{")
+regex("\\{");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("}")
+regex("}");
 `,
 			errors: [
 				{
@@ -54,27 +56,13 @@ regex("}")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\}")
+regex("\\}");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\u{42}")
-`,
-			errors: [
-				{
-					column: 8,
-					endColumn: 11,
-					line: 3,
-					messageId: "incompleteEscapeSequence",
-				},
-			],
-		},
-		{
-			code: String.raw`
-import { regex } from "arkregex";
-regex("\\u000;")
+regex("\\u{42}");
 `,
 			errors: [
 				{
@@ -88,7 +76,7 @@ regex("\\u000;")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\x4")
+regex("\\u000;");
 `,
 			errors: [
 				{
@@ -102,7 +90,21 @@ regex("\\x4")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\c;")
+regex("\\x4");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 11,
+					line: 3,
+					messageId: "incompleteEscapeSequence",
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\c;");
 `,
 			errors: [
 				{
@@ -116,7 +118,7 @@ regex("\\c;")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\p")
+regex("\\p");
 `,
 			errors: [
 				{
@@ -130,7 +132,7 @@ regex("\\p")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\p{H}")
+regex("\\p{H}");
 `,
 			errors: [
 				{
@@ -158,7 +160,7 @@ regex("\\p{H}")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\012")
+regex("\\012");
 `,
 			errors: [
 				{
@@ -171,7 +173,7 @@ regex("\\012")
 							messageId: "hexEscapeSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\n")
+regex("\n");
 `,
 						},
 					],
@@ -181,7 +183,7 @@ regex("\n")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\12")
+regex("\\12");
 `,
 			errors: [
 				{
@@ -194,7 +196,7 @@ regex("\\12")
 							messageId: "hexEscapeSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\n")
+regex("\n");
 `,
 						},
 					],
@@ -204,7 +206,7 @@ regex("\n")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\k<foo")
+regex("\\k<foo");
 `,
 			errors: [
 				{
@@ -218,7 +220,7 @@ regex("\\k<foo")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\k<foo>")
+regex("\\k<foo>");
 `,
 			errors: [
 				{
@@ -232,7 +234,7 @@ regex("\\k<foo>")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\; \\_ \\a \\- \\'")
+regex("\\; \\_ \\a \\- \\'");
 `,
 			errors: [
 				{ column: 8, endColumn: 11, line: 3, messageId: "uselessEscape" },
@@ -243,13 +245,13 @@ regex("\\; \\_ \\a \\- \\'")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("; _ a - '")
+regex("; _ a - '");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\; \\_ \\a \\']")
+regex("[\\; \\_ \\a \\']");
 `,
 			errors: [
 				{ column: 9, endColumn: 12, line: 3, messageId: "uselessEscape" },
@@ -259,13 +261,13 @@ regex("[\\; \\_ \\a \\']")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[; _ a ']")
+regex("[; _ a ']");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\w-a]")
+regex("[\\w-a]");
 `,
 			errors: [
 				{ column: 9, endColumn: 12, line: 3, messageId: "invalidRange" },
@@ -274,7 +276,7 @@ regex("[\\w-a]")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[a-\\w]")
+regex("[a-\\w]");
 `,
 			errors: [
 				{ column: 11, endColumn: 14, line: 3, messageId: "invalidRange" },
@@ -283,69 +285,69 @@ regex("[a-\\w]")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?!a)+")
+regex("(?!a)+");
 `,
 			errors: [
 				{ column: 8, endColumn: 14, line: 3, messageId: "quantifiedAssertion" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("(?:(?!a))+")
+regex("(?:(?!a))+");
 `,
 		},
 	],
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("regexp")
+regex("regexp");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\{\\}\\]")
+regex("\\{\\}\\]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[-\\w-]")
+regex("[-\\w-]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[a-b-\\w]")
+regex("[a-b-\\w]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\0")
+regex("\\0");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("()\\1")
+regex("()\\1");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?<foo>)\\k<foo>")
+regex("(?<foo>)\\k<foo>");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\p{L}", "u")
+regex("\\p{L}", "u");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex(" \\( \\) \\[ \\] \\{ \\} \\| \\* \\+ \\? \\^ \\$ \\\\ \\/ \\.")
+regex(" \\( \\) \\[ \\] \\{ \\} \\| \\* \\+ \\? \\^ \\$ \\\\ \\/ \\.");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\( \\) \\[ \\] \\{ \\} \\| \\* \\+ \\? \\^ \\$ \\\\ \\/ \\. \\-]")
+regex("[\\( \\) \\[ \\] \\{ \\} \\| \\* \\+ \\? \\^ \\$ \\\\ \\/ \\. \\-]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\u000f")
+regex("\\u000f");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\x000f")
+regex("\\x000f");
 `,
 		`
 import { regex } from "arkregex";
-regex("[A--B]", "v")
+regex("[A--B]", "v");
 `,
 	],
 });

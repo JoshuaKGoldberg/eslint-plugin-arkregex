@@ -1,24 +1,49 @@
 import { rule } from "./no-unescaped-boundaries.ts";
-import { ruleTester } from "./ruleTester.ts";
+import { createRuleTester } from "./ruleTester.ts";
 
-const importRegex = `import { regex } from "arkregex"; `;
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-unescaped-boundaries", rule, {
 	invalid: [
 		// Assertions can't be quantified, so \\b+ would be a syntax error
-		...['"\\b+", "u"', '"x\\b{2}"', '"\\b" + "*"'].map((args) => ({
-			code: `${importRegex}regex(${args});`,
-			errors: [{ messageId: "unescaped" as const, suggestions: [] }],
-		})),
 		{
-			code: `${importRegex}const source = "\\ba"; regex.as(\`x\${source}\`);`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\b+", "u");
+`,
+			errors: [{ messageId: "unescaped", suggestions: [] }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("x\b{2}");
+`,
+			errors: [{ messageId: "unescaped", suggestions: [] }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\b" + "*");
+`,
+			errors: [{ messageId: "unescaped", suggestions: [] }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+const source = "\\ba";
+regex.as(\`x\${source}\`);
+`,
 			errors: [
 				{
 					messageId: "unescaped",
 					suggestions: [
 						{
 							messageId: "escapeBoundary",
-							output: `${importRegex}const source = "\\\\ba"; regex.as(\`x\${source}\`);`,
+							output: `
+import { regex } from "arkregex";
+const source = "\\\\ba";
+regex.as(\`x\${source}\`);
+`,
 						},
 					],
 				},
@@ -26,14 +51,22 @@ ruleTester.run("no-unescaped-boundaries", rule, {
 		},
 		// Owned variables
 		{
-			code: `${importRegex}const source = "\\ba"; regex(source);`,
+			code: String.raw`
+import { regex } from "arkregex";
+const source = "\ba";
+regex(source);
+`,
 			errors: [
 				{
 					messageId: "unescaped",
 					suggestions: [
 						{
 							messageId: "escapeBoundary",
-							output: `${importRegex}const source = "\\\\ba"; regex(source);`,
+							output: String.raw`
+import { regex } from "arkregex";
+const source = "\\ba";
+regex(source);
+`,
 						},
 					],
 				},
@@ -41,23 +74,37 @@ ruleTester.run("no-unescaped-boundaries", rule, {
 		},
 		// Assertions take arkregex's types more steps, past TypeScript's limit here
 		{
-			code: `${importRegex}regex("\\bselect\\b|\\bfrom\\b|\\bwhere\\b|\\bjoin\\b|\\binner\\b|\\bouter\\b|\\bleft\\b|\\bright\\b|\\bgroup\\b|\\border\\b|\\bby\\b|\\bhaving\\b|\\blimit\\b|\\boffset\\b|\\bunion\\b|\\binsert\\b|\\bupdate\\b|\\bdelete\\b|\\binto\\b|\\bvalues\\b");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex(
+	"\bselect\b|\bfrom\b|\bwhere\b|\bjoin\b|\binner\b|\bouter\b|\bleft\b|\bright\b|\bgroup\b|\border\b|\bby\b|\bhaving\b|\blimit\b|\boffset\b|\bunion\b|\binsert\b|\bupdate\b|\bdelete\b|\binto\b|\bvalues\b",
+);
+`,
 			errors: [{ messageId: "unescaped", suggestions: [] }],
 		},
 		// Type arguments would need the same change
 		{
-			code: `${importRegex}regex<"\\ba">("\\ba");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex<"\ba">("\ba");
+`,
 			errors: [{ messageId: "unescaped", suggestions: [] }],
 		},
 		{
-			code: `${importRegex}regex.as<"x">("\\ba");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex.as<"x">("\ba");
+`,
 			errors: [
 				{
 					messageId: "unescaped",
 					suggestions: [
 						{
 							messageId: "escapeBoundary",
-							output: `${importRegex}regex.as<"x">("\\\\ba");`,
+							output: String.raw`
+import { regex } from "arkregex";
+regex.as<"x">("\\ba");
+`,
 						},
 					],
 				},
@@ -65,7 +112,10 @@ ruleTester.run("no-unescaped-boundaries", rule, {
 		},
 		// An edit would make this a type error
 		{
-			code: `${importRegex}regex('\\ba' satisfies '\\ba');`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex('\ba' satisfies '\ba');
+`,
 			errors: [{ messageId: "unescaped", suggestions: [] }],
 		},
 		{
@@ -92,46 +142,271 @@ regex("\\\\bfoo\\\\b");
 				},
 			],
 		},
-		...[
-			["regex.as<string>(`\\b`);", "regex.as<string>(`\\\\b`);"],
-			["regex('\\b' + 'a');", "regex('\\\\b' + 'a');"],
-			["regex(`a\r\n${a}\\b\r\n`);", "regex(`a\r\n${a}\\\\b\r\n`);"],
-			["regex('[a]\\b');", "regex('[a]\\\\b');"],
-			["regex('\\\\[\\b');", "regex('\\\\[\\\\b');"],
-			["regex('a' + '\\b');", "regex('a' + '\\\\b');"],
-			["regex(`${a}\\b`);", "regex(`${a}\\\\b`);"],
-			["regex('\\ba' as const);", "regex('\\\\ba' as const);"],
-			["regex('\\ba'!);", "regex('\\\\ba'!);"],
-			["regex(<string>'\\ba');", "regex(<string>'\\\\ba');"],
-			["regex('\\ba' satisfies string);", "regex('\\\\ba' satisfies string);"],
-		].map(([code, output]) => ({
-			code: importRegex + code,
+		{
+			code: `
+import { regex } from "arkregex";
+regex.as<string>(\`\\b\`);
+`,
 			errors: [
 				{
-					messageId: "unescaped" as const,
+					messageId: "unescaped",
 					suggestions: [
 						{
-							messageId: "escapeBoundary" as const,
-							output: importRegex + output,
+							messageId: "escapeBoundary",
+							output: `
+import { regex } from "arkregex";
+regex.as<string>(\`\\\\b\`);
+`,
 						},
 					],
 				},
 			],
-		})),
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex('\b' + 'a');
+`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: String.raw`
+import { regex } from "arkregex";
+regex('\\b' + 'a');
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex(\`a\r
+\${a}\\b\r
+\`);
+`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: `
+import { regex } from "arkregex";
+regex(\`a\r
+\${a}\\\\b\r
+\`);
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex('[a]\b');
+`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: String.raw`
+import { regex } from "arkregex";
+regex('[a]\\b');
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex('\\[\b');
+`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: String.raw`
+import { regex } from "arkregex";
+regex('\\[\\b');
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex('a' + '\b');
+`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: String.raw`
+import { regex } from "arkregex";
+regex('a' + '\\b');
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex(\`\${a}\\b\`);
+`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: `
+import { regex } from "arkregex";
+regex(\`\${a}\\\\b\`);
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex('\ba' as const);
+`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: String.raw`
+import { regex } from "arkregex";
+regex('\\ba' as const);
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex('\ba'!);
+`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: String.raw`
+import { regex } from "arkregex";
+regex('\\ba'!);
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex(<string>'\ba');
+`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: String.raw`
+import { regex } from "arkregex";
+regex(<string>'\\ba');
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex('\ba' satisfies string);
+`,
+			errors: [
+				{
+					messageId: "unescaped",
+					suggestions: [
+						{
+							messageId: "escapeBoundary",
+							output: String.raw`
+import { regex } from "arkregex";
+regex('\\ba' satisfies string);
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		// Variables used elsewhere aren't only patterns
-		`${importRegex}const text = "\\ba"; regex(text); console.log(text);`,
+		String.raw`
+import { regex } from "arkregex";
+const text = "\ba";
+regex(text);
+console.log(text);
+`,
 		`regex("\\b");`,
-		...[
-			`regex();`,
-			`regex(0);`,
-			`regex("\\\\b");`,
-			`regex("[\\b]");`,
-			`regex("[" + "\\b" + "]");`,
-			`regex("\\x08");`,
-			`regex(String.raw\`\\b\`);`,
-			`regex(source);`,
-		].map((code) => importRegex + code),
+		`
+import { regex } from "arkregex";
+regex();
+`,
+		`
+import { regex } from "arkregex";
+regex(0);
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\\b");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\b]");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[" + "\b" + "]");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\x08");
+`,
+		`
+import { regex } from "arkregex";
+regex(String.raw\`\\b\`);
+`,
+		`
+import { regex } from "arkregex";
+regex(source);
+`,
 	],
 });

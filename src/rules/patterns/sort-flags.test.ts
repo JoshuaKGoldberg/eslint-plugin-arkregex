@@ -1,50 +1,52 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./sort-flags.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("sort-flags", rule, {
 	invalid: [
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "yusimg")
+regex("\\w", "yusimg");
 `,
 			errors: [{ column: 14, endColumn: 22, line: 3, messageId: "unsorted" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "gimsuy")
+regex("\\w", "gimsuy");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "yvsimg")
+regex("\\w", "yvsimg");
 `,
 			errors: [{ column: 14, endColumn: 22, line: 3, messageId: "unsorted" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "gimsvy")
+regex("\\w", "gimsvy");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "yusimgd")
+regex("\\w", "yusimgd");
 `,
 			errors: [{ column: 14, endColumn: 23, line: 3, messageId: "unsorted" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "dgimsuy")
+regex("\\w", "dgimsuy");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w)", "ui")
+regex("\\w)", "ui");
 `,
 			errors: [{ column: 15, endColumn: 19, line: 3, messageId: "unsorted" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\w)", "iu")
+regex("\\w)", "iu");
 `,
 		},
 		{
@@ -61,49 +63,53 @@ regex('a' + b, 'su');
 		{
 			code: `
 import { regex } from "arkregex";
-var a = "foo"; regex(foo, 'us'); regex(foo, 'u');
+var a = "foo";
+regex(foo, 'us');
+regex(foo, 'u');
 `,
-			errors: [{ column: 27, endColumn: 31, line: 3, messageId: "unsorted" }],
+			errors: [{ column: 12, endColumn: 16, line: 4, messageId: "unsorted" }],
 			output: `
 import { regex } from "arkregex";
-var a = "foo"; regex(foo, 'su'); regex(foo, 'u');
+var a = "foo";
+regex(foo, 'su');
+regex(foo, 'u');
 `,
 		},
 	],
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w", "i")
+regex("\\w", "i");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w", "im")
+regex("\\w", "im");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w", "gi")
+regex("\\w", "gi");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w", "gimsuy")
+regex("\\w", "gimsuy");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w", "gimsvy")
+regex("\\w", "gimsvy");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w", "dgimsuy")
+regex("\\w", "dgimsuy");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w", "dgimsvy")
+regex("\\w", "dgimsvy");
 `,
 		String.raw`
 import { regex } from "arkregex";
-const flags = "yusimg"
-regex("\\w", flags)
-regex("\\w", flags)
+const flags = "yusimg";
+regex("\\w", flags);
+regex("\\w", flags);
 `,
 	],
 });

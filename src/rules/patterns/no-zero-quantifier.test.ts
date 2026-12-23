@@ -1,12 +1,14 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-zero-quantifier.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-zero-quantifier", rule, {
 	invalid: [
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a{0}")
+regex("a{0}");
 `,
 			errors: [
 				{
@@ -19,7 +21,7 @@ regex("a{0}")
 							messageId: "remove",
 							output: `
 import { regex } from "arkregex";
-regex("(?:)")
+regex("(?:)");
 `,
 						},
 					],
@@ -29,7 +31,7 @@ regex("(?:)")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a{0}", "v")
+regex("a{0}", "v");
 `,
 			errors: [
 				{
@@ -42,7 +44,7 @@ regex("a{0}", "v")
 							messageId: "remove",
 							output: `
 import { regex } from "arkregex";
-regex("(?:)", "v")
+regex("(?:)", "v");
 `,
 						},
 					],
@@ -52,7 +54,7 @@ regex("(?:)", "v")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a{0,0}")
+regex("a{0,0}");
 `,
 			errors: [
 				{
@@ -65,7 +67,7 @@ regex("a{0,0}")
 							messageId: "remove",
 							output: `
 import { regex } from "arkregex";
-regex("(?:)")
+regex("(?:)");
 `,
 						},
 					],
@@ -75,7 +77,7 @@ regex("(?:)")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a{0,0}?b")
+regex("a{0,0}?b");
 `,
 			errors: [
 				{
@@ -88,7 +90,7 @@ regex("a{0,0}?b")
 							messageId: "remove",
 							output: `
 import { regex } from "arkregex";
-regex("b")
+regex("b");
 `,
 						},
 					],
@@ -98,7 +100,7 @@ regex("b")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(a){0}")
+regex("(a){0}");
 `,
 			errors: [
 				{ column: 8, endColumn: 14, line: 3, messageId: "withCapturingGroup" },
@@ -108,11 +110,11 @@ regex("(a){0}")
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("a{0,1}")
+regex("a{0,1}");
 `,
 		`
 import { regex } from "arkregex";
-regex("a{0,}")
+regex("a{0,}");
 `,
 	],
 });

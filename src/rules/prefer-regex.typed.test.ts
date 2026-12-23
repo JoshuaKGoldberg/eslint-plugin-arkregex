@@ -1,35 +1,75 @@
 import { rule } from "./prefer-regex.ts";
-import { typedRuleTester } from "./typedRuleTester.ts";
+import { createTypedRuleTester } from "./typedRuleTester.ts";
 
-const importRegex = `import { regex } from "arkregex";\n`;
+const typedRuleTester = createTypedRuleTester();
 
 typedRuleTester.run("prefer-regex with typed linting", rule, {
 	invalid: [
 		// Parameters that take any RegExp don't take its types
 		{
-			code: `${importRegex}declare function check(pattern: string | RegExp): void;\ncheck(/a/);`,
+			code: `import { regex } from "arkregex";
+declare function check(pattern: string | RegExp): void;
+check(/a/);`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}declare function check(pattern: string | RegExp): void;\ncheck(regex("a"));`,
+			output: `import { regex } from "arkregex";
+declare function check(pattern: string | RegExp): void;
+check(regex("a"));`,
 		},
 		// Generic parameters and methods that aren't the standard library's do
-		...[
-			"declare function same<T>(pattern: T): T;\nsame(/a/);",
-			"declare const store: { match<T>(pattern: T): T };\nstore.match(/a/);",
-			"declare function check(pattern: RegExp | number): void;\ncheck(/a/);",
-		].map((code) => ({
-			code: `${importRegex}${code}`,
+		{
+			code: `import { regex } from "arkregex";
+declare function same<T>(pattern: T): T;
+same(/a/);`,
 			errors: [
 				{
-					messageId: "preferRegex" as const,
+					messageId: "preferRegex",
 					suggestions: [
 						{
-							messageId: "useRegex" as const,
-							output: `${importRegex}${code.replace("/a/", 'regex("a")')}`,
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+declare function same<T>(pattern: T): T;
+same(regex("a"));`,
 						},
 					],
 				},
 			],
-		})),
+		},
+		{
+			code: `import { regex } from "arkregex";
+declare const store: { match<T>(pattern: T): T };
+store.match(/a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+declare const store: { match<T>(pattern: T): T };
+store.match(regex("a"));`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex } from "arkregex";
+declare function check(pattern: RegExp | number): void;
+check(/a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+declare function check(pattern: RegExp | number): void;
+check(regex("a"));`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [],
 });

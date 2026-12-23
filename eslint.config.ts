@@ -58,7 +58,16 @@ export default defineConfig(
 			"object-shorthand": "error",
 			"operator-assignment": "error",
 		},
-		settings: { perfectionist: { partitionByComment: true, type: "natural" } },
+		settings: {
+			"eslint-plugin": {
+				ruleTesterConstructors: [
+					"RuleTester",
+					"createRuleTester",
+					"createTypedRuleTester",
+				],
+			},
+			perfectionist: { partitionByComment: true, type: "natural" },
+		},
 	},
 	{
 		extends: [jsonc.configs["flat/recommended-with-json"]],
@@ -94,6 +103,27 @@ export default defineConfig(
 			"vitest/prefer-describe-function-title": "error",
 		},
 		settings: { vitest: { typecheck: true } },
+	},
+	{
+		// Test cases are written out in full, so they can be read, searched for and linted
+		files: ["src/**/*.test.ts"],
+		rules: {
+			"no-restricted-syntax": [
+				"error",
+				...[
+					"TemplateLiteral[expressions.length>0]",
+					"BinaryExpression",
+					"CallExpression",
+					"ConditionalExpression",
+					"SpreadElement",
+					"ArrayExpression > Identifier",
+					"Property[key.name=/^(code|errors|invalid|output|suggestions|valid)$/] > Identifier.value",
+				].map((selector) => ({
+					message: "Write test cases out in full, without dynamic syntax.",
+					selector: `CallExpression[callee.property.name="run"] > ObjectExpression :matches(${selector})`,
+				})),
+			],
+		},
 	},
 	{
 		files: ["**/*.test.*", "eslint.config.*"],

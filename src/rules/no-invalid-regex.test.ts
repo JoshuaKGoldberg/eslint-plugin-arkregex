@@ -1,7 +1,7 @@
 import { rule } from "./no-invalid-regex.ts";
-import { ruleTester } from "./ruleTester.ts";
+import { createRuleTester } from "./ruleTester.ts";
 
-const importRegex = `import { regex } from "arkregex"; `;
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-invalid-regex", rule, {
 	invalid: [
@@ -23,39 +23,131 @@ regex("(");
 				},
 			],
 		},
-		...[
-			`regex("a", "gg");`,
-			`regex("a", "uv");`,
-			`regex("\\\\p{Nope}", "u");`,
-			`regex("[a&&&b]", "v");`,
-			`regex(source, "x");`,
-			`regex("(", flags);`,
-			`regex.as("(");`,
-			`regex.as<string>("(");`,
-			`const source = "("; regex(source);`,
-		].map((code) => ({
-			code: importRegex + code,
-			errors: [{ messageId: "invalid" as const }],
-		})),
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a", "gg");
+`,
+			errors: [{ messageId: "invalid" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a", "uv");
+`,
+			errors: [{ messageId: "invalid" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\p{Nope}", "u");
+`,
+			errors: [{ messageId: "invalid" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[a&&&b]", "v");
+`,
+			errors: [{ messageId: "invalid" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex(source, "x");
+`,
+			errors: [{ messageId: "invalid" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(", flags);
+`,
+			errors: [{ messageId: "invalid" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex.as("(");
+`,
+			errors: [{ messageId: "invalid" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex.as<string>("(");
+`,
+			errors: [{ messageId: "invalid" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+const source = "(";
+regex(source);
+`,
+			errors: [{ messageId: "invalid" }],
+		},
 	],
 	valid: [
 		`regex("(");`,
-		`import { type } from "arktype"; type("string[");`,
-		`import * as z from "zod"; z.regex("(");`,
+		`
+import { type } from "arktype";
+type("string[");
+`,
+		`
+import * as z from "zod";
+z.regex("(");
+`,
 		`new RegExp("(");`,
-		...[
-			`regex();`,
-			`regex("a", "dgimsuy");`,
-			`regex("[a--b]", "v");`,
-			`regex("[a--b]", flags);`,
-			`regex("\\\\h", flags);`,
-			`regex("[(]\\\\u{61}+", flags);`,
-			`const parts = ["("]; add(parts); regex(parts.join(""));`,
-			`regex("(?<a>b)|(?<a>c)");`,
-			`regex("(?i:a)");`,
-			`regex(source);`,
-			`regex(...values);`,
-			`regex.as(source);`,
-		].map((code) => importRegex + code),
+		`
+import { regex } from "arkregex";
+regex();
+`,
+		`
+import { regex } from "arkregex";
+regex("a", "dgimsuy");
+`,
+		`
+import { regex } from "arkregex";
+regex("[a--b]", "v");
+`,
+		`
+import { regex } from "arkregex";
+regex("[a--b]", flags);
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\\h", flags);
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[(]\\u{61}+", flags);
+`,
+		`
+import { regex } from "arkregex";
+const parts = ["("];
+add(parts);
+regex(parts.join(""));
+`,
+		`
+import { regex } from "arkregex";
+regex("(?<a>b)|(?<a>c)");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?i:a)");
+`,
+		`
+import { regex } from "arkregex";
+regex(source);
+`,
+		`
+import { regex } from "arkregex";
+regex(...values);
+`,
+		`
+import { regex } from "arkregex";
+regex.as(source);
+`,
 	],
 });

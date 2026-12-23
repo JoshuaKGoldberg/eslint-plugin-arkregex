@@ -1,155 +1,157 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./use-ignore-case.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("use-ignore-case", rule, {
 	invalid: [
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a-zA-Z]")
+regex("[a-zA-Z]");
 `,
 			errors: [{ column: 1, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("[a-z]", "i")
+regex("[a-z]", "i");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[aA][aA][aA][aA][aA]")
+regex("[aA][aA][aA][aA][aA]");
 `,
 			errors: [{ column: 1, endColumn: 30, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("[a][a][a][a][a]", "i")
+regex("[a][a][a][a][a]", "i");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[aA]", "u")
+regex("[aA]", "u");
 `,
 			errors: [{ column: 16, endColumn: 17, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("[a]", "iu")
+regex("[a]", "iu");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[aA]", "v")
+regex("[aA]", "v");
 `,
 			errors: [{ column: 16, endColumn: 17, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("[a]", "iv")
+regex("[a]", "iv");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\b0[xX][a-fA-F0-9]+\\b")
+regex("\\b0[xX][a-fA-F0-9]+\\b");
 `,
 			errors: [{ column: 1, endColumn: 33, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\b0[x][a-f0-9]+\\b", "i")
+regex("\\b0[x][a-f0-9]+\\b", "i");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{a|A}]", "v")
+regex("[\\q{a|A}]", "v");
 `,
 			errors: [{ column: 22, endColumn: 23, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{a}]", "iv")
+regex("[\\q{a}]", "iv");
 `,
 		},
 	],
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("regexp")
+regex("regexp");
 `,
 		`
 import { regex } from "arkregex";
-regex("[aA]", "i")
+regex("[aA]", "i");
 `,
 		`
 import { regex } from "arkregex";
-regex("[aA]a")
+regex("[aA]a");
 `,
 		`
 import { regex } from "arkregex";
-regex("[aAb]")
+regex("[aAb]");
 `,
 		`
 import { regex } from "arkregex";
-regex("[aaaa]")
+regex("[aaaa]");
 `,
 		`
 import { regex } from "arkregex";
-regex("regexp", "u")
+regex("regexp", "u");
 `,
 		`
 import { regex } from "arkregex";
-regex("[aA]", "iu")
+regex("[aA]", "iu");
 `,
 		`
 import { regex } from "arkregex";
-regex("[aA]a", "u")
+regex("[aA]a", "u");
 `,
 		`
 import { regex } from "arkregex";
-regex("[aAb]", "u")
+regex("[aAb]", "u");
 `,
 		`
 import { regex } from "arkregex";
-regex("[aaaa]", "u")
+regex("[aaaa]", "u");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\b[aA]", "u")
+regex("\\b[aA]", "u");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a-zA-Z]", "u")
+regex("[a-zA-Z]", "u");
 `,
 		`
 import { regex } from "arkregex";
-regex("regexp", "v")
+regex("regexp", "v");
 `,
 		`
 import { regex } from "arkregex";
-regex("[aA]", "iv")
+regex("[aA]", "iv");
 `,
 		`
 import { regex } from "arkregex";
-regex("[aA]a", "v")
+regex("[aA]a", "v");
 `,
 		`
 import { regex } from "arkregex";
-regex("[aAb]", "v")
+regex("[aAb]", "v");
 `,
 		`
 import { regex } from "arkregex";
-regex("[aaaa]", "v")
+regex("[aaaa]", "v");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\b[aA]", "v")
+regex("\\b[aA]", "v");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a-zA-Z]", "v")
+regex("[a-zA-Z]", "v");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a-zA-Z]").source
+regex("[a-zA-Z]").source;
 `,
 	],
 });

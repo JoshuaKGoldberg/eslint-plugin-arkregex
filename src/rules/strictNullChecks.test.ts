@@ -24,7 +24,12 @@ const looseRuleTester = new RuleTester({
 
 looseRuleTester.run("no-as without strictNullChecks", noAs, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex.as("^[a-z]+$", "u");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex.as("^[a-z]+$", "u");
+`,
+	],
 });
 
 looseRuleTester.run(
@@ -33,7 +38,10 @@ looseRuleTester.run(
 	{
 		invalid: [],
 		valid: [
-			`import { regex } from "arkregex"; const identifier: RegExp = regex("^\\\\w+$", "u");`,
+			String.raw`
+import { regex } from "arkregex";
+const identifier: RegExp = regex("^\\w+$", "u");
+`,
 		],
 	},
 );
@@ -41,6 +49,10 @@ looseRuleTester.run(
 looseRuleTester.run("prefer-exec without strictNullChecks", preferExec, {
 	invalid: [],
 	valid: [
-		`import { regex } from "arkregex"; declare const value: string; value.match(regex("^v(\\\\d+)$", "u"));`,
+		String.raw`
+import { regex } from "arkregex";
+declare const value: string;
+value.match(regex("^v(\\d+)$", "u"));
+`,
 	],
 });

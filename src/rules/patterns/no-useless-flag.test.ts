@@ -1,18 +1,23 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-useless-flag.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-useless-flag", rule, {
 	invalid: [
 		// The result's type would have to change too
 		{
-			code: `import { regex, type Regex } from "arkregex"; const r: Regex<string, { flags: "i" }> = regex("0", "i");`,
+			code: `
+import { regex, type Regex } from "arkregex";
+const r: Regex<string, { flags: "i" }> = regex("0", "i");
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w \\W \\s \\S \\d \\D . \\b", "i")
+regex("\\w \\W \\s \\S \\d \\D . \\b", "i");
 `,
 			errors: [
 				{
@@ -24,13 +29,13 @@ regex("\\w \\W \\s \\S \\d \\D . \\b", "i")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\w \\W \\s \\S \\d \\D . \\b")
+regex("\\w \\W \\s \\S \\d \\D . \\b");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("K", "i")
+regex("K", "i");
 `,
 			errors: [
 				{
@@ -46,7 +51,7 @@ regex("K", "i")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "m")
+regex("\\w", "m");
 `,
 			errors: [
 				{
@@ -58,26 +63,26 @@ regex("\\w", "m")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\w")
+regex("\\w");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "s")
+regex("\\w", "s");
 `,
 			errors: [
 				{ column: 15, endColumn: 16, line: 3, messageId: "uselessDotAllFlag" },
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\w")
+regex("\\w");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "ims")
+regex("\\w", "ims");
 `,
 			errors: [
 				{
@@ -97,22 +102,22 @@ regex("\\w", "ims")
 			output: [
 				String.raw`
 import { regex } from "arkregex";
-regex("\\w", "ms")
+regex("\\w", "ms");
 `,
 				String.raw`
 import { regex } from "arkregex";
-regex("\\w", "s")
+regex("\\w", "s");
 `,
 				String.raw`
 import { regex } from "arkregex";
-regex("\\w")
+regex("\\w");
 `,
 			],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "ms")
+regex("\\w", "ms");
 `,
 			errors: [
 				{
@@ -126,11 +131,11 @@ regex("\\w", "ms")
 			output: [
 				String.raw`
 import { regex } from "arkregex";
-regex("\\w", "s")
+regex("\\w", "s");
 `,
 				String.raw`
 import { regex } from "arkregex";
-regex("\\w")
+regex("\\w");
 `,
 			],
 		},
@@ -139,17 +144,17 @@ regex("\\w")
 import { regex } from "arkregex";
 /* ✓ GOOD */
 const regex1 = regex("foo", "g");
-const str = 'table football, foosball';
+const str = "table football, foosball";
 while ((array = regex1.exec(str)) !== null) {
-  //
+	//
 }
 
 const regex2 = regex("foo", "g");
 regex2.test(string);
 regex2.test(string);
 
-str.replace(regex("foo", "g"), 'bar');
-str.replaceAll(regex("foo", "g"), 'bar');
+str.replace(regex("foo", "g"), "bar");
+str.replaceAll(regex("foo", "g"), "bar");
 
 /* ✗ BAD */
 regex("foo", "g").test(string);
@@ -160,7 +165,7 @@ regex("foo", "g").exec(string);
 const regex4 = regex("foo", "g");
 regex4.exec(string); // You have used it only once.
 
-regex('foo', 'g').test(string);
+regex("foo", "g").test(string);
 
 str.search(regex("foo", "g"));
 `,
@@ -206,17 +211,17 @@ str.search(regex("foo", "g"));
 import { regex } from "arkregex";
 /* ✓ GOOD */
 const regex1 = regex("foo", "g");
-const str = 'table football, foosball';
+const str = "table football, foosball";
 while ((array = regex1.exec(str)) !== null) {
-  //
+	//
 }
 
 const regex2 = regex("foo", "g");
 regex2.test(string);
 regex2.test(string);
 
-str.replace(regex("foo", "g"), 'bar');
-str.replaceAll(regex("foo", "g"), 'bar');
+str.replace(regex("foo", "g"), "bar");
+str.replaceAll(regex("foo", "g"), "bar");
 
 /* ✗ BAD */
 regex("foo").test(string);
@@ -227,7 +232,7 @@ regex("foo").exec(string);
 const regex4 = regex("foo", "g");
 regex4.exec(string); // You have used it only once.
 
-regex('foo').test(string);
+regex("foo").test(string);
 
 str.search(regex("foo"));
 `,
@@ -308,7 +313,7 @@ import { regex } from "arkregex";
 			code: `
 import { regex } from "arkregex";
 const a = regex("foo", "g");
-'str'.split(a)
+"str".split(a);
 `,
 			errors: [
 				{
@@ -323,8 +328,8 @@ const a = regex("foo", "g");
 			code: `
 import { regex } from "arkregex";
 const a = regex("foo", "g");
-'str'.split(a)
-'str'.split(a)
+"str".split(a);
+"str".split(a);
 `,
 			errors: [
 				{
@@ -340,19 +345,19 @@ const a = regex("foo", "g");
 import { regex } from "arkregex";
 /* ✓ GOOD */
 const regex1 = regex("foo", "y");
-const str = 'table football, foosball';
-regex1.lastIndex = 6
-var array = regex1.exec(str)
+const str = "table football, foosball";
+regex1.lastIndex = 6;
+var array = regex1.exec(str);
 
 const regex2 = regex("foo", "y");
 regex2.test(string);
 regex2.test(string);
 
-str.replace(regex("foo", "y"), 'bar');
-str.replaceAll(regex("foo", "gy"), 'bar');
+str.replace(regex("foo", "y"), "bar");
+str.replaceAll(regex("foo", "gy"), "bar");
 
-const regexp3 = regex("foo", "y")
-str.search(regexp3)
+const regexp3 = regex("foo", "y");
+str.search(regexp3);
 
 /* ✗ BAD */
 str.split(regex("foo", "y"));
@@ -364,19 +369,19 @@ str.split(regex("foo", "y"));
 import { regex } from "arkregex";
 /* ✓ GOOD */
 const regex1 = regex("foo", "y");
-const str = 'table football, foosball';
-regex1.lastIndex = 6
-var array = regex1.exec(str)
+const str = "table football, foosball";
+regex1.lastIndex = 6;
+var array = regex1.exec(str);
 
 const regex2 = regex("foo", "y");
 regex2.test(string);
 regex2.test(string);
 
-str.replace(regex("foo", "y"), 'bar');
-str.replaceAll(regex("foo", "gy"), 'bar');
+str.replace(regex("foo", "y"), "bar");
+str.replaceAll(regex("foo", "gy"), "bar");
 
-const regexp3 = regex("foo", "y")
-str.search(regexp3)
+const regexp3 = regex("foo", "y");
+str.search(regexp3);
 
 /* ✗ BAD */
 str.split(regex("foo"));
@@ -385,14 +390,14 @@ str.split(regex("foo"));
 		{
 			code: `
 import { regex } from "arkregex";
-"str".split(regex("foo", "y"))
+"str".split(regex("foo", "y"));
 `,
 			errors: [
 				{ column: 27, endColumn: 28, line: 3, messageId: "uselessStickyFlag" },
 			],
 			output: `
 import { regex } from "arkregex";
-"str".split(regex("foo"))
+"str".split(regex("foo"));
 `,
 		},
 		{
@@ -412,7 +417,7 @@ import { regex } from "arkregex";
 			code: String.raw`
 import { regex } from "arkregex";
 const orig = regex("\\w", "iy");
-const clone = regex(orig, '');
+const clone = regex(orig, "");
 `,
 			errors: [
 				{
@@ -445,7 +450,7 @@ const clone = regex(orig);
 		{
 			code: `
 import { regex } from "arkregex";
-const notStr = {}
+const notStr = {};
 notStr.split(regex("foo", "g"));
 
 maybeStr.split(regex("foo", "g"));
@@ -461,7 +466,7 @@ maybeStr.split(regex("foo", "g"));
 			options: [{ strictTypes: false }],
 			output: `
 import { regex } from "arkregex";
-const notStr = {}
+const notStr = {};
 notStr.split(regex("foo", "g"));
 
 maybeStr.split(regex("foo"));
@@ -471,23 +476,23 @@ maybeStr.split(regex("foo"));
 			code: `
 import { regex } from "arkregex";
 /** @param {object} obj */
-function fn1 (obj) {
-    obj.search(regex("foo", "g"));
+function fn1(obj) {
+	obj.search(regex("foo", "g"));
 }
-function fn2 (maybeStr) {
-    maybeStr.split(regex("foo", "g"));
+function fn2(maybeStr) {
+	maybeStr.split(regex("foo", "g"));
 }
 `,
 			errors: [
 				{
-					column: 30,
-					endColumn: 31,
+					column: 27,
+					endColumn: 28,
 					line: 5,
 					messageId: "uselessGlobalFlagForSearch",
 				},
 				{
-					column: 34,
-					endColumn: 35,
+					column: 31,
+					endColumn: 32,
 					line: 8,
 					messageId: "uselessGlobalFlagForSplit",
 				},
@@ -496,18 +501,18 @@ function fn2 (maybeStr) {
 			output: `
 import { regex } from "arkregex";
 /** @param {object} obj */
-function fn1 (obj) {
-    obj.search(regex("foo"));
+function fn1(obj) {
+	obj.search(regex("foo"));
 }
-function fn2 (maybeStr) {
-    maybeStr.split(regex("foo"));
+function fn2(maybeStr) {
+	maybeStr.split(regex("foo"));
 }
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-const notStr = {}
+const notStr = {};
 notStr.split(regex("foo", "y"));
 
 maybeStr.split(regex("foo", "y"));
@@ -518,7 +523,7 @@ maybeStr.split(regex("foo", "y"));
 			options: [{ strictTypes: false }],
 			output: `
 import { regex } from "arkregex";
-const notStr = {}
+const notStr = {};
 notStr.split(regex("foo", "y"));
 
 maybeStr.split(regex("foo"));
@@ -541,103 +546,103 @@ regex("[\\s\\S]*");
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("foo", "i")
+regex("foo", "i");
 `,
 		`
 import { regex } from "arkregex";
-regex("BAR", "i")
+regex("BAR", "i");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w\\W", "iu")
+regex("\\w\\W", "iu");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\p{Lu}", "i")
+regex("\\p{Lu}", "i");
 `,
 		`
 import { regex } from "arkregex";
-regex("K", "iu")
+regex("K", "iu");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\b", "iu")
+regex("\\b", "iu");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\x41", "i")
+regex("\\x41", "i");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a-zA-Z]", "i")
+regex("[a-zA-Z]", "i");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\p{Ll}", "iu")
+regex("\\p{Ll}", "iu");
 `,
 		`
 import { regex } from "arkregex";
-regex("^foo", "m")
+regex("^foo", "m");
 `,
 		`
 import { regex } from "arkregex";
-regex("foo$", "m")
+regex("foo$", "m");
 `,
 		`
 import { regex } from "arkregex";
-regex("^foo$", "m")
+regex("^foo$", "m");
 `,
 		`
 import { regex } from "arkregex";
-regex(".", "s")
+regex(".", "s");
 `,
 		`
 import { regex } from "arkregex";
-const notStr = {}
+const notStr = {};
 notStr.split(regex("foo", "g"));
 
 maybeStr.split(regex("foo", "g"));
 `,
 		`
 import { regex } from "arkregex";
-regex("a", "u")
+regex("a", "u");
 `,
 		`
 import { regex } from "arkregex";
-regex("a", "v")
+regex("a", "v");
 `,
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "i")
+regex("\\w", "i");
 `,
 			options: [{ ignore: ["i"] }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "m")
+regex("\\w", "m");
 `,
 			options: [{ ignore: ["m"] }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "s")
+regex("\\w", "s");
 `,
 			options: [{ ignore: ["s"] }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("foo", "g").test(string)
+regex("foo", "g").test(string);
 `,
 			options: [{ ignore: ["g"] }],
 		},
 		String.raw`
 import { regex } from "arkregex";
 const orig = regex("\\w");
-const clone = regex(orig, 'i');
+const clone = regex(orig, "i");
 `,
 	],
 });

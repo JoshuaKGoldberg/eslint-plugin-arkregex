@@ -1,12 +1,14 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-useless-assertions.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-useless-assertions", rule, {
 	invalid: [
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a\\bb")
+regex("a\\bb");
 `,
 			errors: [
 				{
@@ -20,7 +22,7 @@ regex("a\\bb")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a\\b[\\q{foo}]", "v")
+regex("a\\b[\\q{foo}]", "v");
 `,
 			errors: [
 				{
@@ -34,7 +36,7 @@ regex("a\\b[\\q{foo}]", "v")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex(",\\b,")
+regex(",\\b,");
 `,
 			errors: [
 				{
@@ -48,7 +50,7 @@ regex(",\\b,")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex(",\\bb")
+regex(",\\bb");
 `,
 			errors: [
 				{
@@ -61,7 +63,7 @@ regex(",\\bb")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex(",b")
+regex(",b");
 `,
 						},
 					],
@@ -71,7 +73,7 @@ regex(",b")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a\\b,")
+regex("a\\b,");
 `,
 			errors: [
 				{
@@ -84,7 +86,7 @@ regex("a\\b,")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("a,")
+regex("a,");
 `,
 						},
 					],
@@ -94,7 +96,7 @@ regex("a,")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a\\Bb")
+regex("a\\Bb");
 `,
 			errors: [
 				{
@@ -107,7 +109,7 @@ regex("a\\Bb")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("ab")
+regex("ab");
 `,
 						},
 					],
@@ -117,7 +119,7 @@ regex("ab")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex(",\\B,")
+regex(",\\B,");
 `,
 			errors: [
 				{
@@ -130,7 +132,7 @@ regex(",\\B,")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex(",,")
+regex(",,");
 `,
 						},
 					],
@@ -140,7 +142,7 @@ regex(",,")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex(",\\Bb")
+regex(",\\Bb");
 `,
 			errors: [
 				{
@@ -154,7 +156,7 @@ regex(",\\Bb")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a\\B,")
+regex("a\\B,");
 `,
 			errors: [
 				{
@@ -168,7 +170,7 @@ regex("a\\B,")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w^foo", "m")
+regex("\\w^foo", "m");
 `,
 			errors: [
 				{
@@ -182,7 +184,7 @@ regex("\\w^foo", "m")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\n^foo", "m")
+regex("\\n^foo", "m");
 `,
 			errors: [
 				{
@@ -195,7 +197,7 @@ regex("\\n^foo", "m")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\nfoo", "m")
+regex("\\nfoo", "m");
 `,
 						},
 					],
@@ -205,7 +207,7 @@ regex("\\nfoo", "m")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w^foo")
+regex("\\w^foo");
 `,
 			errors: [
 				{ column: 11, endColumn: 12, line: 3, messageId: "alwaysRejectByChar" },
@@ -214,7 +216,7 @@ regex("\\w^foo")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\n^foo")
+regex("\\n^foo");
 `,
 			errors: [
 				{ column: 11, endColumn: 12, line: 3, messageId: "alwaysRejectByChar" },
@@ -223,7 +225,7 @@ regex("\\n^foo")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("foo$\\w", "m")
+regex("foo$\\w", "m");
 `,
 			errors: [
 				{
@@ -237,7 +239,7 @@ regex("foo$\\w", "m")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("foo$\\n", "m")
+regex("foo$\\n", "m");
 `,
 			errors: [
 				{
@@ -250,7 +252,7 @@ regex("foo$\\n", "m")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("foo\\n", "m")
+regex("foo\\n", "m");
 `,
 						},
 					],
@@ -260,7 +262,7 @@ regex("foo\\n", "m")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("foo$\\w")
+regex("foo$\\w");
 `,
 			errors: [
 				{ column: 11, endColumn: 12, line: 3, messageId: "alwaysRejectByChar" },
@@ -269,7 +271,7 @@ regex("foo$\\w")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("foo$\\n")
+regex("foo$\\n");
 `,
 			errors: [
 				{ column: 11, endColumn: 12, line: 3, messageId: "alwaysRejectByChar" },
@@ -278,7 +280,7 @@ regex("foo$\\n")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?=\\w)hello")
+regex("(?=\\w)hello");
 `,
 			errors: [
 				{
@@ -291,7 +293,7 @@ regex("(?=\\w)hello")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("hello")
+regex("hello");
 `,
 						},
 					],
@@ -301,7 +303,7 @@ regex("hello")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?=\\w)\\d")
+regex("(?=\\w)\\d");
 `,
 			errors: [
 				{
@@ -314,7 +316,7 @@ regex("(?=\\w)\\d")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\d")
+regex("\\d");
 `,
 						},
 					],
@@ -324,7 +326,7 @@ regex("\\d")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?=\\w)\\w")
+regex("(?=\\w)\\w");
 `,
 			errors: [
 				{
@@ -337,7 +339,7 @@ regex("(?=\\w)\\w")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\w")
+regex("\\w");
 `,
 						},
 					],
@@ -347,7 +349,7 @@ regex("\\w")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?=\\w)(?:a+|b*c?|\\d)d")
+regex("(?=\\w)(?:a+|b*c?|\\d)d");
 `,
 			errors: [
 				{
@@ -360,7 +362,7 @@ regex("(?=\\w)(?:a+|b*c?|\\d)d")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("(?:a+|b*c?|\\d)d")
+regex("(?:a+|b*c?|\\d)d");
 `,
 						},
 					],
@@ -370,7 +372,7 @@ regex("(?:a+|b*c?|\\d)d")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?!\\w)hello")
+regex("(?!\\w)hello");
 `,
 			errors: [
 				{
@@ -384,7 +386,7 @@ regex("(?!\\w)hello")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?!\\w)\\d")
+regex("(?!\\w)\\d");
 `,
 			errors: [
 				{
@@ -398,7 +400,7 @@ regex("(?!\\w)\\d")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?!\\w)\\w")
+regex("(?!\\w)\\w");
 `,
 			errors: [
 				{
@@ -412,7 +414,7 @@ regex("(?!\\w)\\w")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?!\\w)(?:a+|b*c?|\\d)d")
+regex("(?!\\w)(?:a+|b*c?|\\d)d");
 `,
 			errors: [
 				{
@@ -426,7 +428,7 @@ regex("(?!\\w)(?:a+|b*c?|\\d)d")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?=\\w),")
+regex("(?=\\w),");
 `,
 			errors: [
 				{ column: 8, endColumn: 15, line: 3, messageId: "alwaysForLookaround" },
@@ -435,7 +437,7 @@ regex("(?=\\w),")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=a)(,|b|c|(da)+)a")
+regex("(?=a)(,|b|c|(da)+)a");
 `,
 			errors: [
 				{ column: 8, endColumn: 13, line: 3, messageId: "alwaysForLookaround" },
@@ -444,7 +446,7 @@ regex("(?=a)(,|b|c|(da)+)a")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?!\\w),")
+regex("(?!\\w),");
 `,
 			errors: [
 				{
@@ -457,7 +459,7 @@ regex("(?!\\w),")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex(",")
+regex(",");
 `,
 						},
 					],
@@ -467,7 +469,7 @@ regex(",")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?!a)(,|b|c|(da)+)a")
+regex("(?!a)(,|b|c|(da)+)a");
 `,
 			errors: [
 				{
@@ -480,7 +482,7 @@ regex("(?!a)(,|b|c|(da)+)a")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("(,|b|c|(da)+)a")
+regex("(,|b|c|(da)+)a");
 `,
 						},
 					],
@@ -490,7 +492,7 @@ regex("(,|b|c|(da)+)a")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(\\d)(?=\\w)\\1")
+regex("(\\d)(?=\\w)\\1");
 `,
 			errors: [
 				{
@@ -503,7 +505,7 @@ regex("(\\d)(?=\\w)\\1")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("(\\d)\\1")
+regex("(\\d)\\1");
 `,
 						},
 					],
@@ -513,7 +515,7 @@ regex("(\\d)\\1")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(\\d)(?!\\w)\\1")
+regex("(\\d)(?!\\w)\\1");
 `,
 			errors: [
 				{
@@ -527,7 +529,7 @@ regex("(\\d)(?!\\w)\\1")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[a-z_]\\w*\\b(?=\\s*;)")
+regex("[a-z_]\\w*\\b(?=\\s*;)");
 `,
 			errors: [
 				{
@@ -540,7 +542,7 @@ regex("[a-z_]\\w*\\b(?=\\s*;)")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[a-z_]\\w*(?=\\s*;)")
+regex("[a-z_]\\w*(?=\\s*;)");
 `,
 						},
 					],
@@ -550,7 +552,7 @@ regex("[a-z_]\\w*(?=\\s*;)")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[a-z_]\\w*(?!\\\\)(?=\\s*;)")
+regex("[a-z_]\\w*(?!\\\\)(?=\\s*;)");
 `,
 			errors: [
 				{
@@ -563,7 +565,7 @@ regex("[a-z_]\\w*(?!\\\\)(?=\\s*;)")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[a-z_]\\w*(?=\\s*;)")
+regex("[a-z_]\\w*(?=\\s*;)");
 `,
 						},
 					],
@@ -573,7 +575,7 @@ regex("[a-z_]\\w*(?=\\s*;)")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[a-z_]\\w*(?!\\\\)\\b(?=\\s*;)")
+regex("[a-z_]\\w*(?!\\\\)\\b(?=\\s*;)");
 `,
 			errors: [
 				{
@@ -586,7 +588,7 @@ regex("[a-z_]\\w*(?!\\\\)\\b(?=\\s*;)")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[a-z_]\\w*\\b(?=\\s*;)")
+regex("[a-z_]\\w*\\b(?=\\s*;)");
 `,
 						},
 					],
@@ -601,7 +603,7 @@ regex("[a-z_]\\w*\\b(?=\\s*;)")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[a-z_]\\w*(?!\\\\)(?=\\s*;)")
+regex("[a-z_]\\w*(?!\\\\)(?=\\s*;)");
 `,
 						},
 					],
@@ -611,7 +613,7 @@ regex("[a-z_]\\w*(?!\\\\)(?=\\s*;)")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[a-z_]\\w*\\b(?!\\\\)(?=\\s*;)")
+regex("[a-z_]\\w*\\b(?!\\\\)(?=\\s*;)");
 `,
 			errors: [
 				{
@@ -624,7 +626,7 @@ regex("[a-z_]\\w*\\b(?!\\\\)(?=\\s*;)")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[a-z_]\\w*(?!\\\\)(?=\\s*;)")
+regex("[a-z_]\\w*(?!\\\\)(?=\\s*;)");
 `,
 						},
 					],
@@ -639,7 +641,7 @@ regex("[a-z_]\\w*(?!\\\\)(?=\\s*;)")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[a-z_]\\w*\\b(?=\\s*;)")
+regex("[a-z_]\\w*\\b(?=\\s*;)");
 `,
 						},
 					],
@@ -649,7 +651,7 @@ regex("[a-z_]\\w*\\b(?=\\s*;)")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=a|$)b", "u")
+regex("(?=a|$)b", "u");
 `,
 			errors: [
 				{ column: 8, endColumn: 15, line: 3, messageId: "alwaysForLookaround" },
@@ -658,7 +660,7 @@ regex("(?=a|$)b", "u")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("^^a$$")
+regex("^^a$$");
 `,
 			errors: [
 				{ column: 9, endColumn: 10, line: 3, messageId: "alwaysAcceptByChar" },
@@ -672,7 +674,7 @@ regex("^^a$$")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("^^a$")
+regex("^^a$");
 `,
 						},
 					],
@@ -682,7 +684,7 @@ regex("^^a$")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("^^a$$", "m")
+regex("^^a$$", "m");
 `,
 			errors: [
 				{
@@ -695,7 +697,7 @@ regex("^^a$$", "m")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("^a$$", "m")
+regex("^a$$", "m");
 `,
 						},
 					],
@@ -710,7 +712,7 @@ regex("^a$$", "m")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("^^a$", "m")
+regex("^^a$", "m");
 `,
 						},
 					],
@@ -720,7 +722,7 @@ regex("^^a$", "m")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\b^a\\b$", "u")
+regex("\\b^a\\b$", "u");
 `,
 			errors: [
 				{
@@ -733,7 +735,7 @@ regex("\\b^a\\b$", "u")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("^a\\b$", "u")
+regex("^a\\b$", "u");
 `,
 						},
 					],
@@ -748,7 +750,7 @@ regex("^a\\b$", "u")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\b^a$", "u")
+regex("\\b^a$", "u");
 `,
 						},
 					],
@@ -758,7 +760,7 @@ regex("\\b^a$", "u")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("^\\ba$\\b")
+regex("^\\ba$\\b");
 `,
 			errors: [
 				{
@@ -771,7 +773,7 @@ regex("^\\ba$\\b")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("^a$\\b")
+regex("^a$\\b");
 `,
 						},
 					],
@@ -786,7 +788,7 @@ regex("^a$\\b")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("^\\ba$")
+regex("^\\ba$");
 `,
 						},
 					],
@@ -796,7 +798,7 @@ regex("^\\ba$")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\b\\ba\\b\\b", "u")
+regex("\\b\\ba\\b\\b", "u");
 `,
 			errors: [
 				{
@@ -809,7 +811,7 @@ regex("\\b\\ba\\b\\b", "u")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\ba\\b\\b", "u")
+regex("\\ba\\b\\b", "u");
 `,
 						},
 					],
@@ -824,7 +826,7 @@ regex("\\ba\\b\\b", "u")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\b\\ba\\b", "u")
+regex("\\b\\ba\\b", "u");
 `,
 						},
 					],
@@ -834,7 +836,7 @@ regex("\\b\\ba\\b", "u")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("Java(?=Script)$")
+regex("Java(?=Script)$");
 `,
 			errors: [
 				{
@@ -848,7 +850,7 @@ regex("Java(?=Script)$")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("Java$(?=Script)")
+regex("Java$(?=Script)");
 `,
 			errors: [
 				{ column: 12, endColumn: 13, line: 3, messageId: "alwaysRejectByChar" },
@@ -857,7 +859,7 @@ regex("Java$(?=Script)")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a$(?!.)", "s")
+regex("a$(?!.)", "s");
 `,
 			errors: [
 				{
@@ -870,7 +872,7 @@ regex("a$(?!.)", "s")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("a(?!.)", "s")
+regex("a(?!.)", "s");
 `,
 						},
 					],
@@ -880,7 +882,7 @@ regex("a(?!.)", "s")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a(?!.)$", "s")
+regex("a(?!.)$", "s");
 `,
 			errors: [
 				{
@@ -893,7 +895,7 @@ regex("a(?!.)$", "s")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("a$", "s")
+regex("a$", "s");
 `,
 						},
 					],
@@ -903,7 +905,7 @@ regex("a$", "s")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("^(\\b|\\B-[a-z]{1,10}-)((?:repeating-)?(?:linear|radial)-gradient)")
+regex("^(\\b|\\B-[a-z]{1,10}-)((?:repeating-)?(?:linear|radial)-gradient)");
 `,
 			errors: [
 				{
@@ -916,7 +918,7 @@ regex("^(\\b|\\B-[a-z]{1,10}-)((?:repeating-)?(?:linear|radial)-gradient)")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("^(|\\B-[a-z]{1,10}-)((?:repeating-)?(?:linear|radial)-gradient)")
+regex("^(|\\B-[a-z]{1,10}-)((?:repeating-)?(?:linear|radial)-gradient)");
 `,
 						},
 					],
@@ -931,7 +933,7 @@ regex("^(|\\B-[a-z]{1,10}-)((?:repeating-)?(?:linear|radial)-gradient)")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("^(\\b|-[a-z]{1,10}-)((?:repeating-)?(?:linear|radial)-gradient)")
+regex("^(\\b|-[a-z]{1,10}-)((?:repeating-)?(?:linear|radial)-gradient)");
 `,
 						},
 					],
@@ -941,7 +943,7 @@ regex("^(\\b|-[a-z]{1,10}-)((?:repeating-)?(?:linear|radial)-gradient)")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?!$)$")
+regex("(?!$)$");
 `,
 			errors: [
 				{
@@ -955,7 +957,7 @@ regex("(?!$)$")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=a|$)a")
+regex("(?=a|$)a");
 `,
 			errors: [
 				{
@@ -968,7 +970,7 @@ regex("(?=a|$)a")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("a")
+regex("a");
 `,
 						},
 					],
@@ -978,7 +980,7 @@ regex("a")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?=(?=[a-f])(?=a|A)[\\w%])a")
+regex("(?=(?=[a-f])(?=a|A)[\\w%])a");
 `,
 			errors: [
 				{
@@ -991,7 +993,7 @@ regex("(?=(?=[a-f])(?=a|A)[\\w%])a")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("a")
+regex("a");
 `,
 						},
 					],
@@ -1001,7 +1003,7 @@ regex("a")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?=(?=[a-f])(?=[aA])\\w(?<=[aA])(?<=[a-f]))a")
+regex("(?=(?=[a-f])(?=[aA])\\w(?<=[aA])(?<=[a-f]))a");
 `,
 			errors: [
 				{
@@ -1014,7 +1016,7 @@ regex("(?=(?=[a-f])(?=[aA])\\w(?<=[aA])(?<=[a-f]))a")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("a")
+regex("a");
 `,
 						},
 					],
@@ -1024,7 +1026,7 @@ regex("a")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("foo(?:\\.(?!$)|$)$")
+regex("foo(?:\\.(?!$)|$)$");
 `,
 			errors: [
 				{
@@ -1037,7 +1039,7 @@ regex("foo(?:\\.(?!$)|$)$")
 							messageId: "rejectSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("foo(?:$)$")
+regex("foo(?:$)$");
 `,
 						},
 					],
@@ -1052,7 +1054,7 @@ regex("foo(?:$)$")
 							messageId: "acceptSuggestion",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("foo(?:\\.(?!$)|)$")
+regex("foo(?:\\.(?!$)|)$");
 `,
 						},
 					],
@@ -1062,7 +1064,7 @@ regex("foo(?:\\.(?!$)|)$")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=a)+a")
+regex("(?=a)+a");
 `,
 			errors: [
 				{
@@ -1075,7 +1077,7 @@ regex("(?=a)+a")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("a")
+regex("a");
 `,
 						},
 					],
@@ -1085,7 +1087,7 @@ regex("a")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?!a)*a")
+regex("(?!a)*a");
 `,
 			errors: [
 				{
@@ -1098,7 +1100,7 @@ regex("(?!a)*a")
 							messageId: "rejectSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("a")
+regex("a");
 `,
 						},
 					],
@@ -1108,7 +1110,7 @@ regex("a")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a(\\B)b")
+regex("a(\\B)b");
 `,
 			errors: [
 				{
@@ -1121,7 +1123,7 @@ regex("a(\\B)b")
 							messageId: "acceptSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("a()b")
+regex("a()b");
 `,
 						},
 					],
@@ -1131,7 +1133,7 @@ regex("a()b")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a(\\b)b")
+regex("a(\\b)b");
 `,
 			errors: [
 				{
@@ -1145,7 +1147,7 @@ regex("a(\\b)b")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("foo|b(?:a(?:\\br)|oo)|baz")
+regex("foo|b(?:a(?:\\br)|oo)|baz");
 `,
 			errors: [
 				{
@@ -1158,7 +1160,7 @@ regex("foo|b(?:a(?:\\br)|oo)|baz")
 							messageId: "rejectSuggestion",
 							output: `
 import { regex } from "arkregex";
-regex("foo|b(?:oo)|baz")
+regex("foo|b(?:oo)|baz");
 `,
 						},
 					],
@@ -1169,111 +1171,113 @@ regex("foo|b(?:oo)|baz")
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("\\b(?:aaa|\\w|\\d)\\b")
+regex("\\b(?:aaa|\\w|\\d)\\b");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\b(?:,|:)\\b")
+regex("\\b(?:,|:)\\b");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\b.\\b")
+regex("\\b.\\b");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\B(?:aaa|\\w|\\d)\\B")
+regex("\\B(?:aaa|\\w|\\d)\\B");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\B(?:,|:)\\B")
+regex("\\B(?:,|:)\\B");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\B.\\B")
+regex("\\B.\\B");
 `,
 		`
 import { regex } from "arkregex";
-regex("^foo$")
+regex("^foo$");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\s^foo$\\s", "m")
+regex("\\s^foo$\\s", "m");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex(".\\s*^foo$\\s*.", "m")
+regex(".\\s*^foo$\\s*.", "m");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w+(?=\\s*;)")
+regex("\\w+(?=\\s*;)");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w+(?=a)")
+regex("\\w+(?=a)");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w+(?!a)")
+regex("\\w+(?!a)");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?<=;\\s*)\\w+")
+regex("(?<=;\\s*)\\w+");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?<=a)\\w+")
+regex("(?<=a)\\w+");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?<!a)\\w+")
+regex("(?<!a)\\w+");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?=\\w)\\d?")
+regex("(?=\\w)\\d?");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?!\\d)\\w+")
+regex("(?!\\d)\\w+");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?=\\d)\\w+")
+regex("(?=\\d)\\w+");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?=hello)\\w+")
+regex("(?=hello)\\w+");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?=\\w)[\\d:]")
+regex("(?=\\w)[\\d:]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?!\\w)[\\d:]")
+regex("(?!\\w)[\\d:]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("([\"'])(?:\\\\(?:\\r\\n|[\\s\\S])|(?!\\1)[^\\\\\\r\\n])*\\1")
+regex("([\"'])(?:\\\\(?:\\r\\n|[\\s\\S])|(?!\\1)[^\\\\\\r\\n])*\\1");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(\\w)(?=\\1)\\w+")
+regex("(\\w)(?=\\1)\\w+");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?:-|\\w(?!b))*a")
+regex("(?:-|\\w(?!b))*a");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?:-|\\w(?!b))+a")
+regex("(?:-|\\w(?!b))+a");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?:-|\\w(?!b)){2}a")
+regex("(?:-|\\w(?!b)){2}a");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("((((((((((((((((((((((((((((((((((((((((((((((((\\b)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+")
+regex(
+	"((((((((((((((((((((((((((((((((((((((((((((((((\\b)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+)+",
+);
 `,
 		String.raw`
 import { regex } from "arkregex";

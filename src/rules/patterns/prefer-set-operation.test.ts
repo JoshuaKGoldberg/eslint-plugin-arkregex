@@ -1,12 +1,14 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./prefer-set-operation.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("prefer-set-operation", rule, {
 	invalid: [
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?!a)\\w", "v")
+regex("(?!a)\\w", "v");
 `,
 			errors: [
 				{
@@ -19,7 +21,7 @@ regex("(?!a)\\w", "v")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[\\w--a]", "v")
+regex("[\\w--a]", "v");
 `,
 						},
 					],
@@ -29,7 +31,7 @@ regex("[\\w--a]", "v")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w(?<=\\d)", "v")
+regex("\\w(?<=\\d)", "v");
 `,
 			errors: [
 				{
@@ -42,7 +44,7 @@ regex("\\w(?<=\\d)", "v")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[\\w&&\\d]", "v")
+regex("[\\w&&\\d]", "v");
 `,
 						},
 					],
@@ -52,7 +54,7 @@ regex("[\\w&&\\d]", "v")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?!-)&", "v")
+regex("(?!-)&", "v");
 `,
 			errors: [
 				{
@@ -65,7 +67,7 @@ regex("(?!-)&", "v")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[\\&--\\-]", "v")
+regex("[\\&--\\-]", "v");
 `,
 						},
 					],
@@ -76,23 +78,23 @@ regex("[\\&--\\-]", "v")
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("a\\b")
+regex("a\\b");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("a\\b", "u")
+regex("a\\b", "u");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("a\\b", "v")
+regex("a\\b", "v");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?!a)\\w")
+regex("(?!a)\\w");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?!a)\\w", "u")
+regex("(?!a)\\w", "u");
 `,
 	],
 });

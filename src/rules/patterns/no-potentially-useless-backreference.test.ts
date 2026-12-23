@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-potentially-useless-backreference.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-potentially-useless-backreference", rule, {
 	invalid: [
@@ -29,7 +31,7 @@ var foo = regex("((a)|c)+b\\2");
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(a)?\\1")
+regex("(a)?\\1");
 `,
 			errors: [
 				{
@@ -43,7 +45,7 @@ regex("(a)?\\1")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(a)*\\1")
+regex("(a)*\\1");
 `,
 			errors: [
 				{
@@ -57,7 +59,7 @@ regex("(a)*\\1")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:(a)|b)\\1")
+regex("(?:(a)|b)\\1");
 `,
 			errors: [
 				{
@@ -71,7 +73,7 @@ regex("(?:(a)|b)\\1")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:(a)|b)+\\1")
+regex("(?:(a)|b)+\\1");
 `,
 			errors: [
 				{
@@ -85,7 +87,7 @@ regex("(?:(a)|b)+\\1")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:([\\q{a}])|b)\\1", "v")
+regex("(?:([\\q{a}])|b)\\1", "v");
 `,
 			errors: [
 				{
@@ -100,27 +102,27 @@ regex("(?:([\\q{a}])|b)\\1", "v")
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("()\\1")
+regex("()\\1");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(a*)(?:a|\\1)")
+regex("(a*)(?:a|\\1)");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(a)+\\1")
+regex("(a)+\\1");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?=(a))\\1")
+regex("(?=(a))\\1");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("([\\q{a}])\\1", "v")
+regex("([\\q{a}])\\1", "v");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(a+)b|\\1")
+regex("(a+)b|\\1");
 `,
 	],
 });

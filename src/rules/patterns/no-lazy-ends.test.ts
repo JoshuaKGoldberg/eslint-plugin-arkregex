@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-lazy-ends.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-lazy-ends", rule, {
 	invalid: [
@@ -7,8 +9,8 @@ ruleTester.run("no-lazy-ends", rule, {
 			code: `
 import { regex } from "arkregex";
 /* exported a */
-const a = regex("a??")
-a.test(str)
+const a = regex("a??");
+a.test(str);
 `,
 			errors: [
 				{
@@ -22,8 +24,8 @@ a.test(str)
 							output: `
 import { regex } from "arkregex";
 /* exported a */
-const a = regex("(?:)")
-a.test(str)
+const a = regex("(?:)");
+a.test(str);
 `,
 						},
 						{
@@ -31,8 +33,8 @@ a.test(str)
 							output: `
 import { regex } from "arkregex";
 /* exported a */
-const a = regex("a?")
-a.test(str)
+const a = regex("a?");
+a.test(str);
 `,
 						},
 					],
@@ -42,7 +44,7 @@ a.test(str)
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a??").test(str)
+regex("a??").test(str);
 `,
 			errors: [
 				{
@@ -55,14 +57,14 @@ regex("a??").test(str)
 							messageId: "suggestRemoveElement",
 							output: `
 import { regex } from "arkregex";
-regex("(?:)").test(str)
+regex("(?:)").test(str);
 `,
 						},
 						{
 							messageId: "suggestMakeGreedy",
 							output: `
 import { regex } from "arkregex";
-regex("a?").test(str)
+regex("a?").test(str);
 `,
 						},
 					],
@@ -72,7 +74,7 @@ regex("a?").test(str)
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a*?").test(str)
+regex("a*?").test(str);
 `,
 			errors: [
 				{
@@ -85,14 +87,14 @@ regex("a*?").test(str)
 							messageId: "suggestRemoveElement",
 							output: `
 import { regex } from "arkregex";
-regex("(?:)").test(str)
+regex("(?:)").test(str);
 `,
 						},
 						{
 							messageId: "suggestMakeGreedy",
 							output: `
 import { regex } from "arkregex";
-regex("a*").test(str)
+regex("a*").test(str);
 `,
 						},
 					],
@@ -102,7 +104,7 @@ regex("a*").test(str)
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a+?").test(str)
+regex("a+?").test(str);
 `,
 			errors: [
 				{
@@ -115,14 +117,14 @@ regex("a+?").test(str)
 							messageId: "suggestRemoveQuantifier",
 							output: `
 import { regex } from "arkregex";
-regex("a").test(str)
+regex("a").test(str);
 `,
 						},
 						{
 							messageId: "suggestMakeGreedy",
 							output: `
 import { regex } from "arkregex";
-regex("a+").test(str)
+regex("a+").test(str);
 `,
 						},
 					],
@@ -132,7 +134,7 @@ regex("a+").test(str)
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a{3,7}?").test(str)
+regex("a{3,7}?").test(str);
 `,
 			errors: [
 				{
@@ -145,14 +147,14 @@ regex("a{3,7}?").test(str)
 							messageId: "suggestRange",
 							output: `
 import { regex } from "arkregex";
-regex("a{3}").test(str)
+regex("a{3}").test(str);
 `,
 						},
 						{
 							messageId: "suggestMakeGreedy",
 							output: `
 import { regex } from "arkregex";
-regex("a{3,7}").test(str)
+regex("a{3,7}").test(str);
 `,
 						},
 					],
@@ -162,7 +164,7 @@ regex("a{3,7}").test(str)
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a{3,}?").test(str)
+regex("a{3,}?").test(str);
 `,
 			errors: [
 				{
@@ -175,14 +177,14 @@ regex("a{3,}?").test(str)
 							messageId: "suggestRange",
 							output: `
 import { regex } from "arkregex";
-regex("a{3}").test(str)
+regex("a{3}").test(str);
 `,
 						},
 						{
 							messageId: "suggestMakeGreedy",
 							output: `
 import { regex } from "arkregex";
-regex("a{3,}").test(str)
+regex("a{3,}").test(str);
 `,
 						},
 					],
@@ -192,7 +194,7 @@ regex("a{3,}").test(str)
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:a|b(c+?))").test(str)
+regex("(?:a|b(c+?))").test(str);
 `,
 			errors: [
 				{
@@ -205,14 +207,14 @@ regex("(?:a|b(c+?))").test(str)
 							messageId: "suggestRemoveQuantifier",
 							output: `
 import { regex } from "arkregex";
-regex("(?:a|b(c))").test(str)
+regex("(?:a|b(c))").test(str);
 `,
 						},
 						{
 							messageId: "suggestMakeGreedy",
 							output: `
 import { regex } from "arkregex";
-regex("(?:a|b(c+))").test(str)
+regex("(?:a|b(c+))").test(str);
 `,
 						},
 					],
@@ -222,7 +224,7 @@ regex("(?:a|b(c+))").test(str)
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a(?:c|ab+?)?").test(str)
+regex("a(?:c|ab+?)?").test(str);
 `,
 			errors: [
 				{
@@ -235,14 +237,14 @@ regex("a(?:c|ab+?)?").test(str)
 							messageId: "suggestRemoveQuantifier",
 							output: `
 import { regex } from "arkregex";
-regex("a(?:c|ab)?").test(str)
+regex("a(?:c|ab)?").test(str);
 `,
 						},
 						{
 							messageId: "suggestMakeGreedy",
 							output: `
 import { regex } from "arkregex";
-regex("a(?:c|ab+)?").test(str)
+regex("a(?:c|ab+)?").test(str);
 `,
 						},
 					],
@@ -250,7 +252,16 @@ regex("a(?:c|ab+)?").test(str)
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\n/* \u2713 GOOD */\nconst any = regex("[\\\\s\\\\S]*?").source;\nconst pattern = regex(`<script(\\\\s${any})?>(${any})<\\/script>`, "g");\n\n/* \u2717 BAD */\nconst foo = regex("[\\\\s\\\\S]*?")\nfoo.exec(str)\n',
+			code: `
+import { regex } from "arkregex";
+/* \u2713 GOOD */
+const any = regex("[\\\\s\\\\S]*?").source;
+const pattern = regex(\`<script(\\\\s\${any})?>(\${any})<\\/script>\`, "g");
+
+/* \u2717 BAD */
+const foo = regex("[\\\\s\\\\S]*?");
+foo.exec(str);
+`,
 			errors: [
 				{
 					column: 20,
@@ -260,13 +271,29 @@ regex("a(?:c|ab+)?").test(str)
 					suggestions: [
 						{
 							messageId: "suggestRemoveElement",
-							output:
-								'\nimport { regex } from "arkregex";\n/* \u2713 GOOD */\nconst any = regex("[\\\\s\\\\S]*?").source;\nconst pattern = regex(`<script(\\\\s${any})?>(${any})<\\/script>`, "g");\n\n/* \u2717 BAD */\nconst foo = regex("(?:)")\nfoo.exec(str)\n',
+							output: `
+import { regex } from "arkregex";
+/* \u2713 GOOD */
+const any = regex("[\\\\s\\\\S]*?").source;
+const pattern = regex(\`<script(\\\\s\${any})?>(\${any})<\\/script>\`, "g");
+
+/* \u2717 BAD */
+const foo = regex("(?:)");
+foo.exec(str);
+`,
 						},
 						{
 							messageId: "suggestMakeGreedy",
-							output:
-								'\nimport { regex } from "arkregex";\n/* \u2713 GOOD */\nconst any = regex("[\\\\s\\\\S]*?").source;\nconst pattern = regex(`<script(\\\\s${any})?>(${any})<\\/script>`, "g");\n\n/* \u2717 BAD */\nconst foo = regex("[\\\\s\\\\S]*")\nfoo.exec(str)\n',
+							output: `
+import { regex } from "arkregex";
+/* \u2713 GOOD */
+const any = regex("[\\\\s\\\\S]*?").source;
+const pattern = regex(\`<script(\\\\s\${any})?>(\${any})<\\/script>\`, "g");
+
+/* \u2717 BAD */
+const foo = regex("[\\\\s\\\\S]*");
+foo.exec(str);
+`,
 						},
 					],
 				},
@@ -275,7 +302,7 @@ regex("a(?:c|ab+)?").test(str)
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{ab|}]??", "v").test(str)
+regex("[\\q{ab|}]??", "v").test(str);
 `,
 			errors: [
 				{
@@ -288,14 +315,14 @@ regex("[\\q{ab|}]??", "v").test(str)
 							messageId: "suggestRemoveElement",
 							output: `
 import { regex } from "arkregex";
-regex("(?:)", "v").test(str)
+regex("(?:)", "v").test(str);
 `,
 						},
 						{
 							messageId: "suggestMakeGreedy",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{ab|}]?", "v").test(str)
+regex("[\\q{ab|}]?", "v").test(str);
 `,
 						},
 					],
@@ -303,7 +330,16 @@ regex("[\\q{ab|}]?", "v").test(str)
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\n/* \u2713 GOOD */\nconst any = regex("[\\\\s\\\\S]*?").source;\nconst pattern = regex(`<script(\\\\s${any})?>(${any})<\\/script>`, "g");\n\n/* \u2717 BAD */\nconst foo = regex("[\\\\s\\\\S]*?")\nfoo.exec(str)\n',
+			code: `
+import { regex } from "arkregex";
+/* \u2713 GOOD */
+const any = regex("[\\\\s\\\\S]*?").source;
+const pattern = regex(\`<script(\\\\s\${any})?>(\${any})<\\/script>\`, "g");
+
+/* \u2717 BAD */
+const foo = regex("[\\\\s\\\\S]*?");
+foo.exec(str);
+`,
 			errors: [
 				{
 					column: 20,
@@ -313,13 +349,29 @@ regex("[\\q{ab|}]?", "v").test(str)
 					suggestions: [
 						{
 							messageId: "suggestRemoveElement",
-							output:
-								'\nimport { regex } from "arkregex";\n/* \u2713 GOOD */\nconst any = regex("[\\\\s\\\\S]*?").source;\nconst pattern = regex(`<script(\\\\s${any})?>(${any})<\\/script>`, "g");\n\n/* \u2717 BAD */\nconst foo = regex("(?:)")\nfoo.exec(str)\n',
+							output: `
+import { regex } from "arkregex";
+/* \u2713 GOOD */
+const any = regex("[\\\\s\\\\S]*?").source;
+const pattern = regex(\`<script(\\\\s\${any})?>(\${any})<\\/script>\`, "g");
+
+/* \u2717 BAD */
+const foo = regex("(?:)");
+foo.exec(str);
+`,
 						},
 						{
 							messageId: "suggestMakeGreedy",
-							output:
-								'\nimport { regex } from "arkregex";\n/* \u2713 GOOD */\nconst any = regex("[\\\\s\\\\S]*?").source;\nconst pattern = regex(`<script(\\\\s${any})?>(${any})<\\/script>`, "g");\n\n/* \u2717 BAD */\nconst foo = regex("[\\\\s\\\\S]*")\nfoo.exec(str)\n',
+							output: `
+import { regex } from "arkregex";
+/* \u2713 GOOD */
+const any = regex("[\\\\s\\\\S]*?").source;
+const pattern = regex(\`<script(\\\\s\${any})?>(\${any})<\\/script>\`, "g");
+
+/* \u2717 BAD */
+const foo = regex("[\\\\s\\\\S]*");
+foo.exec(str);
+`,
 						},
 					],
 				},
@@ -327,7 +379,15 @@ regex("[\\q{ab|}]?", "v").test(str)
 			options: [{ ignorePartial: true }],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\n/* \u2717 BAD */\nconst any = regex("[\\\\s\\\\S]*?").source;\nconst pattern = regex(`<script(\\\\s${any})?>(${any})<\\/script>`, "g");\n\nconst foo = regex("[\\\\s\\\\S]*?")\nfoo.exec(str)\n',
+			code: `
+import { regex } from "arkregex";
+/* \u2717 BAD */
+const any = regex("[\\\\s\\\\S]*?").source;
+const pattern = regex(\`<script(\\\\s\${any})?>(\${any})<\\/script>\`, "g");
+
+const foo = regex("[\\\\s\\\\S]*?");
+foo.exec(str);
+`,
 			errors: [
 				{
 					column: 20,
@@ -337,13 +397,27 @@ regex("[\\q{ab|}]?", "v").test(str)
 					suggestions: [
 						{
 							messageId: "suggestRemoveElement",
-							output:
-								'\nimport { regex } from "arkregex";\n/* \u2717 BAD */\nconst any = regex("(?:)").source;\nconst pattern = regex(`<script(\\\\s${any})?>(${any})<\\/script>`, "g");\n\nconst foo = regex("[\\\\s\\\\S]*?")\nfoo.exec(str)\n',
+							output: `
+import { regex } from "arkregex";
+/* \u2717 BAD */
+const any = regex("(?:)").source;
+const pattern = regex(\`<script(\\\\s\${any})?>(\${any})<\\/script>\`, "g");
+
+const foo = regex("[\\\\s\\\\S]*?");
+foo.exec(str);
+`,
 						},
 						{
 							messageId: "suggestMakeGreedy",
-							output:
-								'\nimport { regex } from "arkregex";\n/* \u2717 BAD */\nconst any = regex("[\\\\s\\\\S]*").source;\nconst pattern = regex(`<script(\\\\s${any})?>(${any})<\\/script>`, "g");\n\nconst foo = regex("[\\\\s\\\\S]*?")\nfoo.exec(str)\n',
+							output: `
+import { regex } from "arkregex";
+/* \u2717 BAD */
+const any = regex("[\\\\s\\\\S]*").source;
+const pattern = regex(\`<script(\\\\s\${any})?>(\${any})<\\/script>\`, "g");
+
+const foo = regex("[\\\\s\\\\S]*?");
+foo.exec(str);
+`,
 						},
 					],
 				},
@@ -355,13 +429,27 @@ regex("[\\q{ab|}]?", "v").test(str)
 					suggestions: [
 						{
 							messageId: "suggestRemoveElement",
-							output:
-								'\nimport { regex } from "arkregex";\n/* \u2717 BAD */\nconst any = regex("[\\\\s\\\\S]*?").source;\nconst pattern = regex(`<script(\\\\s${any})?>(${any})<\\/script>`, "g");\n\nconst foo = regex("(?:)")\nfoo.exec(str)\n',
+							output: `
+import { regex } from "arkregex";
+/* \u2717 BAD */
+const any = regex("[\\\\s\\\\S]*?").source;
+const pattern = regex(\`<script(\\\\s\${any})?>(\${any})<\\/script>\`, "g");
+
+const foo = regex("(?:)");
+foo.exec(str);
+`,
 						},
 						{
 							messageId: "suggestMakeGreedy",
-							output:
-								'\nimport { regex } from "arkregex";\n/* \u2717 BAD */\nconst any = regex("[\\\\s\\\\S]*?").source;\nconst pattern = regex(`<script(\\\\s${any})?>(${any})<\\/script>`, "g");\n\nconst foo = regex("[\\\\s\\\\S]*")\nfoo.exec(str)\n',
+							output: `
+import { regex } from "arkregex";
+/* \u2717 BAD */
+const any = regex("[\\\\s\\\\S]*?").source;
+const pattern = regex(\`<script(\\\\s\${any})?>(\${any})<\\/script>\`, "g");
+
+const foo = regex("[\\\\s\\\\S]*");
+foo.exec(str);
+`,
 						},
 					],
 				},
@@ -372,27 +460,27 @@ regex("[\\q{ab|}]?", "v").test(str)
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("a+?b*").test(str)
+regex("a+?b*").test(str);
 `,
 		`
 import { regex } from "arkregex";
-regex("a??(?:ba+?|c)*").test(str)
+regex("a??(?:ba+?|c)*").test(str);
 `,
 		`
 import { regex } from "arkregex";
-regex("ba*?$").test(str)
+regex("ba*?$").test(str);
 `,
 		`
 import { regex } from "arkregex";
-regex("a??")
+regex("a??");
 `,
 		`
 import { regex } from "arkregex";
-regex("a{3}?").test(str)
+regex("a{3}?").test(str);
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{ab}]?", "v").test(str)
+regex("[\\q{ab}]?", "v").test(str);
 `,
 	],
 });
