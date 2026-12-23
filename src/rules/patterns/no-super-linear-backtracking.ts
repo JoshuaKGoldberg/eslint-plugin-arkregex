@@ -22,7 +22,7 @@ import {
 	getModifierFreePattern,
 } from "../../analysis/modifiers.ts";
 import { UsageOfPattern } from "../../analysis/usage.ts";
-import { createPatternRule } from "../../utils.ts";
+import { createPatternRule, getOptions } from "../../utils.ts";
 
 /**
  * Returns the combined source location of the two given locations.
@@ -47,9 +47,7 @@ function unionLocations(a: SourceLocation, b: SourceLocation): SourceLocation {
 
 export const rule = createPatternRule({
 	create(context) {
-		const reportUncertain =
-			(context.options[0] as undefined | { report?: string })?.report ===
-			"potential";
+		const reportUncertain = getOptions(context).report === "potential";
 
 		function createVisitor(patternContext: PatternContext): PatternVisitor {
 			const {

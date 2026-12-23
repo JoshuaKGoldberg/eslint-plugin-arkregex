@@ -85,8 +85,8 @@ const maximumLength = 150;
 
 export const rule = createRule<[Options?], MessageId>({
 	create(context) {
-		const { checkDynamic = false, importSource = "arkregex" } =
-			context.options[0] ?? {};
+		const { checkDynamic, importSource } = context
+			.options[0] as Required<Options>;
 		const { sourceCode } = context;
 		// Types show whether strictNullChecks is off
 		const lacksStrictNullChecks = lacksStrictNullChecksIn(sourceCode);

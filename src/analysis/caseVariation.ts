@@ -22,7 +22,7 @@ import type {
 } from "./ast.ts";
 
 import { parsePattern } from "../patterns/parse.ts";
-import { assertNever, cachedFn } from "./util.ts";
+import { cachedFn } from "./util.ts";
 
 /**
  * Returns flags equivalent to the given flags but with the `i` flag set.
@@ -183,9 +183,6 @@ export function isCaseVariant(
 
 			case "StringAlternative":
 				return e.elements.some(ccElementIsCaseVariant);
-
-			default:
-				return assertNever(e);
 		}
 	}
 

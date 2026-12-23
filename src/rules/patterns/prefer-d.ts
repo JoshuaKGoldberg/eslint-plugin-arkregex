@@ -35,7 +35,7 @@ function isDigits(
 export const rule = createPatternRule({
 	create(context) {
 		const insideCharacterClass: "d" | "ignore" | "range" =
-			getOptions(context).insideCharacterClass ?? "ignore";
+			getOptions(context).insideCharacterClass;
 
 		function createVisitor({
 			fixReplaceNode,

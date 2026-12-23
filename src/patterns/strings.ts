@@ -117,6 +117,9 @@ export function getBackspaceEscapes(
 
 				visit(node.expression);
 				break;
+
+			default:
+				break;
 		}
 	}
 

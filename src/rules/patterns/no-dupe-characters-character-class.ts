@@ -26,7 +26,6 @@ import {
 } from "../../analysis/context.ts";
 import { mentionChar } from "../../analysis/mention.ts";
 import { assertValidFlags, toCharSetSource } from "../../analysis/refa.ts";
-import { assertNever } from "../../analysis/util.ts";
 import { createPatternRule } from "../../utils.ts";
 
 interface Grouping {
@@ -92,16 +91,9 @@ function groupElements(
 			const charSet = toCharSet(e, flags);
 			const key = buildRangeKey(charSet);
 			addToGroup(characterRanges, key, e);
-		} else if (
-			e.type === "CharacterSet" ||
-			e.type === "CharacterClass" ||
-			e.type === "ClassStringDisjunction" ||
-			e.type === "ExpressionCharacterClass"
-		) {
+		} else {
 			const key = e.raw;
 			addToGroup(characterSetAndClasses, key, e);
-		} else {
-			assertNever(e);
 		}
 	}
 

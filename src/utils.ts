@@ -34,6 +34,7 @@ export function createPatternRule({
 	});
 }
 
+/** Gets a rule's options, for rules with meta.defaultOptions, which ESLint fills in. */
 export function getOptions(context: Rule.RuleContext) {
-	return (context.options[0] ?? {}) as Record<string, never>;
+	return context.options[0] as Record<string, never>;
 }

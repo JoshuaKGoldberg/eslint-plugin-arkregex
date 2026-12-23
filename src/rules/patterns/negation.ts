@@ -11,7 +11,6 @@ import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
 import { definePatternVisitor } from "../../analysis/context.ts";
-import { assertNever } from "../../analysis/util.ts";
 import { createPatternRule } from "../../utils.ts";
 
 type NegatableCharacterClassElement =
@@ -139,9 +138,5 @@ function getNegationText(node: NegatableCharacterClassElement) {
 		return `[${node.elements.map((e) => e.raw).join("")}]`;
 	}
 
-	if (node.type === "ExpressionCharacterClass") {
-		return `[${node.raw.slice(2, -1)}]`;
-	}
-
-	return assertNever(node);
+	return `[${node.raw.slice(2, -1)}]`;
 }

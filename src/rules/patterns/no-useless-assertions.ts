@@ -33,7 +33,6 @@ import type { PatternContext } from "../../analysis/context.ts";
 import { hasCapturingGroup } from "../../analysis/common.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { mention } from "../../analysis/mention.ts";
-import { assertNever } from "../../analysis/util.ts";
 import { createPatternRule } from "../../utils.ts";
 
 function containsAssertion(n: Node): boolean {
@@ -277,9 +276,6 @@ function removeAlternative(
 
 		case "Pattern":
 			return [parent, "[]"];
-
-		default:
-			return assertNever(parent);
 	}
 }
 
@@ -608,8 +604,6 @@ export const rule = createPatternRule({
 					case "word":
 						verifyWordBoundary(assertion, getFirstCharAfterFn);
 						break;
-					default:
-						assertNever(assertion);
 				}
 			}
 

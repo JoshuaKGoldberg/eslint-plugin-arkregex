@@ -221,11 +221,7 @@ function isUsedInTest(
 		return parent.operator === "&&" && parent.left === node;
 	}
 
-	if (parent.type === "UnaryExpression") {
-		return parent.operator === "!" && parent.argument === node;
-	}
-
-	return false;
+	return parent.operator === "!" && parent.argument === node;
 }
 
 /** Iterate references for the given pattern node. */

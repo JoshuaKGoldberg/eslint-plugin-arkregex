@@ -29,7 +29,7 @@ function isTopLevel(group: Group): boolean {
 export const rule = createPatternRule({
 	create(context) {
 		const allowTop: "always" | "never" | "partial" =
-			getOptions(context).allowTop ?? "partial";
+			getOptions(context).allowTop;
 
 		function createVisitor({
 			fixReplaceNode,

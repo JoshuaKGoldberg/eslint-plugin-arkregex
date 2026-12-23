@@ -249,6 +249,9 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 					break;
 				case AST_NODE_TYPES.VariableDeclarator:
 					return breaksInConst(parent, execTypes, depth);
+
+				default:
+					break;
 			}
 
 			const contextual = checker.getContextualType(

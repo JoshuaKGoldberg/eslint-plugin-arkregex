@@ -294,11 +294,10 @@ export function parseReplacements(
 	context: Rule.RuleContext,
 	node: Literal,
 ): ReplacementElement[] {
-	const stringLiteral = parseStringLiteral(context.sourceCode.text, {
+	const tokens = parseStringLiteral(context.sourceCode.text, {
 		end: node.range![1],
 		start: node.range![0],
-	});
-	const tokens = stringLiteral.tokens.filter((t) => t.value);
+	}).filter((t) => t.value);
 
 	return baseParseReplacements(tokens, (start, end) => {
 		return {
@@ -351,9 +350,7 @@ export function getStringValueRange(
 interface ParsedTokens {
 	/** Where each token's value starts in the string's value. */
 	starts: number[];
-	tokens: ReturnType<typeof parseStringTokens> extends Iterable<infer Token>
-		? Token[]
-		: never;
+	tokens: ReturnType<typeof parseStringTokens>;
 	value: string;
 }
 
@@ -428,7 +425,7 @@ function getParsedTokens(raw: string, template: boolean) {
 
 	if (parsed === undefined) {
 		try {
-			const tokens = [...parseStringTokens(raw, { template })];
+			const tokens = parseStringTokens(raw, template);
 			const starts: number[] = [];
 			let value = "";
 

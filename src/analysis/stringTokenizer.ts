@@ -23,8 +23,6 @@ const CP_9 = "9".codePointAt(0)!;
 export class Tokenizer {
 	public pos: number;
 
-	private readonly ecmaVersion: number;
-
 	private readonly end: null | number;
 
 	private readonly source: string;
@@ -32,7 +30,6 @@ export class Tokenizer {
 	public constructor(
 		source: string,
 		options: {
-			ecmaVersion: number;
 			end?: number;
 			start: number;
 		},
@@ -40,7 +37,6 @@ export class Tokenizer {
 		this.source = source;
 		this.pos = options.start;
 		this.end = options.end ?? null;
-		this.ecmaVersion = options.ecmaVersion;
 	}
 
 	public *parseTokens(quote?: number): Generator<Token> {
@@ -81,15 +77,6 @@ export class Tokenizer {
 					throw new Error("Unterminated string constant");
 				}
 			} else {
-				if (
-					// strings can have these since ES2019
-					this.ecmaVersion < 2019 &&
-					(cp === 0x2028 || cp === 0x2029) &&
-					!inTemplate
-				) {
-					throw new Error("Unterminated string constant");
-				}
-
 				yield {
 					range: [start, this.pos],
 					type: "CharacterToken",
@@ -206,10 +193,6 @@ export class Tokenizer {
 		const cp = this.source.codePointAt(this.pos);
 
 		if (cp === CP_OPENING_BRACE) {
-			if (this.ecmaVersion < 2015) {
-				throw new Error(`Unexpected character '${String.fromCodePoint(cp)}'`);
-			}
-
 			this.pos++;
 			const endIndex = this.source.indexOf("}", this.pos);
 			if (endIndex < 0) {

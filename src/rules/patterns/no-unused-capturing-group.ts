@@ -22,7 +22,7 @@ function getCapturingGroupIdentifier(group: CapturingGroup): string {
 
 export const rule = createPatternRule({
 	create(context) {
-		const allowNamed: boolean = getOptions(context).allowNamed ?? false;
+		const allowNamed: boolean = getOptions(context).allowNamed;
 
 		function reportUnused(
 			unused: Set<CapturingGroup>,

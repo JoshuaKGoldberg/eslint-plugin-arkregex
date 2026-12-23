@@ -41,7 +41,7 @@ function* extractLazyEndQuantifiers(
 
 export const rule = createPatternRule({
 	create(context) {
-		const ignorePartial = getOptions(context).ignorePartial ?? true;
+		const ignorePartial = getOptions(context).ignorePartial;
 
 		function createVisitor({
 			fixReplaceNode,

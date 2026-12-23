@@ -269,6 +269,8 @@ export function hasZeroWidthSpaceInClass(pattern: AST.Pattern, flags: string) {
 				// arkregex doesn't check what's in \q{}
 				case "ClassStringDisjunction":
 					return false;
+				default:
+					break;
 			}
 		}
 

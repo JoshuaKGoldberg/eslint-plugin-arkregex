@@ -1,11 +1,4 @@
 /**
- * Throws if the function is called. This is useful for ensuring that a switch statement is exhaustive.
- */
-export function assertNever(value: never): never {
-	throw new Error(`Invalid value: ${String(value)}`);
-}
-
-/**
  * Returns a cached version of the given function for lazy evaluation.
  *
  * For the cached function to behave correctly, the given function must be pure.
