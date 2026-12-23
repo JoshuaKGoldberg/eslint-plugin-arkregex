@@ -2077,6 +2077,67 @@ const a = {
 				},
 			],
 		},
+		// Patterns that only sometimes have g or y, which don't always match the same strings
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: "a";
+declare const global: boolean;
+const pattern = regex("^a$", global ? "g" : "");
+if (!pattern.test(value)) {
+	value;
+}
+`,
+			errors: [
+				{
+					messageId: "never",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: "a";
+declare const global: boolean;
+const pattern = regex("^a$", global ? "g" : "");
+if (pattern.exec(value) === null) {
+	value;
+}
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: "a";
+declare const global: boolean;
+const pattern = regex("^a$", global ? "y" : "i");
+if (!pattern.test(value)) {
+	value;
+}
+`,
+			errors: [
+				{
+					messageId: "never",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: "a";
+declare const global: boolean;
+const pattern = regex("^a$", global ? "y" : "i");
+if (pattern.exec(value) === null) {
+	value;
+}
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		`
@@ -2626,5 +2687,15 @@ declare const values: string[];
 declare const other: boolean;
 const word = regex("\\w");
 values.map((line) => word.test(line) > other);`,
+		// Patterns that never have g or y
+		`
+import { regex } from "arkregex";
+declare const value: "a";
+declare const global: boolean;
+const pattern = regex("^a$", global ? "i" : "");
+if (!pattern.test(value)) {
+	value;
+}
+`,
 	],
 });
