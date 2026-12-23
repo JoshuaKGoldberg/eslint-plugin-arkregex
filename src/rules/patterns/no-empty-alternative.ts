@@ -1,7 +1,5 @@
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
-import { isPotentiallyEmpty } from "regexp-ast-analysis";
-
 import type {
 	Alternative,
 	CapturingGroup,
@@ -12,6 +10,7 @@ import type {
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
+import { canConsumeNothing } from "../../analysis/common.ts";
 import { definePatternVisitor } from "../../analysis/context.ts";
 import { createPatternRule } from "../../utils.ts";
 
@@ -43,8 +42,8 @@ function getFixedNode(
 
 	const otherAlternatives = regexNode.alternatives.filter((a) => a !== alt);
 
-	// A quantifier tries the next alternative after one that matches an empty string
-	if (otherAlternatives.some((a) => isPotentiallyEmpty(a, flags))) {
+	// A quantifier tries the next alternative after one that doesn't consume anything
+	if (otherAlternatives.some((a) => canConsumeNothing(a, flags))) {
 		return null;
 	}
 

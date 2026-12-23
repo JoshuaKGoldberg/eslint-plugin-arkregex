@@ -12,7 +12,7 @@ import type { QuantifiableElement, Quantifier } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
-import { hasCapturingGroup } from "../../analysis/common.ts";
+import { canConsumeNothing, hasCapturingGroup } from "../../analysis/common.ts";
 import { canUnwrapped, definePatternVisitor } from "../../analysis/context.ts";
 import { createPatternRule } from "../../utils.ts";
 
@@ -160,6 +160,6 @@ function prefersEmpty(element: QuantifiableElement, flags: ReadonlyFlags) {
 			((node.type === "Group" || node.type === "CapturingGroup") &&
 				node.alternatives
 					.slice(0, -1)
-					.some((alternative) => isPotentiallyEmpty(alternative, flags))),
+					.some((alternative) => canConsumeNothing(alternative, flags))),
 	);
 }
