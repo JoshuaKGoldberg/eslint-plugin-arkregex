@@ -35,7 +35,7 @@ const matcher = new RegExp(value);
 
 ## Fixes
 
-This rule only automatically fixes patterns whose uses are known not to rely on their types, as the README's [usage](../../README.md#usage) section describes.
+This rule only automatically fixes patterns whose uses are known not to rely on their types.
 Those include being given to the string methods `match()`, `matchAll()`, `replace()`, `replaceAll()`, `search()` and `split()`, calls to `.exec()` whose results are unused or only checked for `null`, and calls to `.test()` whose results are unused or that aren't given a variable to narrow.
 
 Other patterns have a suggestion instead.
