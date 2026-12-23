@@ -284,6 +284,55 @@ regex("<[^<>]>");
 `,
 			errors: [{ column: 1, endColumn: 17, line: 3, messageId: "require" }],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:[s]+)+", "i");
+`,
+			errors: [{ column: 21, endColumn: 22, line: 3, messageId: "require" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex(".+");
+`,
+			errors: [{ column: 1, endColumn: 12, line: 3, messageId: "require" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("as?", "i");
+`,
+			errors: [{ column: 15, endColumn: 16, line: 3, messageId: "require" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a.+");
+`,
+			errors: [{ column: 1, endColumn: 13, line: 3, messageId: "require" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[^s]+", "i");
+`,
+			errors: [{ column: 17, endColumn: 18, line: 3, messageId: "require" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[0-\\uFFFF]+");
+`,
+			errors: [{ column: 1, endColumn: 22, line: 3, messageId: "require" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("([^a-\\uF0FF])");
+`,
+			errors: [{ column: 1, endColumn: 24, line: 3, messageId: "require" }],
+		},
 	],
 	valid: [
 		`

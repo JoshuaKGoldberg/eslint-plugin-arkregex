@@ -1379,6 +1379,21 @@ console.log(re.exec("foo").indices.groups.x);
 				},
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("((?<name>a))").test(value);
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 20,
+					line: 3,
+					messageId: "unusedCapturingGroup",
+				},
+			],
+			options: [{ allowNamed: true }],
+		},
 	],
 	valid: [
 		// Groups can still be used after their match is copied
@@ -1658,5 +1673,21 @@ const REGEX_SEMANTIC_VERSION = regex(
 `,
 			options: [{ allowNamed: true }],
 		},
+		`
+import { regex } from "arkregex";
+const match = regex("(a)").exec(value);
+if (match) {
+	console.log(match[index]);
+}
+`,
+		`
+import { regex } from "arkregex";
+value.split(regex("(a)"));
+`,
+		// Anything could be read by a name that isn't an index
+		`
+import { regex } from "arkregex";
+console.log(regex("(a)").exec(value)["nope"]);
+`,
 	],
 });

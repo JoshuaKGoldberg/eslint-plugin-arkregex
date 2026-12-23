@@ -137,6 +137,23 @@ const s = "[\\w-]";
 regex(s, "i");
 `,
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+const pattern = "[0-9a-zA-Z_]";
+regex(pattern);
+console.log(pattern);
+`,
+			errors: [{ column: 7, endColumn: 14, line: 4, messageId: "unexpected" }],
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nconst digits = "0-9";\nregex(`[${digits}a-zA-Z_]`);\nconsole.log(digits);\n',
+			errors: [{ column: 7, endColumn: 27, line: 4, messageId: "unexpected" }],
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nregex(`[0-9a-zA-Z_-]`);\n',
+			errors: [{ column: 8, endColumn: 21, line: 3, messageId: "unexpected" }],
+		},
 	],
 	valid: [
 		String.raw`

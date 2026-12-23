@@ -395,6 +395,43 @@ import { regex } from "arkregex";
 regex("[[a&&d]--[bc]]", "v");
 `,
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[^a&&[^]]", "v");
+`,
+			errors: [
+				{ column: 10, endColumn: 16, line: 3, messageId: "toSubtraction" },
+			],
+			output: `
+import { regex } from "arkregex";
+regex("[^a--[]]", "v");
+`,
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[^[^]&&\\D&&a]", "v");
+`,
+			errors: [
+				{
+					column: 10,
+					endColumn: 18,
+					line: 3,
+					messageId: "toNegationOfDisjunction",
+				},
+			],
+			output: [
+				String.raw`
+import { regex } from "arkregex";
+regex("[^[^[]\\d]&&a]", "v");
+`,
+				String.raw`
+import { regex } from "arkregex";
+regex("[^a--[[]\\d]]", "v");
+`,
+			],
+		},
 	],
 	valid: [
 		`
@@ -444,6 +481,15 @@ regex("[a&&b&&[c]]", "v");
 		`
 import { regex } from "arkregex";
 regex("[a--b--[c]]", "v");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[[^^]\\D]", "v");
+`,
+		// [^--[a]] would start with a negation
+		`
+import { regex } from "arkregex";
+regex("[[^a]&&^]", "v");
 `,
 	],
 });

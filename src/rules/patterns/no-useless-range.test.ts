@@ -154,6 +154,17 @@ regex("[u0023]");
 regex("[\\u 0023]");
 `,
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[.-.]", "i");
+`,
+			errors: [{ column: 9, endColumn: 12, line: 3, messageId: "unexpected" }],
+			output: `
+import { regex } from "arkregex";
+regex("[.]", "i");
+`,
+		},
 	],
 	valid: [
 		`

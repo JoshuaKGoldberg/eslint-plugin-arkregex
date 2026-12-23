@@ -559,6 +559,28 @@ regex("[[^b]]", "v");
 				},
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex(".|a", "s");
+`,
+			errors: [{ column: 8, endColumn: 11, line: 3, messageId: "unexpected" }],
+			output: `
+import { regex } from "arkregex";
+regex("[^]", "s");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a|c|b?|d");
+`,
+			errors: [{ column: 8, endColumn: 11, line: 3, messageId: "unexpected" }],
+			output: `
+import { regex } from "arkregex";
+regex("[ac]|b?|d");
+`,
+		},
 	],
 	valid: [
 		`
@@ -600,5 +622,25 @@ regex("a|b|c|\\d");
 `,
 			options: [{ minAlternatives: 5 }],
 		},
+		`
+import { regex } from "arkregex";
+regex("a|.|", "s");
+`,
+		`
+import { regex } from "arkregex";
+regex("a|[^b]");
+`,
+		`
+import { regex } from "arkregex";
+regex("a|cd|ef|b");
+`,
+		`
+import { regex } from "arkregex";
+regex("a|b?|c");
+`,
+		`
+import { regex } from "arkregex";
+regex("a|cd|ef|[ce]");
+`,
 	],
 });

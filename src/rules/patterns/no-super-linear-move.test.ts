@@ -119,6 +119,27 @@ regex("(?:(?:ab|c$)+)d", "v");
 	valid: [
 		`
 import { regex } from "arkregex";
+regex("()+");
+`,
+		`
+import { regex } from "arkregex";
+regex("[]+");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("()\\1");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?=)*");
+`,
+		// Patterns with more than eight backreferences would take too long to fully check
+		String.raw`
+import { regex } from "arkregex";
+regex("(a)(\\1\\1)(\\2\\2)(\\3\\3)(\\4\\4)(\\5\\5)");
+`,
+		`
+import { regex } from "arkregex";
 regex("regexp");
 `,
 		String.raw`

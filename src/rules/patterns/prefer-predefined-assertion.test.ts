@@ -137,6 +137,17 @@ import { regex } from "arkregex";
 regex("^(?<![^])", "m");
 `,
 		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("-(?!\\w)");
+`,
+			errors: [{ column: 9, endColumn: 16, line: 3, messageId: "replace" }],
+			output: String.raw`
+import { regex } from "arkregex";
+regex("-\\B");
+`,
+		},
 	],
 	valid: [
 		String.raw`
@@ -146,6 +157,42 @@ regex("a(?=\\W)");
 		String.raw`
 import { regex } from "arkregex";
 regex("a(?=\\W)", "v");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?!(?=))");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?!\\d)");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?![\\w])");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?=|)");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?=.)");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?!\\w)*");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex(".(?=\\w)");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?=[^\\w])");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?=[\\q{}])", "v");
 `,
 	],
 });

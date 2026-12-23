@@ -116,6 +116,27 @@ regex("(?!(?!(a)))\\w\\1");
 				},
 			],
 		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\1(?<=())");
+`,
+			errors: [{ column: 8, endColumn: 11, line: 3, messageId: "forward" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(((?<a>)|(?<a>))\\k<a>)");
+`,
+			errors: [{ column: 24, endColumn: 30, line: 3, messageId: "empty" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?:(?<a>)|(?<a>)|(?<a>))\\k<a>");
+`,
+			errors: [{ column: 32, endColumn: 38, line: 3, messageId: "empty" }],
+		},
 	],
 	valid: [
 		String.raw`

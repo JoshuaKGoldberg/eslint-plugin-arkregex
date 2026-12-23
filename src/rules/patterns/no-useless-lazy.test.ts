@@ -163,6 +163,15 @@ import { regex } from "arkregex";
 regex("\\b\\w+$");
 `,
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+const pattern = "a{2}?";
+regex(pattern);
+console.log(pattern);
+`,
+			errors: [{ column: 7, endColumn: 14, line: 4, messageId: "constant" }],
+		},
 	],
 	valid: [
 		`
@@ -200,6 +209,10 @@ regex("[\\s\\S]+?bar");
 		`
 import { regex } from "arkregex";
 regex("a??a?");
+`,
+		`
+import { regex } from "arkregex";
+regex("()+?");
 `,
 	],
 });

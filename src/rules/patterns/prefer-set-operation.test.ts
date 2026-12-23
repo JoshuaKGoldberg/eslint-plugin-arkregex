@@ -74,6 +74,29 @@ regex("[\\&--\\-]", "v");
 				},
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?!a)bc", "v");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 13,
+					line: 3,
+					messageId: "unexpected",
+					suggestions: [
+						{
+							messageId: "widen",
+							output: `
+import { regex } from "arkregex";
+regex("[b--a]c", "v");
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		String.raw`

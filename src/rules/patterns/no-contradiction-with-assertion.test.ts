@@ -6,6 +6,29 @@ const ruleTester = createRuleTester();
 ruleTester.run("no-contradiction-with-assertion", rule, {
 	invalid: [
 		{
+			code: `
+import { regex } from "arkregex";
+regex("$(a?)", "m");
+`,
+			errors: [
+				{
+					column: 10,
+					endColumn: 12,
+					line: 3,
+					messageId: "cannotEnterQuantifier",
+					suggestions: [
+						{
+							messageId: "removeQuantifier",
+							output: `
+import { regex } from "arkregex";
+regex("$()", "m");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
 			code: String.raw`
 import { regex } from "arkregex";
 regex("a\\b-?a");
@@ -137,6 +160,38 @@ regex("(?:a(?!b)){1}");
 		},
 	],
 	valid: [
+		`
+import { regex } from "arkregex";
+regex("(?<=)^", "m");
+`,
+		`
+import { regex } from "arkregex";
+regex("($)?", "m");
+`,
+		`
+import { regex } from "arkregex";
+regex("()?^", "m");
+`,
+		`
+import { regex } from "arkregex";
+regex("$($)", "m");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?=^)", "m");
+`,
+		`
+import { regex } from "arkregex";
+regex("a{0}^", "m");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?:$)+a?");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?:-\\b)+a?");
+`,
 		String.raw`
 import { regex } from "arkregex";
 regex("a\\ba");

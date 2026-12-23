@@ -242,6 +242,58 @@ const s = "[^]" + "[^][^][^]";
 regex(s, 's');
 `,
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+const match = regex("[^]").exec(value);
+`,
+			errors: [{ column: 22, endColumn: 25, line: 3, messageId: "unexpected" }],
+			output: String.raw`
+import { regex } from "arkregex";
+const match = regex("[\\s\\S]").exec(value);
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex(".", "s");
+`,
+			errors: [{ column: 8, endColumn: 9, line: 3, messageId: "unexpected" }],
+			options: [{ allows: ["[^]"] }],
+			output: `
+import { regex } from "arkregex";
+regex("[^]", "s");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+const pattern = "[^]";
+regex(pattern);
+console.log(pattern);
+`,
+			errors: [{ column: 7, endColumn: 14, line: 4, messageId: "unexpected" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+const pattern = ".";
+regex(pattern, "s");
+console.log(pattern);
+`,
+			errors: [{ column: 7, endColumn: 14, line: 4, messageId: "unexpected" }],
+			options: [{ allows: ["[^]"] }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+const pattern = "[\\s\\S]";
+regex(pattern);
+console.log(pattern);
+`,
+			errors: [{ column: 7, endColumn: 14, line: 4, messageId: "unexpected" }],
+			options: [{ allows: ["[^]"] }],
+		},
 	],
 	valid: [
 		String.raw`

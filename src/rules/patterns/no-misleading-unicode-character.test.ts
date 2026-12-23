@@ -743,6 +743,90 @@ regex("(?:👨\u200d👩\u200d👦)+", "v");
 				},
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[\u200d-\u{1f466}]");
+`,
+			errors: [
+				{ column: 11, endColumn: 13, line: 3, messageId: "characterClass" },
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[\\\\\u{1f466}]");
+`,
+			errors: [
+				{ column: 11, endColumn: 13, line: 3, messageId: "characterClass" },
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[\u{1f44d}\u{1f3fb}^]");
+`,
+			errors: [
+				{
+					column: 9,
+					endColumn: 13,
+					line: 3,
+					messageId: "characterClass",
+					suggestions: [
+						{
+							messageId: "fixCharacterClass",
+							output: `
+import { regex } from "arkregex";
+regex("\u{1f44d}\u{1f3fb}|[\\\\^]");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[^\u{1f44d}\u{1f3fb}]");
+`,
+			errors: [
+				{ column: 10, endColumn: 14, line: 3, messageId: "characterClass" },
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("\\\\d\u{1f44d}\u{1f3fb}+");
+`,
+			errors: [
+				{
+					column: 13,
+					endColumn: 16,
+					line: 3,
+					messageId: "quantifierMulti",
+					suggestions: [
+						{
+							messageId: "fixQuantifier",
+							output: `
+import { regex } from "arkregex";
+regex("\\\\d(?:\u{1f44d}\u{1f3fb})+");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+const pattern = "\u{1f44d}\u{1f3fb}+";
+regex(pattern);
+console.log(pattern);
+`,
+			errors: [
+				{ column: 7, endColumn: 14, line: 4, messageId: "quantifierMulti" },
+			],
+		},
 	],
 	valid: [
 		// Characters written as escapes don't look like one grapheme, as with pattern escapes
@@ -873,6 +957,14 @@ var r = regex("[🇯[A]🇵]", "v");
 		`
 import { regex } from "arkregex";
 var r = regex("[🇯[A--B]🇵]", "v");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[}\u0300-\u036f]");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[a\u200d^]");
 `,
 	],
 });

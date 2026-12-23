@@ -106,6 +106,13 @@ regex("(a){0}");
 				{ column: 8, endColumn: 14, line: 3, messageId: "withCapturingGroup" },
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("{2{0},");
+`,
+			errors: [{ column: 9, endColumn: 13, line: 3, messageId: "unexpected" }],
+		},
 	],
 	valid: [
 		`

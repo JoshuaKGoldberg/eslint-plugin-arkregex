@@ -295,6 +295,61 @@ import { regex } from "arkregex";
 regex("(?:(?!a))+");
 `,
 		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\00");
+`,
+			errors: [
+				{ column: 7, endColumn: 13, line: 3, messageId: "regexMessage" },
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\52");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 12,
+					line: 3,
+					messageId: "octalEscape",
+					suggestions: [
+						{
+							messageId: "hexEscapeSuggestion",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\*");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[\\7]");
+`,
+			errors: [
+				{
+					column: 9,
+					endColumn: 12,
+					line: 3,
+					messageId: "octalEscape",
+					suggestions: [
+						{
+							messageId: "hexEscapeSuggestion",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\u0007]");
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		`

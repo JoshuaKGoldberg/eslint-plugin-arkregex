@@ -1214,6 +1214,232 @@ regex("((?:)){1,\\b2}");
 				},
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?=$a)+");
+`,
+			errors: [
+				{ column: 8, endColumn: 14, line: 3, messageId: "alwaysForLookaround" },
+				{ column: 11, endColumn: 12, line: 3, messageId: "alwaysRejectByChar" },
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:$a)+");
+`,
+			errors: [
+				{ column: 11, endColumn: 12, line: 3, messageId: "alwaysRejectByChar" },
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?!a^)?");
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 13,
+					line: 3,
+					messageId: "alwaysRejectByChar",
+					suggestions: [
+						{
+							messageId: "rejectSuggestion",
+							output: `
+import { regex } from "arkregex";
+regex("");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("$(?<!)a");
+`,
+			errors: [
+				{ column: 8, endColumn: 9, line: 3, messageId: "alwaysRejectByChar" },
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?:$)?\\f");
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 12,
+					line: 3,
+					messageId: "alwaysRejectByChar",
+					suggestions: [
+						{
+							messageId: "rejectSuggestion",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\f");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?=a^)?");
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 13,
+					line: 3,
+					messageId: "alwaysRejectByChar",
+					suggestions: [
+						{
+							messageId: "rejectSuggestion",
+							output: `
+import { regex } from "arkregex";
+regex("");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:a$b|c)");
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 13,
+					line: 3,
+					messageId: "alwaysRejectByChar",
+					suggestions: [
+						{
+							messageId: "rejectSuggestion",
+							output: `
+import { regex } from "arkregex";
+regex("(?:c)");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:c|a$b)");
+`,
+			errors: [
+				{
+					column: 14,
+					endColumn: 15,
+					line: 3,
+					messageId: "alwaysRejectByChar",
+					suggestions: [
+						{
+							messageId: "rejectSuggestion",
+							output: `
+import { regex } from "arkregex";
+regex("(?:c)");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?=a$b|c)");
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 13,
+					line: 3,
+					messageId: "alwaysRejectByChar",
+					suggestions: [
+						{
+							messageId: "rejectSuggestion",
+							output: `
+import { regex } from "arkregex";
+regex("(?=c)");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?!a$b|c)");
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 13,
+					line: 3,
+					messageId: "alwaysRejectByChar",
+					suggestions: [
+						{
+							messageId: "rejectSuggestion",
+							output: `
+import { regex } from "arkregex";
+regex("(?!c)");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?=(?=a)\\w(?<=[ab])(?<=b?a))a");
+`,
+			errors: [
+				{
+					column: 19,
+					endColumn: 28,
+					line: 3,
+					messageId: "alwaysForLookaround",
+					suggestions: [
+						{
+							messageId: "acceptSuggestion",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("(?=(?=a)\\w(?<=b?a))a");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?=a(?=b)c)a");
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 17,
+					line: 3,
+					messageId: "alwaysForLookaround",
+				},
+			],
+		},
 	],
 	valid: [
 		String.raw`
@@ -1346,6 +1572,30 @@ regex("(?=a\\b)a");
 		String.raw`
 import { regex } from "arkregex";
 regex("(?=\\w(?=))h");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?!()^|[\\S\\s])");
+`,
+		`
+import { regex } from "arkregex";
+regex("a(?<!^.)");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?=\\w(?:$))a");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?=\\w\\b)a");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?=\\w(?:\\b))a");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?=(?!b)\\w{2})a");
 `,
 	],
 });
