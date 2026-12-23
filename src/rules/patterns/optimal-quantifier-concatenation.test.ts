@@ -886,6 +886,29 @@ regex("\\d+(\\d*)", "v");
 			],
 		},
 		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:ab)*(?:ab)*", "v");
+`,
+			errors: [
+				{
+					column: 15,
+					endColumn: 22,
+					line: 3,
+					messageId: "removeQuant",
+					suggestions: [
+						{
+							messageId: "widen",
+							output: `
+import { regex } from "arkregex";
+regex("(?:ab)*", "v");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
 			code: String.raw`
 import { regex } from "arkregex";
 regex("a+[a\\q{}]+", "v");

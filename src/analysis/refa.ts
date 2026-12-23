@@ -40,9 +40,14 @@ export function getJSRegexppAst(
 /**
  * Returns a `JS.Parser` for the given regex context.
  */
-export const getParser = cachedFn((context: PatternContext) =>
-	JS.Parser.fromAst(getJSRegexppAst(context)),
-);
+export const getParser = cachedFn((context: PatternContext) => {
+	const parser = JS.Parser.fromAst(getJSRegexppAst(context));
+
+	// refa only uses all of Unicode with the u flag, but character sets do with v too
+	return context.flags.unicodeSets
+		? Object.assign(parser, { maxCharacter: 0x10ffff })
+		: parser;
+});
 
 /**
  * Asserts that the given flags are valid (no `u` and `v` flag together).
