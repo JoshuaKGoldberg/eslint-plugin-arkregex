@@ -1305,8 +1305,45 @@ const bar = regex("^(?:(?:ac?|\\wb?)a)+$"); // overlap exp backtracking
 				},
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?=ab)c|(?=abc)c");
+`,
+			errors: [
+				{
+					column: 16,
+					endColumn: 24,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?=ab)c");
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
+		// Prefixes only cover alternatives if nothing has to match right after them
+		`
+import { regex } from "arkregex";
+regex("^(?:a|b)c|^(?:aa|b)c");
+`,
+		// Lookbehinds' alternatives have to end right before what's after them
+		`
+import { regex } from "arkregex";
+regex("(?<=a|ab)c");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?<=ab)c|(?<=abd)c");
+`,
 		`
 import { regex } from "arkregex";
 regex("a|b");

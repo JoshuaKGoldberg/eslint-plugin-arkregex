@@ -400,8 +400,15 @@ function isCoveredForNormalizedNode(
 		) {
 			if (left.kind === right.kind && !left.negate && !right.negate) {
 				// check for /(?=a|b|c)/ : /(?=a|b)/
+				// Nothing has to match after a lookahead's alternatives, but a
+				// lookbehind's have to end right before it
+				const alternativeOptions = {
+					...options,
+					canOmitRight: left.kind === "lookahead",
+				};
+
 				return right.alternatives.every((r) =>
-					isCoveredAnyNode(left.alternatives, r, options),
+					isCoveredAnyNode(left.alternatives, r, alternativeOptions),
 				);
 			}
 
@@ -496,10 +503,18 @@ function isCoveredAltNodes(
 		const le = left.shift()!;
 		const re = right.shift()!;
 
+		// Only the last node on the left can match less than what's on the right,
+		// as any others are followed by nodes that have to match right after them
+		const elementOptions = left.length
+			? { ...options, canOmitRight: false }
+			: options;
+
 		if (re.type === "NormalizedOptional") {
 			if (le.type === "NormalizedOptional") {
 				// Check for elements
-				if (!isCoveredForNormalizedNode(le.element, re.element, options)) {
+				if (
+					!isCoveredForNormalizedNode(le.element, re.element, elementOptions)
+				) {
 					return false;
 				}
 
@@ -515,7 +530,7 @@ function isCoveredAltNodes(
 				}
 			} else {
 				// Check for elements
-				if (!isCoveredForNormalizedNode(le, re.element, options)) {
+				if (!isCoveredForNormalizedNode(le, re.element, elementOptions)) {
 					return false;
 				}
 
@@ -536,7 +551,7 @@ function isCoveredAltNodes(
 				return true;
 			}
 
-			if (!isCoveredForNormalizedNode(le.element, re, options)) {
+			if (!isCoveredForNormalizedNode(le.element, re, elementOptions)) {
 				// I know it won't match if I skip it.
 				return false;
 			}
@@ -548,7 +563,7 @@ function isCoveredAltNodes(
 					return true;
 				}
 			}
-		} else if (!isCoveredForNormalizedNode(le, re, options)) {
+		} else if (!isCoveredForNormalizedNode(le, re, elementOptions)) {
 			return false;
 		}
 	}

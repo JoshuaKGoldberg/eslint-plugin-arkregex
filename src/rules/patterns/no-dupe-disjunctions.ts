@@ -948,6 +948,11 @@ export const rule = createPatternRule({
 						break;
 				}
 
+				// Lookbehinds match from right to left, so having the same start as
+				// another alternative doesn't make theirs useless, as in (?<=a|ab)
+				reportPrefix &&=
+					getMatchingDirection(parentNode.alternatives[0]) === "ltr";
+
 				return { nothingAfter, reportExp, reportPrefix, stared };
 			}
 
