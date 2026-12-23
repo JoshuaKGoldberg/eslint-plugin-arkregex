@@ -1,3 +1,4 @@
+import type { CharSet } from "refa";
 import type {
 	FirstLookChar,
 	MatchingDirection,
@@ -31,7 +32,7 @@ import type { PatternVisitor } from "../../analysis/ast.ts";
 import type { PatternContext } from "../../analysis/context.ts";
 
 import { hasCapturingGroup } from "../../analysis/common.ts";
-import { definePatternVisitor } from "../../analysis/context.ts";
+import { canUnwrapped, definePatternVisitor } from "../../analysis/context.ts";
 import { mention } from "../../analysis/mention.ts";
 import { createPatternRule } from "../../utils.ts";
 
@@ -40,12 +41,14 @@ function containsAssertion(n: Node): boolean {
 }
 
 /**
- * Returns whether the given lookaround asserts exactly one character in the given direction.
+ * Returns whether the given lookaround asserts exactly one character in the given direction,
+ * and nothing after it that some of the given characters don't match.
  */
 function isSingleCharacterAssertion(
 	assertion: Assertion,
 	direction: MatchingDirection,
 	flags: ReadonlyFlags,
+	chars: CharSet,
 ): boolean {
 	switch (assertion.kind) {
 		case "end":
@@ -87,7 +90,7 @@ function isSingleCharacterAssertion(
 
 				if (
 					e.type === "Assertion" &&
-					isSingleCharacterAssertion(e, direction, flags)
+					isSingleCharacterAssertion(e, direction, flags, chars)
 				) {
 					asserted = true;
 					continue;
@@ -117,9 +120,16 @@ function isSingleCharacterAssertion(
 				const otherDir = invertMatchingDirection(direction);
 				if (
 					e.type === "Assertion" &&
-					isSingleCharacterAssertion(e, otherDir, flags)
+					isSingleCharacterAssertion(e, otherDir, flags, chars)
 				) {
-					continue;
+					const look = FirstConsumedChars.toLook(
+						getFirstConsumedChar(e, otherDir, flags),
+					);
+
+					// e.g. (?=a^) never accepts, though a is a single character
+					if (look.exact && chars.isSubsetOf(look.char)) {
+						continue;
+					}
 				}
 
 				return false;
@@ -318,9 +328,14 @@ export const rule = createPatternRule({
 			const reported = new Set<Assertion>();
 
 			// Removing captures would change the groups exec() returns, and their types
-			function fixKeepingCaptures(target: Node, replacement: string) {
+			function fixKeepingCaptures(
+				target: Element | Pattern,
+				replacement: string,
+			) {
 				return countCapturingGroups(target.raw, flags.unicodeSets) ===
-					countCapturingGroups(replacement, flags.unicodeSets)
+					countCapturingGroups(replacement, flags.unicodeSets) &&
+					// What's around it could join, as when a{1\b} becomes a{1}
+					(target.type === "Pattern" || canUnwrapped(target, replacement))
 					? fixReplaceNode(target, replacement)
 					: () => null;
 			}
@@ -569,6 +584,7 @@ export const rule = createPatternRule({
 						assertion,
 						getMatchingDirectionFromAssertionKind(assertion.kind),
 						flags,
+						after.char,
 					)
 				) {
 					report(
