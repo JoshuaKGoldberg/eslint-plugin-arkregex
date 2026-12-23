@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.2.0...0.2.1) (2026-12-23)
+
+### Bug Fixes
+
+- don't treat callbacks as the functions that they're parameters of ([#18](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/18)) ([cd851b9](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/cd851b923c3e8d39a9840ddc2bae6a6cf608e4aa)), closes [#17](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/17)
+- track uses of matches after they're copied ([#16](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/16)) ([3088169](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/3088169790ec91d25489a265b9e684e2b9c7891c)), closes [#15](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/15)
+
 ## [0.2.0](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.1.0...0.2.0) (2026-12-23)
 
 ### Features
