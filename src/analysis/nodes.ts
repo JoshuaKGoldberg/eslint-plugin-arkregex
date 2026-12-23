@@ -186,7 +186,11 @@ export function findFunction(
 
 		if (calleeVariable.defs.length === 1) {
 			const def = calleeVariable.defs[0];
-			if (def.node.type === "FunctionDeclaration") {
+			// Parameters' definitions also have the node of the function they're in
+			if (
+				def.type === "FunctionName" &&
+				def.node.type === "FunctionDeclaration"
+			) {
 				return def.node;
 			}
 

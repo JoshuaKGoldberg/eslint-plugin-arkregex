@@ -544,6 +544,14 @@ regex("[\\s\\S]*");
 		},
 	],
 	valid: [
+		// Callbacks aren't the functions that they're parameters of
+		`
+import { regex } from "arkregex";
+export function run(value, callback) {
+	value.test("a");
+	callback(regex("a", "g"));
+}
+`,
 		`
 import { regex } from "arkregex";
 regex("foo", "i");
