@@ -34,6 +34,7 @@ import type { PatternContext } from "../../analysis/context.ts";
 import type { NestedAlternative } from "../../analysis/partialParser.ts";
 
 import { getAllowedCharRanges, inRange } from "../../analysis/charRanges.ts";
+import { canConsumeNothing } from "../../analysis/common.ts";
 import {
 	definePatternVisitor,
 	fixRemoveAlternative,
@@ -70,7 +71,7 @@ function isStared(node: Node): boolean {
 /**
  * Check has after pattern
  */
-function hasNothingAfterNode(node: ParentNode): boolean {
+function hasNothingAfterNode(node: ParentNode, flags: ReadonlyFlags): boolean {
 	const md = getMatchingDirection(node);
 
 	for (
@@ -91,7 +92,12 @@ function hasNothingAfterNode(node: ParentNode): boolean {
 		if (p.type !== "Alternative") {
 			const parent: Alternative | Quantifier = p.parent;
 			if (parent.type === "Quantifier") {
-				if (parent.max > 1) {
+				// Optional groups skip alternatives that match nothing, so the ones
+				// after them can still match, as in (?:|a)?
+				if (
+					parent.max > 1 ||
+					(parent.min === 0 && canConsumeNothing(parent.element, flags))
+				) {
 					return false;
 				}
 			} else {
@@ -915,7 +921,7 @@ export const rule = createPatternRule({
 				}
 
 				let nothingAfter: MaybeBool;
-				if (!hasNothingAfterNode(parentNode)) {
+				if (!hasNothingAfterNode(parentNode, flags)) {
 					nothingAfter = MaybeBool.false;
 				} else if (
 					usage === UsageOfPattern.partial ||

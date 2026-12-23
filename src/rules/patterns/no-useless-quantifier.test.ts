@@ -241,6 +241,29 @@ regex("(?:\\b|(?!))");
 				},
 			],
 		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(a)(?:\\1|b?)?");
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 22,
+					line: 3,
+					messageId: "emptyQuestionMark",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("(a)(?:\\1|b?)");
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		`
@@ -274,6 +297,15 @@ regex("(?:\\b|(?!))*");
 		String.raw`
 import { regex } from "arkregex";
 regex("#[\\da-z]+|#(?:-|([+/\\\\*~<>=@%|&?!])\\1?)|#(?=\\()");
+`,
+		// The quantifiers skip the first alternatives if they match nothing
+		`
+import { regex } from "arkregex";
+regex("(?:(?=b)|b?)?");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(a?)(?:\\1|b?)?");
 `,
 	],
 });

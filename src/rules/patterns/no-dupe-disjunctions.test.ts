@@ -1412,6 +1412,52 @@ regex("(?=ab)c");
 				},
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:|b){1}");
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 13,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:){1}");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:c|cb)?");
+`,
+			errors: [
+				{
+					column: 13,
+					endColumn: 15,
+					line: 3,
+					messageId: "prefixSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:c)?");
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		// Prefixes only cover alternatives if nothing has to match right after them
@@ -1510,5 +1556,18 @@ const bar = regex("^(?:" + partialPattern.source + ")+$"); // exp backtracking
 				{ report: "interesting", reportExponentialBacktracking: "certain" },
 			],
 		},
+		// Optional groups skip alternatives that match nothing, so these match the "b" in "b"
+		`
+import { regex } from "arkregex";
+regex("(?:|b)?");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?:(?=b)|b)?");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(a?)(?:\\1|b)?");
+`,
 	],
 });
