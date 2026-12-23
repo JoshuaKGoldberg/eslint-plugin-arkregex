@@ -6,6 +6,29 @@ const ruleTester = createRuleTester();
 ruleTester.run("no-contradiction-with-assertion", rule, {
 	invalid: [
 		{
+			code: `
+import { regex } from "arkregex";
+regex("$(a?)", "m");
+`,
+			errors: [
+				{
+					column: 10,
+					endColumn: 12,
+					line: 3,
+					messageId: "cannotEnterQuantifier",
+					suggestions: [
+						{
+							messageId: "removeQuantifier",
+							output: `
+import { regex } from "arkregex";
+regex("$()", "m");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
 			code: String.raw`
 import { regex } from "arkregex";
 regex("a\\b-?a");
@@ -112,63 +135,8 @@ regex(
 				},
 			],
 		},
-		{
-			code: `
-import { regex } from "arkregex";
-regex("$(a?)", "m");
-`,
-			errors: [
-				{
-					column: 10,
-					endColumn: 12,
-					line: 3,
-					messageId: "cannotEnterQuantifier",
-					suggestions: [
-						{
-							messageId: "removeQuantifier",
-							output: `
-import { regex } from "arkregex";
-regex("$()", "m");
-`,
-						},
-					],
-				},
-			],
-		},
 	],
 	valid: [
-		String.raw`
-import { regex } from "arkregex";
-regex("a\\ba");
-`,
-		`
-import { regex } from "arkregex";
-regex("(?!)a");
-`,
-		`
-import { regex } from "arkregex";
-regex("(?=)a");
-`,
-		`
-import { regex } from "arkregex";
-regex("$a");
-`,
-		`
-import { regex } from "arkregex";
-regex("$a", "v");
-`,
-		String.raw`
-import { regex } from "arkregex";
-regex("(^|[\\s\\S])\\bfoo");
-`,
-		String.raw`
-import { regex } from "arkregex";
-regex("(?:aa|a\\b)-?a");
-`,
-		String.raw`
-import { regex } from "arkregex";
-regex("(?:aa|a\\b)-?a", "v");
-`,
 		`
 import { regex } from "arkregex";
 regex("(?<=)^", "m");
@@ -200,6 +168,38 @@ regex("(?:$)+a?");
 		String.raw`
 import { regex } from "arkregex";
 regex("(?:-\\b)+a?");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("a\\ba");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?!)a");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?=)a");
+`,
+		`
+import { regex } from "arkregex";
+regex("$a");
+`,
+		`
+import { regex } from "arkregex";
+regex("$a", "v");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(^|[\\s\\S])\\bfoo");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?:aa|a\\b)-?a");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?:aa|a\\b)-?a", "v");
 `,
 	],
 });
