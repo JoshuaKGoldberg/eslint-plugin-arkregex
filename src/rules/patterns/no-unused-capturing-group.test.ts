@@ -1381,6 +1381,19 @@ console.log(re.exec("foo").indices.groups.x);
 		},
 	],
 	valid: [
+		// Groups can still be used after their match is copied
+		`
+import { regex } from "arkregex";
+const match = regex("(a)b").exec(value);
+const [all] = [...match];
+use(match[1]);
+`,
+		`
+import { regex } from "arkregex";
+const match = regex("(a)b").exec(value);
+const copy = { ...match };
+use(copy[0], match[1]);
+`,
 		`
 import { regex } from "arkregex";
 const computed = \`---\\n\${Object.keys(fileIntro)
