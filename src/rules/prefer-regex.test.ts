@@ -127,6 +127,17 @@ value.match(regex("a+", "g"));
 			`${importRegex}const first = /(a)/.exec(value)?.[1];`,
 			`${importRegex}const first = regex("(a)").exec(value)?.[1];`,
 		),
+		// .index takes no types from what it matches
+		{
+			code: `${importRegex}const at = /a/.exec(value)?.index;`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `${importRegex}const at = regex("a").exec(value)?.index;`,
+		},
+		// arkregex types .input as what it matches
+		suggested(
+			`${importRegex}const input = /a/.exec(value)?.input;`,
+			`${importRegex}const input = regex("a").exec(value)?.input;`,
+		),
 		suggested(`${importRegex}/a/.exec;`, `${importRegex}regex("a").exec;`),
 		suggested(`${importRegex}use(/a/);`, `${importRegex}use(regex("a"));`),
 		// Without typed linting, which parameters take any RegExp isn't known

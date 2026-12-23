@@ -212,7 +212,8 @@ function isExecResultSafe(node: TSESTree.Node, check: Check): boolean {
 
 /**
  * Parts of what .exec() gives have the types of what it captures, apart from what it
- * matches at [0], and where it's at and what it was given, which have neither.
+ * matches at [0] and what it was given at .input, which have the types of what it
+ * matches, and where it's at, which has neither.
  */
 function isExecMemberSafe(member: TSESTree.MemberExpression, check: Check) {
 	const name = getMemberName(member);
@@ -223,7 +224,7 @@ function isExecMemberSafe(member: TSESTree.MemberExpression, check: Check) {
 		case "flags":
 			return name !== "indices";
 		case "matches":
-			return name === "index" || name === "input";
+			return name === "index";
 	}
 }
 
