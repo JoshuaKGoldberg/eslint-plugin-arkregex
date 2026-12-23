@@ -69,15 +69,15 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 		}
 
 		function breaksAt(
-			start: TSESTree.Node,
+			start: Exclude<TSESTree.Node, TSESTree.Program>,
 			startExecTypes: ts.Type[],
 			depth: number,
 		): boolean {
-			let current = start;
+			let current: Exclude<TSESTree.Node, TSESTree.Program> = start;
 			let execTypes = narrowLike(startExecTypes, start);
 
 			for (;;) {
-				const parent = current.parent!;
+				const parent: TSESTree.Node = current.parent;
 
 				// !, and the left of ?? or ||, take out undefined as well as null
 				if (
@@ -166,7 +166,7 @@ export const rule = createRule<[], "preferExec" | "useExec">({
 				execTypes = narrowLike(properties, current);
 			}
 
-			const parent = current.parent!;
+			const { parent } = current;
 
 			if (isTested(current)) {
 				return false;

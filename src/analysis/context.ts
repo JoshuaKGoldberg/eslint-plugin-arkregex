@@ -43,7 +43,7 @@ import { hasStaleProperty } from "./staleProperties.ts";
 import { parseFlags } from "./syntax.ts";
 import { getFlagsTypeChange } from "./typeReliance.ts";
 import { getUsageOfPattern } from "./usage.ts";
-import { cachedFn, lazy } from "./util.ts";
+import { lazy } from "./util.ts";
 
 /** A pattern given to `regex()` or `regex.as()`, and ways to report and fix it. */
 export interface PatternContext {

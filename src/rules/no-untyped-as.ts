@@ -95,7 +95,7 @@ export const rule = createRule<
 				) {
 					// regex.as becomes regex, keeping parentheses, as in (regex as typeof regex).as
 					const callee = node.callee as TSESTree.MemberExpression;
-					const dot = sourceCode.getTokenBefore(callee.property)!;
+					const [dot] = sourceCode.getTokensBefore(callee.property, 1);
 
 					yield fixer.removeRange([dot.range[0], callee.range[1]]);
 
