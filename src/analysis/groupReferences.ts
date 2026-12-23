@@ -290,7 +290,7 @@ function* iterateForArgument(
 		);
 	} else if (callExpression.callee.property.name === "matchAll") {
 		yield* iterateForStringMatchAll(callExpression, argument, ctx);
-	} else if (callExpression.callee.property.name === "split") {
+	} else {
 		yield {
 			node: callExpression,
 			type: "Split",
@@ -321,7 +321,7 @@ function* iterateForMember(
 			on: "test",
 			type: "WithoutRef",
 		};
-	} else if (parent.callee.property.name === "exec") {
+	} else {
 		yield* iterateForRegExpExec(parent, object, ctx);
 	}
 }

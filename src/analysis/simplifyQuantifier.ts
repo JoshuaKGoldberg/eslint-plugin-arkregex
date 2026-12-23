@@ -12,13 +12,7 @@ import {
 	toUnicodeSet,
 } from "regexp-ast-analysis";
 
-import type {
-	Alternative,
-	Element,
-	Node,
-	QuantifiableElement,
-	Quantifier,
-} from "./ast.ts";
+import type { Element, Node, QuantifiableElement, Quantifier } from "./ast.ts";
 
 import { isEqualDfa } from "./refa.ts";
 import { cachedFn, reversed } from "./util.ts";
@@ -355,10 +349,6 @@ function unionQuantifiers(sets: Iterable<QuantifierSet>): QuantifierSet {
 		result.push(...set);
 	}
 
-	if (result.length === 0) {
-		return undefined;
-	}
-
 	return [...new Set(result)] as [Quantifier, ...Quantifier[]];
 }
 
@@ -366,40 +356,12 @@ function unionQuantifiers(sets: Iterable<QuantifierSet>): QuantifierSet {
  * Returns all quantifier that are guaranteed to always be at the end of the given element.
  */
 function getTailQuantifiers(
-	element: Alternative | Element,
+	element: Element,
 	direction: MatchingDirection,
 	flags: ReadonlyFlags,
 	entered: readonly Quantifier[] = [],
 ): [Quantifier, ...Quantifier[]] | undefined {
 	switch (element.type) {
-		case "Alternative": {
-			const elements =
-				direction === "ltr" ? reversed(element.elements) : element.elements;
-			for (const e of elements) {
-				// skip empty elements
-				if (isEmpty(e, flags)) {
-					continue;
-				}
-
-				if (e.type === "Quantifier") {
-					return [e];
-				}
-
-				return undefined;
-			}
-
-			const { parent } = element;
-			if (parent.type === "Pattern") {
-				return undefined;
-			}
-
-			if (parent.type === "Assertion") {
-				// TODO: Assertions aren't supported for now.
-				return undefined;
-			}
-
-			return getPrecedingQuantifiers(parent, direction, flags, entered);
-		}
 		case "Assertion":
 		case "Backreference":
 		case "Character":
@@ -411,9 +373,21 @@ function getTailQuantifiers(
 		case "CapturingGroup":
 		case "Group":
 			return unionQuantifiers(
-				element.alternatives.map((a) =>
-					getTailQuantifiers(a, direction, flags, entered),
-				),
+				element.alternatives.map((alternative) => {
+					const elements =
+						direction === "ltr"
+							? reversed(alternative.elements)
+							: alternative.elements;
+
+					for (const e of elements) {
+						// skip empty elements
+						if (!isEmpty(e, flags)) {
+							return e.type === "Quantifier" ? [e] : undefined;
+						}
+					}
+
+					return getPrecedingQuantifiers(element, direction, flags, entered);
+				}),
 			);
 
 		case "Quantifier":

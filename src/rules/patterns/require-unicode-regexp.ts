@@ -368,7 +368,7 @@ export const rule = createPatternRule({
 					patternSource,
 				} = patternContext;
 
-				if (flagsString === undefined || flags.unicode || flags.unicodeSets) {
+				if (flags.unicode || flags.unicodeSets) {
 					return {};
 				}
 
