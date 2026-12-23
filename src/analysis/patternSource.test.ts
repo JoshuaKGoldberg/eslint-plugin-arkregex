@@ -1,6 +1,12 @@
+import { describe, expect, it } from "vitest";
+
+import { rule as noDupeDisjunctions } from "../rules/patterns/no-dupe-disjunctions.ts";
+import { rule as noUselessCharacterClass } from "../rules/patterns/no-useless-character-class.ts";
 import { rule as noUselessFlag } from "../rules/patterns/no-useless-flag.ts";
 import { rule as preferD } from "../rules/patterns/prefer-d.ts";
+import { rule as requireUnicodeRegexp } from "../rules/patterns/require-unicode-regexp.ts";
 import { createRuleTester } from "../rules/ruleTester.ts";
+import { getSplitAstral } from "./patternSource.ts";
 
 const ruleTester = createRuleTester();
 
@@ -331,6 +337,35 @@ regex.as<"1", { flags: "i" }>("1", "i");
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
+		// Fixes to flags also write the pattern, so they need it to be a string literal
+		{
+			code: `
+import { regex } from "arkregex";
+regex(\`1\`, "i");
+`,
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: null,
+		},
+		// Patterns at the limit of arkregex's types, which only i, u and v change
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d", "gm");
+`,
+			errors: [{ messageId: "uselessMultilineFlag" }],
+			output: String.raw`
+import { regex } from "arkregex";
+regex("\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d", "g");
+`,
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d\\d", "gi");
+`,
+			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
+			output: null,
+		},
 	],
 	valid: [
 		`
@@ -342,4 +377,73 @@ import { regex } from "arkregex";
 regex("1", flags);
 `,
 	],
+});
+
+ruleTester.run("flags that aren't string literals", requireUnicodeRegexp, {
+	invalid: [
+		{
+			code: `
+import { regex } from "arkregex";
+regex("a", \`g\`);
+`,
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
+ruleTester.run("replacements", noUselessCharacterClass, {
+	invalid: [],
+	valid: [
+		// Without the class, the escape would be invalid with the u flag
+		String.raw`
+import { regex } from "arkregex";
+regex("[\\-]", "u");
+`,
+	],
+});
+
+ruleTester.run("raw templates", noDupeDisjunctions, {
+	invalid: [
+		// Surrogates that aren't in pairs, at the end
+		{
+			code: `
+import { regex } from "arkregex";
+regex(String.raw\`a|\ud83d|\ud83d\`);
+`,
+			errors: [{ column: 22, endColumn: 23, line: 3, messageId: "duplicate" }],
+		},
+	],
+	valid: [],
+});
+
+describe(getSplitAstral, () => {
+	it.each([
+		["\u{1f600}?", "u", ["quantifier \u{1f600}?"]],
+		["[\u{1f600}]", "u", ["class [\u{1f600}]"]],
+		["[0-9\\d\u{1f600}]+", "v", ["class [0-9\\d\u{1f600}]"]],
+	])("finds splits in %s with flags: %s", (pattern, flags, expected) => {
+		expect(getSplitAstral(pattern, flags)).toEqual(expected);
+	});
+
+	it.each([
+		["a?", "u"],
+		["\u{1f600}", "u"],
+		["\u{1f600}?", ""],
+
+		// Classes arkregex types as string
+		["[^\u{1f600}]", "u"],
+		["[a-z\u{1f600}]", "u"],
+		["[0-\u{1f600}\u{1f601}]", "u"],
+		["[\\w\u{1f600}]", "u"],
+		["[\\D\u{1f600}]", "u"],
+		["[\\x41\u{1f600}]", "u"],
+		["[[\u{1f600}]--a]", "v"],
+
+		// Patterns that aren't valid
+		["(\u{1f600}?", "u"],
+	])("finds none in %s with flags: %s", (pattern, flags) => {
+		expect(getSplitAstral(pattern, flags)).toEqual([]);
+	});
 });

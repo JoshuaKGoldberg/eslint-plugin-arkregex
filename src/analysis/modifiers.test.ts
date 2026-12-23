@@ -117,6 +117,12 @@ describe("backreferences under i", () => {
 		expect(rewrite("(a)(?-i:\\1)", "i").source).toContain("\\1");
 	});
 
+	it("doesn't copy groups into themselves", () => {
+		expect(rewrite("(?<a>b(?i:\\k<a>))|(?<a>c)", "").source).toBe(
+			"(?<a>[\\u0062](?:(?:)))|(?<a>[\\u0063])",
+		);
+	});
+
 	it("doesn't copy groups into their own copies", () => {
 		expect(rewrite("(a(?i:\\2))(b(?i:\\1))", "").source.length).toBeLessThan(
 			500,

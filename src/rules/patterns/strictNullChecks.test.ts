@@ -3,6 +3,8 @@ import { fileURLToPath } from "node:url";
 
 import "../ruleTester.ts";
 import { rule as matchAny } from "./match-any.ts";
+import { rule as noUselessCharacterClass } from "./no-useless-character-class.ts";
+import { rule as noUselessNonCapturingGroup } from "./no-useless-non-capturing-group.ts";
 import { rule as preferCharacterClass } from "./prefer-character-class.ts";
 import { rule as preferSetOperation } from "./prefer-set-operation.ts";
 import { rule as requireUnicodeRegexp } from "./require-unicode-regexp.ts";
@@ -120,3 +122,112 @@ regex("a[^]b");
 `,
 	],
 });
+
+looseRuleTester.run(
+	"no-useless-character-class without strictNullChecks",
+	noUselessCharacterClass,
+	{
+		invalid: [
+			{
+				code: `
+import { regex } from "arkregex";
+regex("[{]a");
+`,
+				errors: [{ messageId: "unexpectedCharacterClassWith" }],
+				output: String.raw`
+import { regex } from "arkregex";
+regex("\\{a");
+`,
+			},
+		],
+		valid: [],
+	},
+);
+
+looseRuleTester.run(
+	"no-useless-non-capturing-group without strictNullChecks",
+	noUselessNonCapturingGroup,
+	{
+		invalid: [
+			// Fixes don't add to why it rejects patterns, even if it already does
+			{
+				code: `
+import { regex } from "arkregex";
+regex("[a](?:b)");
+`,
+				errors: [{ messageId: "unexpected" }],
+				output: `
+import { regex } from "arkregex";
+regex("[a]b");
+`,
+			},
+			{
+				code: `
+import { regex } from "arkregex";
+regex("a{(?:b)");
+`,
+				errors: [{ messageId: "unexpected" }],
+				output: `
+import { regex } from "arkregex";
+regex("a{b");
+`,
+			},
+			{
+				code: `
+import { regex } from "arkregex";
+regex("[^-](?:b)");
+`,
+				errors: [{ messageId: "unexpected" }],
+				output: `
+import { regex } from "arkregex";
+regex("[^-]b");
+`,
+			},
+			{
+				code: `
+import { regex } from "arkregex";
+regex("[^a](?:b)", "v");
+`,
+				errors: [{ messageId: "unexpected" }],
+				output: `
+import { regex } from "arkregex";
+regex("[^a]b", "v");
+`,
+			},
+			{
+				code: `
+import { regex } from "arkregex";
+regex("[^](?:b)", "v");
+`,
+				errors: [{ messageId: "unexpected" }],
+				output: `
+import { regex } from "arkregex";
+regex("[^]b", "v");
+`,
+			},
+			{
+				code: String.raw`
+import { regex } from "arkregex";
+regex("[\\w--\\d](?:b)", "v");
+`,
+				errors: [{ messageId: "unexpected" }],
+				output: String.raw`
+import { regex } from "arkregex";
+regex("[\\w--\\d]b", "v");
+`,
+			},
+			{
+				code: String.raw`
+import { regex } from "arkregex";
+regex("\\p{ASCII}(?:b)", "u");
+`,
+				errors: [{ messageId: "unexpected" }],
+				output: String.raw`
+import { regex } from "arkregex";
+regex("\\p{ASCII}b", "u");
+`,
+			},
+		],
+		valid: [],
+	},
+);

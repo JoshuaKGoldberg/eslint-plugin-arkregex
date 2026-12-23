@@ -2232,6 +2232,27 @@ regex("\\u{1f603}|[\\u{1f600}-\\u{1f602}]", "u");
 				},
 			],
 		},
+		// The first of several strings
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?:[a])|[\\q{a|}]", "v");
+`,
+			errors: [
+				{
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("(?:[a])|[\\q{}]", "v");
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		`
