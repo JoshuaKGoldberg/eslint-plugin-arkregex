@@ -44,7 +44,11 @@ import { isCoveredNode } from "../../analysis/isCovered.ts";
 import { isEqualNodes } from "../../analysis/isEquals.ts";
 import { mention, mentionChar } from "../../analysis/mention.ts";
 import { PartialParser } from "../../analysis/partialParser.ts";
-import { assertValidFlags, getParser } from "../../analysis/refa.ts";
+import {
+	assertValidFlags,
+	getParser,
+	isEqualDfa,
+} from "../../analysis/refa.ts";
 import { UsageOfPattern } from "../../analysis/usage.ts";
 import { createPatternRule, getOptions } from "../../utils.ts";
 
@@ -357,8 +361,8 @@ function getSubsetRelation(
 		const r = DFA.fromFA(right, new DFA.LimitedNodeFactory(MAX_DFA_NODES));
 		r.minimize();
 
-		const subset = l.structurallyEqual(inter);
-		const superset = r.structurallyEqual(inter);
+		const subset = isEqualDfa(l, inter);
+		const superset = isEqualDfa(r, inter);
 
 		if (subset && superset) {
 			return SubsetRelation.leftEqualRight;
@@ -387,7 +391,7 @@ function isSubsetOf(
 		const b = DFA.fromFA(subset, new DFA.LimitedNodeFactory(MAX_DFA_NODES));
 		a.minimize();
 		b.minimize();
-		return a.structurallyEqual(b);
+		return isEqualDfa(a, b);
 	} catch {
 		return null;
 	}
