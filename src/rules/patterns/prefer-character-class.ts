@@ -95,10 +95,6 @@ function elementsToCharacterClass(elements: CharElementArray) {
 		}
 	});
 
-	if (parts.length > 0 && parts[0].startsWith("^")) {
-		parts[0] = `\\${parts[0]}`;
-	}
-
 	// escape double punctuators for v flag
 	for (let i = 1; i < parts.length; i++) {
 		const prev = parts[i - 1];

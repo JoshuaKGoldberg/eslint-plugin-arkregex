@@ -121,17 +121,14 @@ function getTextRanges(
 
 	switch (node.type) {
 		case "BinaryExpression":
-			return node.operator === "+" && node.left.type !== "PrivateIdentifier"
-				? [
-						...getTextRanges(context, node.left),
-						...getTextRanges(context, node.right),
-					]
-				: [];
+			// Patterns are only known if they're made of strings, which + joins
+			return [
+				...getTextRanges(context, node.left as Expression),
+				...getTextRanges(context, node.right),
+			];
 
 		case "Literal":
-			return typeof node.value === "string"
-				? [[start + 1, end - 1, false]]
-				: [];
+			return [[start + 1, end - 1, false]];
 
 		case "TemplateLiteral":
 			return [

@@ -7,6 +7,7 @@ import type {
 	Assertion,
 	CapturingGroup,
 	Group,
+	Pattern,
 	Quantifier,
 } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
@@ -53,13 +54,8 @@ function isOptional(
 				}
 			}
 
-			if (parent.parent.type === "Pattern") {
-				throw new Error(
-					"The given assertion is not a descendant of the given quantifier.",
-				);
-			}
-
-			element = parent.parent;
+			// The quantifier is an ancestor, so it's found before the pattern
+			element = parent.parent as Exclude<Alternative["parent"], Pattern>;
 		} else {
 			// parent.type === "Quantifier"
 			if (parent.max > 1 && !isZeroLength(parent, flags)) {

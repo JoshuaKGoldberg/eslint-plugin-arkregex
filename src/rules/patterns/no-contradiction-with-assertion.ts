@@ -17,7 +17,9 @@ import {
 import type {
 	Alternative,
 	Assertion,
+	CapturingGroup,
 	Element,
+	Group,
 	Quantifier,
 } from "../../analysis/ast.ts";
 import type { PatternVisitor } from "../../analysis/ast.ts";
@@ -83,24 +85,14 @@ function isTrivialAssertion(
  * consuming characters
  */
 function* getNextElements(
-	start: Element,
+	start: Assertion,
 	dir: MatchingDirection,
 	flags: ReadonlyFlags,
 ): Iterable<Element> {
-	let element = start;
+	let element: Assertion | CapturingGroup | Group | Quantifier = start;
 
 	for (;;) {
-		const parent = element.parent;
-
-		if (
-			parent.type === "CharacterClass" ||
-			parent.type === "CharacterClassRange" ||
-			parent.type === "ClassIntersection" ||
-			parent.type === "ClassSubtraction" ||
-			parent.type === "StringAlternative"
-		) {
-			return;
-		}
+		const parent: Alternative | Quantifier = element.parent;
 
 		if (parent.type === "Quantifier") {
 			if (parent.max === 1) {
@@ -123,7 +115,7 @@ function* getNextElements(
 		}
 
 		// we have to check the grand parent
-		const grandParent = parent.parent;
+		const grandParent: Alternative["parent"] = parent.parent;
 
 		if (
 			(grandParent.type === "Group" ||

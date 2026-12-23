@@ -68,10 +68,6 @@ function getUselessProblem(
 		problems.push({ group, messageId });
 	}
 
-	if (problems.length === 0) {
-		return null;
-	}
-
 	let problemsToReport;
 
 	// Gets problems that appear in the same disjunction.

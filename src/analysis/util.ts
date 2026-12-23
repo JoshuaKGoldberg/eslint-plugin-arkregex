@@ -35,13 +35,6 @@ export function cachedFn<K extends object, R>(
 }
 
 /**
- * Returns all code points of the given string.
- */
-export function toCodePoints(s: string): number[] {
-	return Array.from(s, (c) => c.codePointAt(0)!);
-}
-
-/**
  * Returns an array of the given iterable in reverse order.
  */
 export function reversed<T>(iter: Iterable<T>): T[] {

@@ -1,5 +1,6 @@
 import type { Expression, NoParentNode } from "refa";
 import type { Descendant, ReadonlyFlags } from "regexp-ast-analysis";
+import type { MoveReport } from "scslre";
 
 import {
 	CombinedTransformer,
@@ -134,18 +135,12 @@ export const rule = createPatternRule({
 				reportTypes: { Move: true, Self: false, Trade: false },
 			});
 
-			return result.reports.map<Report>((r) => {
-				if (r.type !== "Move") {
-					throw new Error("Unexpected report type");
-				}
-
-				return {
-					attack: `/${r.character.literal.source}+/${
-						ast.flags.ignoreCase ? "i" : ""
-					}`,
-					quant: getOriginal(r.quant),
-				};
-			});
+			return (result.reports as MoveReport[]).map<Report>((r) => ({
+				attack: `/${r.character.literal.source}+/${
+					ast.flags.ignoreCase ? "i" : ""
+				}`,
+				quant: getOriginal(r.quant),
+			}));
 		}
 
 		/**

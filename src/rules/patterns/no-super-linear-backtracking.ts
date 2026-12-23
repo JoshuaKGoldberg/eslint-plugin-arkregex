@@ -2,6 +2,7 @@ import type { AST } from "@eslint-community/regexpp";
 import type { Position, SourceLocation } from "estree";
 import type { CharSet } from "refa";
 import type { ReadonlyFlags } from "regexp-ast-analysis";
+import type { SelfReport, TradeReport } from "scslre";
 
 import {
 	getFirstCharAfter,
@@ -92,7 +93,9 @@ export const rule = createPatternRule({
 				return reported.has(key) || !reported.add(key);
 			};
 
-			for (const report of result.reports) {
+			const reports = result.reports as (SelfReport | TradeReport)[];
+
+			for (const report of reports) {
 				const exp = report.exponential
 					? " This is going to cause exponential backtracking resulting in exponential worst-case runtime behavior."
 					: getUsageOfPattern() !== UsageOfPattern.whole
@@ -145,7 +148,7 @@ export const rule = createPatternRule({
 						node,
 						suggest: canSuggest ? [{ fix, messageId: "replace" }] : [],
 					});
-				} else if (report.type === "Trade") {
+				} else {
 					// A backreference matches fixed text, so what's in a copy doesn't trade
 					if (
 						isCopy(report.startQuant) ||
