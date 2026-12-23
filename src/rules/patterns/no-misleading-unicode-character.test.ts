@@ -761,6 +761,27 @@ regex("[\\\\\u{1f466}]");
 				{ column: 11, endColumn: 13, line: 3, messageId: "characterClass" },
 			],
 		},
+		// Longer characters go first, as they'd never match after ones they start with
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[\u{1f44d}\u{1f44d}\u{1f3fb}]");
+`,
+			errors: [
+				{
+					messageId: "characterClass",
+					suggestions: [
+						{
+							messageId: "fixCharacterClass",
+							output: `
+import { regex } from "arkregex";
+regex("\u{1f44d}\u{1f3fb}|\u{1f44d}");
+`,
+						},
+					],
+				},
+			],
+		},
 		{
 			code: `
 import { regex } from "arkregex";

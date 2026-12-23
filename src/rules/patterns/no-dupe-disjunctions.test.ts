@@ -2253,6 +2253,75 @@ regex("(?:[a])|[\\q{}]", "v");
 				},
 			],
 		},
+		// The rest of a pattern is still checked when part of it is too large to compare,
+		// unlike a{2} and a+, or [^c]*a[^c]{2} and b*a[^c]{2}
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:a{20000}|a+|(?:b|b))c");
+`,
+			errors: [
+				{
+					column: 28,
+					endColumn: 29,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:a{20000}|a+|(?:b))c");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:[^c]*a[^c]{17}|(?:b*a[^c]{17}|c)|(?:b|b))c");
+`,
+			errors: [
+				{
+					column: 49,
+					endColumn: 50,
+					line: 3,
+					messageId: "duplicate",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:[^c]*a[^c]{17}|(?:b*a[^c]{17}|c)|(?:b))c");
+`,
+						},
+					],
+				},
+			],
+		},
+		// The overlap is too complex to write as a pattern
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:(?:a[ab]{8}|b[ab]{10})*c|(?:a{3}|b{5}|ab)*c)*d");
+`,
+			errors: [
+				{
+					column: 36,
+					data: {
+						cap: "",
+						exp: " This ambiguity is likely to cause exponential backtracking.",
+						expr: "'<ERROR>'",
+						others: "'(?:a[ab]{8}|b[ab]{10})*c'",
+					},
+					endColumn: 54,
+					line: 3,
+					messageId: "overlap",
+				},
+			],
+		},
 	],
 	valid: [
 		`
