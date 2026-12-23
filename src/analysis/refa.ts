@@ -26,7 +26,7 @@ export function getJSRegexppAst(
 			ignoreCase: flags.ignoreCase,
 			multiline: flags.multiline,
 			parent: null,
-			raw: flagsString ?? "",
+			raw: flagsString,
 			start: NaN,
 			sticky: !ignoreSticky && flags.sticky,
 			type: "Flags",

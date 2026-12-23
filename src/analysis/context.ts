@@ -63,8 +63,8 @@ export interface PatternContext {
 		replacement: Quant | string,
 	) => (fixer: Rule.RuleFixer) => null | Rule.Fix[];
 	flags: Required<ReadonlyFlags>;
-	/** The flags as they're written, if they're known. */
-	flagsString: string | undefined;
+	/** The flags as they're written. */
+	flagsString: string;
 	getAllCapturingGroups: () => CapturingGroup[];
 	getCapturingGroupReferences: (options?: {
 		strictTypes?: boolean;
@@ -192,16 +192,16 @@ function createPatternContext(
 	);
 	// Flags that can't be read statically could change how the pattern parses, as
 	// with u or v, and what it matches, so neither reports nor fixes can rely on them
-	if (flagsArgument && flagsString === undefined) {
+	if (flagsString === undefined) {
 		return undefined;
 	}
 
-	const flags = parseFlags(flagsString ?? "");
+	const flags = parseFlags(flagsString);
 	const patternSource = PatternSource.fromExpression(
 		context,
 		regexCall,
 		node,
-		flagsString ?? "",
+		flagsString,
 	);
 
 	if (!patternSource) {
@@ -246,18 +246,14 @@ function createPatternContext(
 				if (
 					regexCall.node.typeArguments ||
 					(!regexCall.as &&
-						sortFlags(newFlags) !== sortFlags(flagsString ?? "") &&
+						sortFlags(newFlags) !== sortFlags(flagsString) &&
 						patternSource.isTypeReliedOn(
-							getFlagsTypeChange(
-								patternSource.value,
-								flagsString ?? "",
-								newFlags,
-							),
+							getFlagsTypeChange(patternSource.value, flagsString, newFlags),
 						)) ||
 					// Which flags are useless can rely on out of date Unicode data
 					hasStaleProperty(patternAst) ||
 					// Flags that are already invalid, as in "ii", are left to no-invalid-regex
-					(flagsString !== undefined && !!getFlagsError(flagsString)) ||
+					!!getFlagsError(flagsString) ||
 					!patternSource.acceptsFlags(newFlags)
 				) {
 					return null;
@@ -612,7 +608,7 @@ function isOnlyRemoval(
 ) {
 	const changed = parsePattern(
 		pattern.slice(0, element.start) + replacement + pattern.slice(element.end),
-		flagsString ?? "",
+		flagsString,
 	);
 	let changedClass: CharacterClass | undefined;
 

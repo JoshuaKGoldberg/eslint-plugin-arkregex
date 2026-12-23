@@ -12,7 +12,7 @@ import { JS } from "refa";
 export type NestedAlternative =
 	AST.Alternative | AST.CharacterClassElement | AST.StringAlternative;
 
-type Parsable = AST.CharacterClassElement | JS.ParsableElement;
+type Parsable = AST.CharacterClassRange | AST.Element;
 
 class Context {
 	/**
@@ -80,13 +80,6 @@ export class PartialParser {
 				characters: JS.createCharSet([range], this.parser.flags),
 				type: "CharacterClass",
 			};
-		} else if (element.type === "ClassStringDisjunction") {
-			return {
-				alternatives: element.alternatives.map((a) =>
-					this.parseStringAlternative(a),
-				),
-				type: "Alternation",
-			};
 		}
 
 		const { expression } = this.parser.parseElement(element, this.options);
@@ -118,19 +111,10 @@ export class PartialParser {
 		alternatives: readonly AST.Alternative[],
 		context: Context,
 	): NoParent<Concatenation>[] {
-		const ancestor = alternatives.find((a) => context.ancestors.has(a));
-		if (ancestor) {
-			return [this.parseAlternative(ancestor, context)];
-		}
+		// Groups are only gone into if they're around the nested alternative
+		const ancestor = alternatives.find((a) => context.ancestors.has(a))!;
 
-		const result: NoParent<Concatenation>[] = [];
-		for (const a of alternatives) {
-			result.push(
-				...this.parser.parseElement(a, this.options).expression.alternatives,
-			);
-		}
-
-		return result;
+		return [this.parseAlternative(ancestor, context)];
 	}
 
 	private parseCharacterClass(
@@ -147,7 +131,7 @@ export class PartialParser {
 
 		for (const e of cc.elements) {
 			if (context.ancestors.has(e)) {
-				return this.parseElement(e, context);
+				return this.parseAncestor(e, context);
 			}
 		}
 
@@ -155,14 +139,11 @@ export class PartialParser {
 		return this.nativeParseElement(cc);
 	}
 
-	private parseElement(
+	/** Parses an element that's around the nested alternative, or that is it. */
+	private parseAncestor(
 		element: AST.CharacterClassRange | AST.ClassStringDisjunction | AST.Element,
 		context: Context,
 	): NoParent<Element> {
-		if (!context.ancestors.has(element)) {
-			return this.nativeParseElement(element);
-		}
-
 		switch (element.type) {
 			case "Assertion":
 			case "Backreference":
@@ -219,6 +200,15 @@ export class PartialParser {
 				};
 			}
 		}
+	}
+
+	private parseElement(
+		element: AST.Element,
+		context: Context,
+	): NoParent<Element> {
+		return context.ancestors.has(element)
+			? this.parseAncestor(element, context)
+			: this.nativeParseElement(element);
 	}
 
 	private parseStringAlternative(

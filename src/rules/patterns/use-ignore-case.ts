@@ -196,7 +196,7 @@ export const rule = createPatternRule({
 				patternSource,
 			} = patternContext;
 
-			if (!ownsFlags || flagsString === undefined) {
+			if (!ownsFlags) {
 				// It's not (statically) fixable
 				return {};
 			}
