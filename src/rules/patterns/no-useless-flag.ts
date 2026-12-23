@@ -729,13 +729,9 @@ function createRegExpReferenceExtractVisitor(
 
 export const rule = createPatternRule({
 	create(context) {
-		const { ignore: ignored = [], strictTypes = true } = getOptions(
-			context,
-		) as {
-			ignore?: string[];
-			strictTypes?: boolean;
-		};
-		const ignore = new Set(ignored);
+		const options = getOptions(context);
+		const ignore = new Set<string>(options.ignore);
+		const strictTypes: boolean = options.strictTypes;
 
 		let visitor: Rule.RuleListener = {};
 		if (!ignore.has("i")) {

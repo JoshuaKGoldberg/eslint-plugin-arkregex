@@ -25,7 +25,7 @@ const ESCAPES_OUTSIDE_CHARACTER_CLASS_WITH_U = new Set([
 
 export const rule = createPatternRule({
 	create(context) {
-		const ignores: string[] = getOptions(context).ignores ?? ["="];
+		const ignores: string[] = getOptions(context).ignores;
 
 		function createVisitor({
 			fixReplaceNode,

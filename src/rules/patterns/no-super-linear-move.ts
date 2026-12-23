@@ -122,8 +122,8 @@ const PASS_2 = new CombinedTransformer([
 export const rule = createPatternRule({
 	create(context) {
 		const reportUncertain = getOptions(context).report === "potential";
-		const ignoreSticky = getOptions(context).ignoreSticky ?? true;
-		const ignorePartial = getOptions(context).ignorePartial ?? true;
+		const ignoreSticky = getOptions(context).ignoreSticky;
+		const ignorePartial = getOptions(context).ignorePartial;
 
 		function getScslreReports(
 			{ ast, getOriginal }: ModifierFreePattern,

@@ -262,8 +262,7 @@ function getTradingQuantifiersAfter(
 
 export const rule = createPatternRule({
 	create(context) {
-		const reportBacktrackingEnds =
-			getOptions(context).reportBacktrackingEnds ?? true;
+		const reportBacktrackingEnds = getOptions(context).reportBacktrackingEnds;
 
 		function createVisitor(patternContext: PatternContext): PatternVisitor {
 			const { flags, getPatternLocation, node } = patternContext;

@@ -473,7 +473,7 @@ function maxPos(a: Position, b: Position): Position {
 export const rule = createPatternRule({
 	create(context) {
 		const minCharacterAlternatives: number =
-			getOptions(context).minAlternatives ?? 3;
+			getOptions(context).minAlternatives;
 
 		function createVisitor(patternContext: PatternContext): PatternVisitor {
 			const { fixReplaceNode, flags, getPatternLocation, node, patternSource } =

@@ -881,12 +881,10 @@ function fixRemoveNestedAlternative(
 export const rule = createPatternRule({
 	create(context) {
 		const reportExponentialBacktracking: ReportExponentialBacktracking =
-			getOptions(context).reportExponentialBacktracking ??
-			ReportExponentialBacktracking.potential;
+			getOptions(context).reportExponentialBacktracking;
 		const reportUnreachable: ReportUnreachable =
-			getOptions(context).reportUnreachable ?? ReportUnreachable.certain;
-		const report: ReportOption =
-			getOptions(context).report ?? ReportOption.trivial;
+			getOptions(context).reportUnreachable;
+		const report: ReportOption = getOptions(context).report;
 
 		const allowedRanges = getAllowedCharRanges(undefined);
 

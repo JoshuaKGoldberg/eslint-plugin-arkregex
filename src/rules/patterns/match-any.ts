@@ -27,10 +27,7 @@ type Allowed =
 
 export const rule = createPatternRule({
 	create(context) {
-		const allowList: Allowed[] = getOptions(context).allows ?? [
-			OPTION_SS1,
-			OPTION_DOTALL,
-		];
+		const allowList: Allowed[] = getOptions(context).allows;
 		const allows = new Set<string>(allowList);
 
 		const preference: Allowed | null = allowList[0] || null;

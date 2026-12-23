@@ -560,7 +560,7 @@ function getCapturingGroupStack(element: Element): string {
 export const rule = createPatternRule({
 	create(context) {
 		const cgReporting: CapturingGroupReporting =
-			getOptions(context).capturingGroups ?? CapturingGroupReporting.report;
+			getOptions(context).capturingGroups;
 
 		function createVisitor(patternContext: PatternContext): PatternVisitor {
 			const { fixReplaceNode, flags, getPatternLocation, node } =

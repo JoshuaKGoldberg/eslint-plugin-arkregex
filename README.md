@@ -103,7 +103,7 @@ export default defineConfig([
 Lastly, a `strict` config has rules for safety that also report code that's often fine, such as patterns that are slow only for very long strings.
 It's added in the same way as `stylistic`, with `arkregex.configs.strict`.
 
-> This plugin requires ESLint >=9 and Node.js `^22.13.0 || ^24.11.0 || >=26.0.0`.
+> This plugin requires ESLint >=9.15 and Node.js `^22.13.0 || ^24.11.0 || >=26.0.0`.
 > `defineConfig` requires ESLint >=9.22.
 
 It supports `regex` from `arkregex` 0.0.18 or later, and from `arktype` 3.0.2 or later.
