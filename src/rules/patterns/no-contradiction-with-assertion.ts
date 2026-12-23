@@ -103,7 +103,8 @@ function* getNextElements(
 		}
 
 		if (parent.type === "Quantifier") {
-			if (parent.max === 1) {
+			// Optional assertions can be skipped, as in (?:a(?!b))?b
+			if (parent.min === 1 && parent.max === 1) {
 				element = parent;
 				continue;
 			} else {
