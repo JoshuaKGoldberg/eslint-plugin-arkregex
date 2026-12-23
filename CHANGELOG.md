@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.2](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.2.1...0.2.2) (2026-12-23)
+
+### Bug Fixes
+
+- analyze all patterns with the v flag ([#28](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/28)) ([3a8b828](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/3a8b828c77a619c0a6f593f1ed7c5714212af0dd)), closes [#27](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/27), references [#24](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/24)
+- compare what loops in patterns go back to ([#24](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/24)) ([287054d](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/287054d778c69027a4e604cd8fb099c1bf582323)), closes [#23](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/23)
+- don't treat characters in strings as matching by themselves ([#26](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/26)) ([0be22e6](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/0be22e6b45fded975f34fb0d2091903e476174dd)), closes [#25](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/25)
+- only treat prefixes as covering alternatives that nothing comes after ([#22](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/22)) ([82d8b1d](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/commit/82d8b1da36e2eae975efbffa5741afdc903179ae)), closes [#21](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/issues/21)
+
 ## [0.2.1](https://github.com/JoshuaKGoldberg/eslint-plugin-arkregex/compare/0.2.0...0.2.1) (2026-12-23)
 
 ### Bug Fixes
