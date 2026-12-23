@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./use-ignore-case.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("use-ignore-case", rule, {
 	invalid: [

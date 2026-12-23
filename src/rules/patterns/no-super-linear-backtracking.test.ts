@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-super-linear-backtracking.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-super-linear-backtracking", rule, {
 	invalid: [

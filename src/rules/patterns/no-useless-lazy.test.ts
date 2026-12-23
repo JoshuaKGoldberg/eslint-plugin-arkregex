@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-useless-lazy.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-useless-lazy", rule, {
 	invalid: [

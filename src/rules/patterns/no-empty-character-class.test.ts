@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-empty-character-class.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-empty-character-class", rule, {
 	invalid: [

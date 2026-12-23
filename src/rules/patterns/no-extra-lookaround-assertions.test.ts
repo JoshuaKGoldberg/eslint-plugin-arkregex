@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-extra-lookaround-assertions.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-extra-lookaround-assertions", rule, {
 	invalid: [

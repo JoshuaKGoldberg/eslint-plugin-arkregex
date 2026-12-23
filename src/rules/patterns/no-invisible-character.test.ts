@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-invisible-character.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-invisible-character", rule, {
 	invalid: [

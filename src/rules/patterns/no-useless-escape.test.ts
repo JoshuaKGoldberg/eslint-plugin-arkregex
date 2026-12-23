@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-useless-escape.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-useless-escape", rule, {
 	invalid: [

@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./simplify-set-operations.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("simplify-set-operations", rule, {
 	invalid: [

@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-regex-spaces.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-regex-spaces", rule, {
 	invalid: [

@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./sort-flags.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("sort-flags", rule, {
 	invalid: [

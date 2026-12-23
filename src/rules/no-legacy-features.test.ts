@@ -1,39 +1,63 @@
 import { rule } from "./no-legacy-features.ts";
-import { ruleTester } from "./ruleTester.ts";
-import { typedRuleTester } from "./typedRuleTester.ts";
+import { createRuleTester } from "./ruleTester.ts";
+import { createTypedRuleTester } from "./typedRuleTester.ts";
+
+const ruleTester = createRuleTester();
+
+const typedRuleTester = createTypedRuleTester();
 
 ruleTester.run("no-legacy-features", rule, {
 	invalid: [
-		...[
-			`import { regex } from "arkregex"; regex("a").compile("b");`,
-			`import { regex } from "arkregex"; const a = regex("a"); a.compile("b");`,
-			`import { regex } from "arkregex"; regex.as<"a">("a").compile("b");`,
-			`import { regex } from "arkregex"; regex("a")["compile"]("b");`,
-			'import { regex } from "arkregex"; regex("a")[`compile`]("b");',
-			`import { regex } from "arkregex"; const { compile } = regex("a");`,
-		].map((code) => ({ code, errors: [{ messageId: "compile" as const }] })),
-		...[
-			`RegExp.$1;`,
-			`RegExp.$9;`,
-			`RegExp["$&"];`,
-			`RegExp.lastMatch;`,
-			`(RegExp as any).$1;`,
-			`RegExp!.lastMatch;`,
-			`globalThis.RegExp.input;`,
-			"RegExp[`$1`];",
-			`const key = "$1"; RegExp[key];`,
-			`const { $1 } = RegExp;`,
-			`let $1; ({ $1 } = RegExp);`,
-			`const { $1 } = RegExp!;`,
-			`function f({ $1 } = RegExp) {}`,
-			`RegExp.$_;`,
-			`RegExp["$'"];`,
-			"RegExp['$`'];",
-			`RegExp["$+"];`,
-			`RegExp.leftContext;`,
-			`RegExp.rightContext;`,
-			`RegExp.lastParen;`,
-		].map((code) => ({ code, errors: [{ messageId: "static" as const }] })),
+		{
+			code: `import { regex } from "arkregex"; regex("a").compile("b");`,
+			errors: [{ messageId: "compile" }],
+		},
+		{
+			code: `import { regex } from "arkregex"; const a = regex("a"); a.compile("b");`,
+			errors: [{ messageId: "compile" }],
+		},
+		{
+			code: `import { regex } from "arkregex"; regex.as<"a">("a").compile("b");`,
+			errors: [{ messageId: "compile" }],
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("a")["compile"]("b");`,
+			errors: [{ messageId: "compile" }],
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("a")[\`compile\`]("b");`,
+			errors: [{ messageId: "compile" }],
+		},
+		{
+			code: `import { regex } from "arkregex"; const { compile } = regex("a");`,
+			errors: [{ messageId: "compile" }],
+		},
+		{ code: `RegExp.$1;`, errors: [{ messageId: "static" }] },
+		{ code: `RegExp.$9;`, errors: [{ messageId: "static" }] },
+		{ code: `RegExp["$&"];`, errors: [{ messageId: "static" }] },
+		{ code: `RegExp.lastMatch;`, errors: [{ messageId: "static" }] },
+		{ code: `(RegExp as any).$1;`, errors: [{ messageId: "static" }] },
+		{ code: `RegExp!.lastMatch;`, errors: [{ messageId: "static" }] },
+		{ code: `globalThis.RegExp.input;`, errors: [{ messageId: "static" }] },
+		{ code: `RegExp[\`$1\`];`, errors: [{ messageId: "static" }] },
+		{
+			code: `const key = "$1"; RegExp[key];`,
+			errors: [{ messageId: "static" }],
+		},
+		{ code: `const { $1 } = RegExp;`, errors: [{ messageId: "static" }] },
+		{ code: `let $1; ({ $1 } = RegExp);`, errors: [{ messageId: "static" }] },
+		{ code: `const { $1 } = RegExp!;`, errors: [{ messageId: "static" }] },
+		{
+			code: `function f({ $1 } = RegExp) {}`,
+			errors: [{ messageId: "static" }],
+		},
+		{ code: `RegExp.$_;`, errors: [{ messageId: "static" }] },
+		{ code: `RegExp["$'"];`, errors: [{ messageId: "static" }] },
+		{ code: `RegExp['$\`'];`, errors: [{ messageId: "static" }] },
+		{ code: `RegExp["$+"];`, errors: [{ messageId: "static" }] },
+		{ code: `RegExp.leftContext;`, errors: [{ messageId: "static" }] },
+		{ code: `RegExp.rightContext;`, errors: [{ messageId: "static" }] },
+		{ code: `RegExp.lastParen;`, errors: [{ messageId: "static" }] },
 	],
 	valid: [
 		`RegExp.prototype;`,

@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./optimal-quantifier-concatenation.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("optimal-quantifier-concatenation", rule, {
 	invalid: [

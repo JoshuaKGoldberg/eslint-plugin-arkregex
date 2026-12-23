@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./prefer-question-quantifier.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("prefer-question-quantifier", rule, {
 	invalid: [

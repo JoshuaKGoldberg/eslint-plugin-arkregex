@@ -1,61 +1,96 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-control-character.ts";
 
-// Each is source code between regex( and ), so String.raw`"\t"` is the string escape \t
-const validPatterns = [
-	String.raw`"\0"`,
-	String.raw`"\\0"`,
-	String.raw`"\t"`,
-	String.raw`"\\t"`,
-	String.raw`"\v"`,
-	String.raw`"\\v"`,
-	String.raw`"\f"`,
-	String.raw`"\\f"`,
-	String.raw`"\r"`,
-	String.raw`"\\r"`,
-	String.raw`"[\\b]"`,
-	String.raw`'\t'`,
-	"`\\t`",
-	"`a\\n`",
-	"`\\\\t`",
-	"`[\\\\b]`",
-	// no-unescaped-boundaries reports "\b" string escapes
-	String.raw`"\b"`,
-	// Backspaces, which are often intended, written as escapes
-	"`\\\\x08`",
-	"`\\\\u0008`",
-	"`\\x08`",
-	String.raw`"\u{8}"`,
-];
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-control-character", rule, {
 	invalid: [
-		...[
-			String.raw`import { regex } from "arkregex"; regex("\\cA");`,
-			String.raw`import { regex } from "arkregex"; regex("\\01");`,
-			String.raw`import { regex } from "arkregex"; regex("\\x07");`,
-			'import { regex } from "arkregex"; regex(`\\x1f`);',
-		].map((code) => ({ code, errors: [{ messageId: "unexpected" as const }] })),
-		...[
-			[String.raw`"\\cJ"`, String.raw`"\n"`],
-			[String.raw`"\\x09"`, String.raw`"\t"`],
-			[String.raw`"\\u000b"`, String.raw`"\v"`],
-			[String.raw`"\\x0c"`, String.raw`"\f"`],
-			[String.raw`"\\x0d"`, String.raw`"\r"`],
-		].map(([pattern, fixed]) => ({
-			code: `import { regex } from "arkregex"; regex(${pattern});`,
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("\\cA");`,
+			errors: [{ messageId: "unexpected" }],
+		},
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("\\01");`,
+			errors: [{ messageId: "unexpected" }],
+		},
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("\\x07");`,
+			errors: [{ messageId: "unexpected" }],
+		},
+		{
+			code: `import { regex } from "arkregex"; regex(\`\\x1f\`);`,
+			errors: [{ messageId: "unexpected" }],
+		},
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("\\cJ");`,
 			errors: [
 				{
-					messageId: "unexpected" as const,
+					messageId: "unexpected",
 					suggestions: [
 						{
-							messageId: "escape" as const,
-							output: `import { regex } from "arkregex"; regex(${fixed});`,
+							messageId: "escape",
+							output: String.raw`import { regex } from "arkregex"; regex("\n");`,
 						},
 					],
 				},
 			],
-		})),
+		},
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("\\x09");`,
+			errors: [
+				{
+					messageId: "unexpected",
+					suggestions: [
+						{
+							messageId: "escape",
+							output: String.raw`import { regex } from "arkregex"; regex("\t");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("\\u000b");`,
+			errors: [
+				{
+					messageId: "unexpected",
+					suggestions: [
+						{
+							messageId: "escape",
+							output: String.raw`import { regex } from "arkregex"; regex("\v");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("\\x0c");`,
+			errors: [
+				{
+					messageId: "unexpected",
+					suggestions: [
+						{
+							messageId: "escape",
+							output: String.raw`import { regex } from "arkregex"; regex("\f");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("\\x0d");`,
+			errors: [
+				{
+					messageId: "unexpected",
+					suggestions: [
+						{
+							messageId: "escape",
+							output: String.raw`import { regex } from "arkregex"; regex("\r");`,
+						},
+					],
+				},
+			],
+		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
@@ -211,9 +246,29 @@ regex("[\\q{\\x1f}]", "v")
 		},
 	],
 	valid: [
-		...validPatterns.map(
-			(pattern) => `import { regex } from "arkregex"; regex(${pattern});`,
-		),
+		String.raw`import { regex } from "arkregex"; regex("\0");`,
+		String.raw`import { regex } from "arkregex"; regex("\\0");`,
+		String.raw`import { regex } from "arkregex"; regex("\t");`,
+		String.raw`import { regex } from "arkregex"; regex("\\t");`,
+		String.raw`import { regex } from "arkregex"; regex("\v");`,
+		String.raw`import { regex } from "arkregex"; regex("\\v");`,
+		String.raw`import { regex } from "arkregex"; regex("\f");`,
+		String.raw`import { regex } from "arkregex"; regex("\\f");`,
+		String.raw`import { regex } from "arkregex"; regex("\r");`,
+		String.raw`import { regex } from "arkregex"; regex("\\r");`,
+		String.raw`import { regex } from "arkregex"; regex("[\\b]");`,
+		String.raw`import { regex } from "arkregex"; regex('\t');`,
+		`import { regex } from "arkregex"; regex(\`\\t\`);`,
+		`import { regex } from "arkregex"; regex(\`a\\n\`);`,
+		`import { regex } from "arkregex"; regex(\`\\\\t\`);`,
+		`import { regex } from "arkregex"; regex(\`[\\\\b]\`);`,
+		// no-unescaped-boundaries reports "\b" string escapes
+		String.raw`import { regex } from "arkregex"; regex("\b");`,
+		// Backspaces, which are often intended, written as escapes
+		`import { regex } from "arkregex"; regex(\`\\\\x08\`);`,
+		`import { regex } from "arkregex"; regex(\`\\\\u0008\`);`,
+		`import { regex } from "arkregex"; regex(\`\\x08\`);`,
+		String.raw`import { regex } from "arkregex"; regex("\u{8}");`,
 		`
 import { regex } from "arkregex";
 regex("x1f")

@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./optimal-lookaround-quantifier.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("optimal-lookaround-quantifier", rule, {
 	invalid: [

@@ -20,14 +20,14 @@ const ruleTester = new RuleTester({
 	},
 });
 
-const importRegex = `import { regex } from "arkregex";\n`;
-
 ruleTester.run("prefer-regex with TypeScript's default strict", rule, {
 	invalid: [
 		{
-			code: `${importRegex}export const value = "abc".replace(/abc/, "");`,
+			code: `import { regex } from "arkregex";
+export const value = "abc".replace(/abc/, "");`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}export const value = "abc".replace(regex("abc"), "");`,
+			output: `import { regex } from "arkregex";
+export const value = "abc".replace(regex("abc"), "");`,
 		},
 	],
 	valid: [],

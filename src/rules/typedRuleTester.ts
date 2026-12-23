@@ -7,11 +7,13 @@ RuleTester.it = vitest.it;
 RuleTester.itOnly = vitest.it.only;
 RuleTester.describe = vitest.describe;
 
-export const typedRuleTester = new RuleTester({
-	languageOptions: {
-		parserOptions: {
-			projectService: { allowDefaultProject: ["*.ts"] },
-			tsconfigRootDir: fileURLToPath(new URL("../..", import.meta.url)),
+export function createTypedRuleTester() {
+	return new RuleTester({
+		languageOptions: {
+			parserOptions: {
+				projectService: { allowDefaultProject: ["*.ts"] },
+				tsconfigRootDir: fileURLToPath(new URL("../..", import.meta.url)),
+			},
 		},
-	},
-});
+	});
+}

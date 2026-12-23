@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-useless-range.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-useless-range", rule, {
 	invalid: [

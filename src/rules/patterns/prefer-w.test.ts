@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./prefer-w.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("prefer-w", rule, {
 	invalid: [

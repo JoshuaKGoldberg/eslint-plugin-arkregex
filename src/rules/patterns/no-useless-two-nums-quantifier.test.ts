@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-useless-two-nums-quantifier.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-useless-two-nums-quantifier", rule, {
 	invalid: [

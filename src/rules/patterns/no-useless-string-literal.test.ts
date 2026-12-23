@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-useless-string-literal.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-useless-string-literal", rule, {
 	invalid: [

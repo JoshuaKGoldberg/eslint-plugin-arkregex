@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./match-any.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("match-any", rule, {
 	invalid: [

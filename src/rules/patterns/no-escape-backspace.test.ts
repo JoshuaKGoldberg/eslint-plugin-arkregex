@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-escape-backspace.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-escape-backspace", rule, {
 	invalid: [

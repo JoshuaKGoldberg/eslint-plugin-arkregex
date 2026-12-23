@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./prefer-predefined-assertion.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("prefer-predefined-assertion", rule, {
 	invalid: [

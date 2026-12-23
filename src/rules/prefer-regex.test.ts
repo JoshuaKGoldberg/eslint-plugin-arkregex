@@ -2,70 +2,43 @@ import { RuleTester } from "@typescript-eslint/rule-tester";
 import { fileURLToPath } from "node:url";
 
 import { rule } from "./prefer-regex.ts";
-import { ruleTester } from "./ruleTester.ts";
+import { createRuleTester } from "./ruleTester.ts";
 
-/** A pattern that's reported without any change to make. */
-function reported(
-	code: string,
-	messageId: "dynamic" | "preferRegex" = "preferRegex",
-) {
-	return { code, errors: [{ messageId, suggestions: null }], output: null };
-}
-
-/** A pattern that's reported with a suggestion. */
-function suggested(
-	code: string,
-	output: string,
-	messageId:
-		| "useRegex"
-		| "useRegexComplex"
-		| "useRegexSplitAstral"
-		| "useRegexUntypedCases" = "useRegex",
-) {
-	return {
-		code,
-		errors: [
-			{
-				messageId: "preferRegex" as const,
-				suggestions: [{ messageId, output }],
-			},
-		],
-		output: null,
-	};
-}
-
-function unsupported(code: string, syntax: string) {
-	return {
-		code,
-		errors: [
-			{
-				data: { syntax },
-				messageId: "unsupported" as const,
-				suggestions: null,
-			},
-		],
-		output: null,
-	};
-}
-
-const importRegex = `import { regex } from "arkregex";\n`;
-const zeroWidthSpace = "\u200b";
+const ruleTester = createRuleTester();
 
 ruleTester.run("prefer-regex", rule, {
 	invalid: [
 		// Characters that join the one before are kept as escapes before quantifiers and in
 		// classes, where they'd look like the whole grapheme was quantified or matched
-		...[
-			[String.raw`/e\u0301?/`, String.raw`regex("e\u0301?")`],
-			[String.raw`/\u2764\uFE0F?/`, String.raw`regex("❤\ufe0f?")`],
-			[String.raw`/[e\u0301]/`, String.raw`regex("[e\\u0301]")`],
-			// Conjuncts join a consonant to the one before, after a sign that removes its vowel
-			[String.raw`/क्ष?/u`, String.raw`regex("क्\u0937?", "u")`],
-		].map(([code, output]) => ({
-			code: `${importRegex}${code}.exec("");`,
-			errors: [{ messageId: "preferRegex" as const }],
-			output: `${importRegex}${output}.exec("");`,
-		})),
+		{
+			code: String.raw`import { regex } from "arkregex";
+/e\u0301?/.exec("");`,
+			errors: [{ messageId: "preferRegex" }],
+			output: String.raw`import { regex } from "arkregex";
+regex("e\u0301?").exec("");`,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+/\u2764\uFE0F?/.exec("");`,
+			errors: [{ messageId: "preferRegex" }],
+			output: String.raw`import { regex } from "arkregex";
+regex("❤\ufe0f?").exec("");`,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+/[e\u0301]/.exec("");`,
+			errors: [{ messageId: "preferRegex" }],
+			output: String.raw`import { regex } from "arkregex";
+regex("[e\\u0301]").exec("");`,
+		},
+		// Conjuncts join a consonant to the one before, after a sign that removes its vowel
+		{
+			code: `import { regex } from "arkregex";
+/क्ष?/u.exec("");`,
+			errors: [{ messageId: "preferRegex" }],
+			output: String.raw`import { regex } from "arkregex";
+regex("क्\u0937?", "u").exec("");`,
+		},
 		// Safe uses, which are fixed
 		{
 			code: `
@@ -89,383 +62,1612 @@ import { regex } from "arkregex";
 value.match(regex("a+", "g"));
 `,
 		},
-		...["matchAll", "replace", "replaceAll", "search", "split"].map(
-			(method) => ({
-				code: `${importRegex}value.${method}(/a/g, "");`,
-				errors: [{ messageId: "preferRegex" as const }],
-				output: `${importRegex}value.${method}(regex("a", "g"), "");`,
-			}),
-		),
 		{
-			code: `${importRegex}/a/.exec(value);`,
+			code: `import { regex } from "arkregex";
+value.matchAll(/a/g, "");`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}regex("a").exec(value);`,
+			output: `import { regex } from "arkregex";
+value.matchAll(regex("a", "g"), "");`,
 		},
 		{
-			code: `${importRegex}const matcher = /a/; matcher.exec(value); value.replace(matcher, "");`,
+			code: `import { regex } from "arkregex";
+value.replace(/a/g, "");`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}const matcher = regex("a"); matcher.exec(value); value.replace(matcher, "");`,
+			output: `import { regex } from "arkregex";
+value.replace(regex("a", "g"), "");`,
 		},
 		{
-			code: `${importRegex}new RegExp("a").exec(value);`,
+			code: `import { regex } from "arkregex";
+value.replaceAll(/a/g, "");`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}regex("a").exec(value);`,
+			output: `import { regex } from "arkregex";
+value.replaceAll(regex("a", "g"), "");`,
+		},
+		{
+			code: `import { regex } from "arkregex";
+value.search(/a/g, "");`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `import { regex } from "arkregex";
+value.search(regex("a", "g"), "");`,
+		},
+		{
+			code: `import { regex } from "arkregex";
+value.split(/a/g, "");`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `import { regex } from "arkregex";
+value.split(regex("a", "g"), "");`,
+		},
+		{
+			code: `import { regex } from "arkregex";
+/a/.exec(value);`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `import { regex } from "arkregex";
+regex("a").exec(value);`,
+		},
+		{
+			code: `import { regex } from "arkregex";
+const matcher = /a/; matcher.exec(value); value.replace(matcher, "");`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `import { regex } from "arkregex";
+const matcher = regex("a"); matcher.exec(value); value.replace(matcher, "");`,
+		},
+		{
+			code: `import { regex } from "arkregex";
+new RegExp("a").exec(value);`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `import { regex } from "arkregex";
+regex("a").exec(value);`,
 		},
 
 		// What .test() and .exec() give is unused
 		{
-			code: `${importRegex}/a/.test(value);`,
+			code: `import { regex } from "arkregex";
+/a/.test(value);`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}regex("a").test(value);`,
+			output: `import { regex } from "arkregex";
+regex("a").test(value);`,
 		},
 		// Other uses, which could take its types, as where .test() narrows to never
-		suggested(
-			`${importRegex}if (/a/.test(value)) value;`,
-			`${importRegex}if (regex("a").test(value)) value;`,
-		),
-		suggested(
-			`${importRegex}const first = /(a)/.exec(value)?.[1];`,
-			`${importRegex}const first = regex("(a)").exec(value)?.[1];`,
-		),
+		{
+			code: `import { regex } from "arkregex";
+if (/a/.test(value)) value;`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+if (regex("a").test(value)) value;`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+const first = /(a)/.exec(value)?.[1];`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+const first = regex("(a)").exec(value)?.[1];`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
 		// .index takes no types from what it matches
 		{
-			code: `${importRegex}const at = /a/.exec(value)?.index;`,
+			code: `import { regex } from "arkregex";
+const at = /a/.exec(value)?.index;`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}const at = regex("a").exec(value)?.index;`,
+			output: `import { regex } from "arkregex";
+const at = regex("a").exec(value)?.index;`,
 		},
 		// arkregex types .input as what it matches
-		suggested(
-			`${importRegex}const input = /a/.exec(value)?.input;`,
-			`${importRegex}const input = regex("a").exec(value)?.input;`,
-		),
-		suggested(`${importRegex}/a/.exec;`, `${importRegex}regex("a").exec;`),
-		suggested(`${importRegex}use(/a/);`, `${importRegex}use(regex("a"));`),
-		// Without typed linting, which parameters take any RegExp isn't known
-		suggested(
-			`${importRegex}declare function check(pattern: string | RegExp): void; check(/a/);`,
-			`${importRegex}declare function check(pattern: string | RegExp): void; check(regex("a"));`,
-		),
-		// arkregex's types split 😀 into halves under quantifiers and in classes it lists
-		suggested(
-			`${importRegex}/^😀?$/u.exec(value);`,
-			`${importRegex}regex("^😀?$", "u").exec(value);`,
-			"useRegexSplitAstral",
-		),
-		suggested(
-			`${importRegex}/^[😀😁]$/v.exec(value);`,
-			`${importRegex}regex("^[😀😁]$", "v").exec(value);`,
-			"useRegexSplitAstral",
-		),
 		{
-			code: `${importRegex}/^😀$/u.exec(value);`,
+			code: `import { regex } from "arkregex";
+const input = /a/.exec(value)?.input;`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+const input = regex("a").exec(value)?.input;`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+/a/.exec;`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+regex("a").exec;`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(/a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+use(regex("a"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		// Without typed linting, which parameters take any RegExp isn't known
+		{
+			code: `import { regex } from "arkregex";
+declare function check(pattern: string | RegExp): void; check(/a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+declare function check(pattern: string | RegExp): void; check(regex("a"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		// arkregex's types split 😀 into halves under quantifiers and in classes it lists
+		{
+			code: `import { regex } from "arkregex";
+/^😀?$/u.exec(value);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexSplitAstral",
+							output: `import { regex } from "arkregex";
+regex("^😀?$", "u").exec(value);`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+/^[😀😁]$/v.exec(value);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexSplitAstral",
+							output: `import { regex } from "arkregex";
+regex("^[😀😁]$", "v").exec(value);`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+/^😀$/u.exec(value);`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}regex("^😀$", "u").exec(value);`,
+			output: `import { regex } from "arkregex";
+regex("^😀$", "u").exec(value);`,
 		},
 		// arkregex's types list σ and Σ for σ with i, but not ς
-		suggested(
-			`${importRegex}/^σ$/i.exec(value);`,
-			`${importRegex}regex("^σ$", "i").exec(value);`,
-			"useRegexUntypedCases",
-		),
-		suggested(
-			`${importRegex}/ǅ/i.exec(value);`,
-			`${importRegex}regex("ǅ", "i").exec(value);`,
-			"useRegexUntypedCases",
-		),
-		suggested(
-			`${importRegex}value.replace("a", /a/);`,
-			`${importRegex}value.replace("a", regex("a"));`,
-		),
 		{
-			code: `${importRegex}const matcher = /a/; matcher.exec(value); matcher.test(value);`,
-			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}const matcher = regex("a"); matcher.exec(value); matcher.test(value);`,
+			code: `import { regex } from "arkregex";
+/^σ$/i.exec(value);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexUntypedCases",
+							output: `import { regex } from "arkregex";
+regex("^σ$", "i").exec(value);`,
+						},
+					],
+				},
+			],
+			output: null,
 		},
 		{
-			code: `${importRegex}let matcher = /a/; matcher.exec(value);`,
-			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}let matcher = regex("a"); matcher.exec(value);`,
+			code: `import { regex } from "arkregex";
+/ǅ/i.exec(value);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexUntypedCases",
+							output: `import { regex } from "arkregex";
+regex("ǅ", "i").exec(value);`,
+						},
+					],
+				},
+			],
+			output: null,
 		},
-		suggested(
-			`${importRegex}var matcher = /a/; matcher.exec(value);`,
-			`${importRegex}var matcher = regex("a"); matcher.exec(value);`,
-		),
-		suggested(
-			`${importRegex}const matcher: RegExp = /a/; matcher.exec(value);`,
-			`${importRegex}const matcher: RegExp = regex("a"); matcher.exec(value);`,
-		),
-		suggested(
-			`${importRegex}export const matcher = /a/;`,
-			`${importRegex}export const matcher = regex("a");`,
-		),
-		suggested(
-			`${importRegex}const matcher = /a/; export { matcher };`,
-			`${importRegex}const matcher = regex("a"); export { matcher };`,
-		),
-		suggested(
-			`${importRegex}const { source } = /a/;`,
-			`${importRegex}const { source } = regex("a");`,
-		),
+		{
+			code: `import { regex } from "arkregex";
+value.replace("a", /a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+value.replace("a", regex("a"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+const matcher = /a/; matcher.exec(value); matcher.test(value);`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `import { regex } from "arkregex";
+const matcher = regex("a"); matcher.exec(value); matcher.test(value);`,
+		},
+		{
+			code: `import { regex } from "arkregex";
+let matcher = /a/; matcher.exec(value);`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `import { regex } from "arkregex";
+let matcher = regex("a"); matcher.exec(value);`,
+		},
+		{
+			code: `import { regex } from "arkregex";
+var matcher = /a/; matcher.exec(value);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+var matcher = regex("a"); matcher.exec(value);`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+const matcher: RegExp = /a/; matcher.exec(value);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+const matcher: RegExp = regex("a"); matcher.exec(value);`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+export const matcher = /a/;`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+export const matcher = regex("a");`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+const matcher = /a/; export { matcher };`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+const matcher = regex("a"); export { matcher };`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+const { source } = /a/;`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+const { source } = regex("a");`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
 
 		// Patterns that TypeScript might not be able to infer
 		{
-			code: `${importRegex}value.match(/first|second|third|fourth|fifth|sixth|seventh/);`,
+			code: `import { regex } from "arkregex";
+value.match(/first|second|third|fourth|fifth|sixth|seventh/);`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}value.match(regex("first|second|third|fourth|fifth|sixth|seventh"));`,
+			output: `import { regex } from "arkregex";
+value.match(regex("first|second|third|fourth|fifth|sixth|seventh"));`,
 		},
 		{
-			code: `${importRegex}value.match(/first|second|third|fourth|fifth/i);`,
+			code: `import { regex } from "arkregex";
+value.match(/first|second|third|fourth|fifth/i);`,
 			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}value.match(regex("first|second|third|fourth|fifth", "i"));`,
+			output: `import { regex } from "arkregex";
+value.match(regex("first|second|third|fourth|fifth", "i"));`,
 		},
 		// Shapes that are too deep for arkregex's types
-		...[
-			String.raw`/(ab)(\1\1)\2\2\2/i`,
-			// Each escape and run of text takes arkregex's types another step
-			// Under i, each character takes one, as do {, } and ] without u or v
-			String.raw`/^v1-550e8400-e29b-41d4-a716-446655440000-\d+\.json$/i`,
-			String.raw`/^{a}{b}{c}{d}{e}{f}{g}{h}{i}{j}{k}{l}{m}{n}{o}{p}$/`,
-			// What capturing groups contain adds to the steps after them, and
-			// alternatives add up
-			String.raw`/(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)/u`,
-			String.raw`/^(\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.)\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.$/`,
-			String.raw`/^(?:\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.|\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.)$/`,
-			String.raw`/a\.b\.c\.d\.e\.f\.g\.h\.i\.j\.k\.l\.m\.n\.o\.p\.q\.r\.s\.t\.u\.v\.w\.x\.y/g`,
-			// Chains like this took seconds to count, as each group counted the ones before it again
-			String.raw`/(a)(\1\1\1\1\1)(\2\2\2\2\2)(\3\3\3\3\3)(\4\4\4\4\4)(\5\5\5\5\5)(\6\6\6\6\6)(\7\7\7\7\7)(\8\8\8\8\8)(\9\9\9\9\9)(\10\10\10\10\10)(\11\11\11\11\11)/i`,
-			String.raw`/(1|2|3|4|abcd)\1\1\1x?/i`,
-			String.raw`/(abcd)\1\1\1\1/i`,
-			String.raw`/(ab)(?i:\1\1\1\1\1\1\1\1\1)/`,
-			String.raw`/^(kk)-(ss)-(ks)(?:-(\w+))?$/iu`,
-			String.raw`/^(sm:|md:|lg:|xl:)?(dark:)?(hover:)?(focus:)?(-)?(m|p)([b-t])?-(\d+)$/`,
-			String.raw`/^(?i:(?:january|february|march|april|may|june|july|august|september|october|november|december)) (\d+)$/`,
-			String.raw`/(\.js|\.jsx|\.ts|\.tsx|\.mjs|\.cjs|\.mts|\.cts|\.json|\.md|\.css|\.scss|\.less|\.html|\.vue|\.yml|\.yaml|\.toml|\.xml|\.svg|\.png|\.jpg)$/`,
-			String.raw`/\s(?:\ba\b|\ban\b|\bthe\b|\bof\b|\bin\b|\bon\b|\bat\b|\bto\b|\bby\b|\bor\b|\band\b|\bis\b|\bit\b|\bas\b|\bbe\b|\bso\b|\bif\b|\bno\b)\s/`,
-			String.raw`/^(ctrl-)?(alt-)?(shift-)?(meta-)?(cmd-)?(opt-)?(fn-)?(super-)?(hyper-)?(win-)?(\w)$/`,
-			String.raw`/^(mon|tue|wed)?-(tue|wed|thu)?-(wed|thu|fri)?-(thu|fri|sat)?-(fri|sat|sun)?$/`,
-			String.raw`/(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|b))))))))))))/`,
-			String.raw`/^(\d+)(px|em|rem|%|vh|vw)\s+(\d+)(px|em|rem|%|vh|vw)\s+(\d+)(px|em|rem|%|vh|vw)\s+(\d+)(px|em|rem|%|vh|vw)$/`,
-			String.raw`/^(?!(?:break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|finally|for|function|if|import|in|instanceof|new|return|super|switch|this|throw|try)$)[A-Za-z_$][\\w$]*$/`,
-			// cspell:disable-next-line -- the ends of month names
-			String.raw`/^(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)$/`,
-			String.raw`/d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]/`,
-			String.raw`/\\b(?:x0|x1|x2|x3|x4|x5|x6|x7|x8|x9|x10|x11|x12|x13|x14|x15|x16|x17|x18|x19|x20|x21|x22|x23|x24|x25|x26|x27|x28|x29|x30)\\b/g`,
-			String.raw`/a?b?c?d?e?f?g?h?i?j?k?l?m?n?o?p?q?/`,
-			String.raw`/a{999}/`,
-			String.raw`/(x0|x1|x2|x3|x4|x5|x6|x7|x8|x9|x10|x11|x12|x13|x14|x15|x16|x17|x18|x19|x20|x21|x22|x23|x24|x25|x26|x27|x28|x29)\\1/`,
-			// Astral characters take two steps under i, and classes with v one for each two
-			`/${"\u{1F600}".repeat(24)}/iu`,
-			`/[一丁丂七丄丅丆万丈三上下丌不与丏丐丑丒专且丕世丗丘丙业丛东丝丞丟丠両丢丣两严並丧丨丩个丫丬中丮丯丰丱串丳临丵丶丷丸丹为主丼丽举丿乀乁乂乃乄久乆乇么义乊之乌乍乎乏乐乑乒乓乔乕乖乗乘乙乚乛乜九]/v`,
-			// regexp-ast-analysis can't measure some groups with duplicate names
-			String.raw`/(?:(?<a>x)|(?<a>yy))(?<b>\k<a>)\k<b>/i`,
-		].map((native) => {
-			const [, pattern, flags] = /^\/(.*)\/(\w*)$/.exec(native) ?? [];
-
-			return suggested(
-				`${importRegex}value.match(${native});`,
-				`${importRegex}value.match(regex(${JSON.stringify(pattern)}${flags ? `, "${flags}"` : ""}));`,
-				"useRegexComplex",
-			);
-		}),
-		// arkregex's types list every string, as in 7 ** 6 days
-		suggested(
-			`${importRegex}value.match(/^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$/);`,
-			`${importRegex}value.match(regex("^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$"));`,
-			"useRegexComplex",
-		),
 		{
-			code: `${importRegex}value.match(/^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$/);`,
-			errors: [{ messageId: "preferRegex" }],
-			output: `${importRegex}value.match(regex("^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$"));`,
+			code: String.raw`import { regex } from "arkregex";
+value.match(/(ab)(\1\1)\2\2\2/i);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("(ab)(\\1\\1)\\2\\2\\2", "i"));`,
+						},
+					],
+				},
+			],
+			output: null,
 		},
-		suggested(
-			`${importRegex}value.match(/first|second|third|fourth|fifth|sixth|seventh/i);`,
-			`${importRegex}value.match(regex("first|second|third|fourth|fifth|sixth|seventh", "i"));`,
-			"useRegexComplex",
-		),
+		// Each escape and run of text takes arkregex's types another step
+		// Under i, each character takes one, as do {, } and ] without u or v
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/^v1-550e8400-e29b-41d4-a716-446655440000-\d+\.json$/i);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("^v1-550e8400-e29b-41d4-a716-446655440000-\\d+\\.json$", "i"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+value.match(/^{a}{b}{c}{d}{e}{f}{g}{h}{i}{j}{k}{l}{m}{n}{o}{p}$/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `import { regex } from "arkregex";
+value.match(regex("^{a}{b}{c}{d}{e}{f}{g}{h}{i}{j}{k}{l}{m}{n}{o}{p}$"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		// What capturing groups contain adds to the steps after them, and
+		// alternatives add up
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)(a\.b\.c)/u);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("(a\\.b\\.c)(a\\.b\\.c)(a\\.b\\.c)(a\\.b\\.c)(a\\.b\\.c)(a\\.b\\.c)(a\\.b\\.c)(a\\.b\\.c)(a\\.b\\.c)(a\\.b\\.c)(a\\.b\\.c)(a\\.b\\.c)(a\\.b\\.c)(a\\.b\\.c)", "u"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/^(\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.)\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.$/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("^(\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.)\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.$"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/^(?:\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.|\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.\.)$/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("^(?:\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.|\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.)$"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/a\.b\.c\.d\.e\.f\.g\.h\.i\.j\.k\.l\.m\.n\.o\.p\.q\.r\.s\.t\.u\.v\.w\.x\.y/g);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("a\\.b\\.c\\.d\\.e\\.f\\.g\\.h\\.i\\.j\\.k\\.l\\.m\\.n\\.o\\.p\\.q\\.r\\.s\\.t\\.u\\.v\\.w\\.x\\.y", "g"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		// Chains like this took seconds to count, as each group counted the ones before it again
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/(a)(\1\1\1\1\1)(\2\2\2\2\2)(\3\3\3\3\3)(\4\4\4\4\4)(\5\5\5\5\5)(\6\6\6\6\6)(\7\7\7\7\7)(\8\8\8\8\8)(\9\9\9\9\9)(\10\10\10\10\10)(\11\11\11\11\11)/i);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("(a)(\\1\\1\\1\\1\\1)(\\2\\2\\2\\2\\2)(\\3\\3\\3\\3\\3)(\\4\\4\\4\\4\\4)(\\5\\5\\5\\5\\5)(\\6\\6\\6\\6\\6)(\\7\\7\\7\\7\\7)(\\8\\8\\8\\8\\8)(\\9\\9\\9\\9\\9)(\\10\\10\\10\\10\\10)(\\11\\11\\11\\11\\11)", "i"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/(1|2|3|4|abcd)\1\1\1x?/i);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("(1|2|3|4|abcd)\\1\\1\\1x?", "i"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/(abcd)\1\1\1\1/i);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("(abcd)\\1\\1\\1\\1", "i"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/(ab)(?i:\1\1\1\1\1\1\1\1\1)/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("(ab)(?i:\\1\\1\\1\\1\\1\\1\\1\\1\\1)"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/^(kk)-(ss)-(ks)(?:-(\w+))?$/iu);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("^(kk)-(ss)-(ks)(?:-(\\w+))?$", "iu"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/^(sm:|md:|lg:|xl:)?(dark:)?(hover:)?(focus:)?(-)?(m|p)([b-t])?-(\d+)$/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("^(sm:|md:|lg:|xl:)?(dark:)?(hover:)?(focus:)?(-)?(m|p)([b-t])?-(\\d+)$"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/^(?i:(?:january|february|march|april|may|june|july|august|september|october|november|december)) (\d+)$/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("^(?i:(?:january|february|march|april|may|june|july|august|september|october|november|december)) (\\d+)$"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/(\.js|\.jsx|\.ts|\.tsx|\.mjs|\.cjs|\.mts|\.cts|\.json|\.md|\.css|\.scss|\.less|\.html|\.vue|\.yml|\.yaml|\.toml|\.xml|\.svg|\.png|\.jpg)$/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("(\\.js|\\.jsx|\\.ts|\\.tsx|\\.mjs|\\.cjs|\\.mts|\\.cts|\\.json|\\.md|\\.css|\\.scss|\\.less|\\.html|\\.vue|\\.yml|\\.yaml|\\.toml|\\.xml|\\.svg|\\.png|\\.jpg)$"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/\s(?:\ba\b|\ban\b|\bthe\b|\bof\b|\bin\b|\bon\b|\bat\b|\bto\b|\bby\b|\bor\b|\band\b|\bis\b|\bit\b|\bas\b|\bbe\b|\bso\b|\bif\b|\bno\b)\s/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("\\s(?:\\ba\\b|\\ban\\b|\\bthe\\b|\\bof\\b|\\bin\\b|\\bon\\b|\\bat\\b|\\bto\\b|\\bby\\b|\\bor\\b|\\band\\b|\\bis\\b|\\bit\\b|\\bas\\b|\\bbe\\b|\\bso\\b|\\bif\\b|\\bno\\b)\\s"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/^(ctrl-)?(alt-)?(shift-)?(meta-)?(cmd-)?(opt-)?(fn-)?(super-)?(hyper-)?(win-)?(\w)$/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("^(ctrl-)?(alt-)?(shift-)?(meta-)?(cmd-)?(opt-)?(fn-)?(super-)?(hyper-)?(win-)?(\\w)$"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+value.match(/^(mon|tue|wed)?-(tue|wed|thu)?-(wed|thu|fri)?-(thu|fri|sat)?-(fri|sat|sun)?$/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `import { regex } from "arkregex";
+value.match(regex("^(mon|tue|wed)?-(tue|wed|thu)?-(wed|thu|fri)?-(thu|fri|sat)?-(fri|sat|sun)?$"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+value.match(/(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|b))))))))))))/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `import { regex } from "arkregex";
+value.match(regex("(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|(?:a|b))))))))))))"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/^(\d+)(px|em|rem|%|vh|vw)\s+(\d+)(px|em|rem|%|vh|vw)\s+(\d+)(px|em|rem|%|vh|vw)\s+(\d+)(px|em|rem|%|vh|vw)$/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("^(\\d+)(px|em|rem|%|vh|vw)\\s+(\\d+)(px|em|rem|%|vh|vw)\\s+(\\d+)(px|em|rem|%|vh|vw)\\s+(\\d+)(px|em|rem|%|vh|vw)$"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/^(?!(?:break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|finally|for|function|if|import|in|instanceof|new|return|super|switch|this|throw|try)$)[A-Za-z_$][\\w$]*$/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("^(?!(?:break|case|catch|class|const|continue|debugger|default|delete|do|else|export|extends|finally|for|function|if|import|in|instanceof|new|return|super|switch|this|throw|try)$)[A-Za-z_$][\\\\w$]*$"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		// cspell:disable -- the ends of month names
+		{
+			code: `import { regex } from "arkregex";
+value.match(/^(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)$/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `import { regex } from "arkregex";
+value.match(regex("^(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|June?|July?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)$"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		// cspell:enable
+		{
+			code: `import { regex } from "arkregex";
+value.match(/d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `import { regex } from "arkregex";
+value.match(regex("d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]d.]"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/\\b(?:x0|x1|x2|x3|x4|x5|x6|x7|x8|x9|x10|x11|x12|x13|x14|x15|x16|x17|x18|x19|x20|x21|x22|x23|x24|x25|x26|x27|x28|x29|x30)\\b/g);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("\\\\b(?:x0|x1|x2|x3|x4|x5|x6|x7|x8|x9|x10|x11|x12|x13|x14|x15|x16|x17|x18|x19|x20|x21|x22|x23|x24|x25|x26|x27|x28|x29|x30)\\\\b", "g"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+value.match(/a?b?c?d?e?f?g?h?i?j?k?l?m?n?o?p?q?/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `import { regex } from "arkregex";
+value.match(regex("a?b?c?d?e?f?g?h?i?j?k?l?m?n?o?p?q?"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+value.match(/a{999}/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `import { regex } from "arkregex";
+value.match(regex("a{999}"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/(x0|x1|x2|x3|x4|x5|x6|x7|x8|x9|x10|x11|x12|x13|x14|x15|x16|x17|x18|x19|x20|x21|x22|x23|x24|x25|x26|x27|x28|x29)\\1/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("(x0|x1|x2|x3|x4|x5|x6|x7|x8|x9|x10|x11|x12|x13|x14|x15|x16|x17|x18|x19|x20|x21|x22|x23|x24|x25|x26|x27|x28|x29)\\\\1"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		// Astral characters take two steps under i, and classes with v one for each two
+		{
+			code: `import { regex } from "arkregex";
+value.match(/😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀/iu);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `import { regex } from "arkregex";
+value.match(regex("😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀😀", "iu"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+value.match(/[一丁丂七丄丅丆万丈三上下丌不与丏丐丑丒专且丕世丗丘丙业丛东丝丞丟丠両丢丣两严並丧丨丩个丫丬中丮丯丰丱串丳临丵丶丷丸丹为主丼丽举丿乀乁乂乃乄久乆乇么义乊之乌乍乎乏乐乑乒乓乔乕乖乗乘乙乚乛乜九]/v);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `import { regex } from "arkregex";
+value.match(regex("[一丁丂七丄丅丆万丈三上下丌不与丏丐丑丒专且丕世丗丘丙业丛东丝丞丟丠両丢丣两严並丧丨丩个丫丬中丮丯丰丱串丳临丵丶丷丸丹为主丼丽举丿乀乁乂乃乄久乆乇么义乊之乌乍乎乏乐乑乒乓乔乕乖乗乘乙乚乛乜九]", "v"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		// regexp-ast-analysis can't measure some groups with duplicate names
+		{
+			code: String.raw`import { regex } from "arkregex";
+value.match(/(?:(?<a>x)|(?<a>yy))(?<b>\k<a>)\k<b>/i);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: String.raw`import { regex } from "arkregex";
+value.match(regex("(?:(?<a>x)|(?<a>yy))(?<b>\\k<a>)\\k<b>", "i"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		// arkregex's types list every string, as in 7 ** 6 days
+		{
+			code: `import { regex } from "arkregex";
+value.match(/^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `import { regex } from "arkregex";
+value.match(regex("^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+value.match(/^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$/);`,
+			errors: [{ messageId: "preferRegex" }],
+			output: `import { regex } from "arkregex";
+value.match(regex("^(?:mon|tue|wed|thu|fri|sat|sun)-(?:mon|tue|wed|thu|fri|sat|sun)$"));`,
+		},
+		{
+			code: `import { regex } from "arkregex";
+value.match(/first|second|third|fourth|fifth|sixth|seventh/i);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegexComplex",
+							output: `import { regex } from "arkregex";
+value.match(regex("first|second|third|fourth|fifth|sixth|seventh", "i"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
 
 		// Ways to write patterns
-		suggested(
-			`${importRegex}use(new RegExp("a\\\\d", "ig"));`,
-			`${importRegex}use(regex("a\\\\d", "gi"));`,
-		),
-		suggested(
-			`${importRegex}use(RegExp('a'));`,
-			`${importRegex}use(regex('a'));`,
-		),
-		suggested(
-			`${importRegex}use(RegExp(\`a\`));`,
-			`${importRegex}use(regex(\`a\`));`,
-		),
-		suggested(
-			`${importRegex}use(RegExp(String.raw\`\\d\`));`,
-			`${importRegex}use(regex("\\\\d"));`,
-		),
-		suggested(
-			`${importRegex}use(RegExp("\\\\/"));`,
-			`${importRegex}use(regex("/"));`,
-		),
-		suggested(
-			`${importRegex}use(new RegExp(/a/gi));`,
-			`${importRegex}use(regex("a", "gi"));`,
-		),
-		suggested(
-			`${importRegex}use(new RegExp(/a/gi, "u"));`,
-			`${importRegex}use(regex("a", "u"));`,
-		),
-		suggested(
-			`${importRegex}use(new RegExp(/a/gi, ""));`,
-			`${importRegex}use(regex("a"));`,
-		),
-		suggested(
-			`${importRegex}use(/"\\/\\x2e\\n/);`,
-			`${importRegex}use(regex("\\"/\\\\.\\n"));`,
-		),
-		suggested(
-			`${importRegex}function get() { return/a/; }`,
-			`${importRegex}function get() { return regex("a"); }`,
-		),
-		reported(`${importRegex}use(RegExp("a" + "b"));`),
-		reported(`${importRegex}const source = "a"; use(RegExp(source));`),
-		reported(`${importRegex}use(RegExp(/* comment */ "a"));`),
-		reported(`${importRegex}use(RegExp("("));`),
-		reported(`${importRegex}use(RegExp("a", "gg"));`),
-		reported(`${importRegex}const b = "b"; use(RegExp(\`a\${b}\`));`),
-		reported(`${importRegex}const b = "b"; use(RegExp(String.raw\`a\${b}\`));`),
-		reported(`${importRegex}const flags = "g"; use(RegExp("a", flags));`),
-		reported(`${importRegex}const flags = "g"; use(RegExp(/a/, flags));`),
-		reported(`${importRegex}use(/<\\/script>/);`),
-		suggested(
-			`${importRegex}use(RegExp("a", undefined));`,
-			`${importRegex}use(regex("a"));`,
-		),
-		suggested(
-			`${importRegex}use(RegExp(/a/g, undefined));`,
-			`${importRegex}use(regex("a", "g"));`,
-		),
-
-		// Likely mistakes that shouldn't be hidden
-		reported(`${importRegex}use(RegExp("\\ba\\b"));`),
-		reported(`${importRegex}use(/\\p{L}/);`),
-		suggested(
-			`${importRegex}use(RegExp("[\\b]"));`,
-			`${importRegex}use(regex("[\\b]"));`,
-		),
-
-		// Patterns that arkregex's types reject
-		unsupported(`${importRegex}use(/a^b/);`, "^ in the middle of a pattern"),
-		unsupported(`${importRegex}use(/a$b/);`, "$ in the middle of a pattern"),
-		unsupported(`${importRegex}use(/[]/);`, "empty character classes"),
-		unsupported(
-			`${importRegex}use(new RegExp("[\\s${zeroWidthSpace}]+"));`,
-			"zero-width spaces in classes",
-		),
-		unsupported(
-			`${importRegex}use(/[${zeroWidthSpace}]/);`,
-			"zero-width spaces in classes",
-		),
-		unsupported(
-			`${importRegex}use(/x${zeroWidthSpace}/);`,
-			"trailing zero-width spaces",
-		),
-		unsupported(`${importRegex}use(/x\\u200b/);`, "trailing zero-width spaces"),
-		unsupported(`${importRegex}use(/(?=a)*/);`, "quantified lookaheads"),
-		unsupported(`${importRegex}use(/\\1(a)/);`, "references to later groups"),
-		unsupported(
-			`${importRegex}use(/(a\\1)/);`,
-			"references to the group they're in",
-		),
-		unsupported(
-			`${importRegex}use(/[0-9]/v);`,
-			"classes of only digit ranges with the v flag",
-		),
-		suggested(
-			`${importRegex}use(/a$\\n^b/m);`,
-			`${importRegex}use(regex("a$\\n^b", "m"));`,
-		),
-
-		// Existing imports
-		suggested(
-			`import { regex as re } from "arkregex"; use(/a/);`,
-			`import { regex as re } from "arkregex"; use(re("a"));`,
-		),
-		suggested(
-			`import { regex } from "arktype"; use(/a/);`,
-			`import { regex } from "arktype"; use(regex("a"));`,
-		),
-		suggested(
-			`import * as ark from "arkregex"; use(/a/);`,
-			`import * as ark from "arkregex"; use(ark.regex("a"));`,
-		),
-		suggested(
-			`import { type Regex } from "arkregex"; use(/a/);`,
-			`import { regex, type Regex } from "arkregex"; use(regex("a"));`,
-		),
-		suggested(
-			`import type { Regex } from "arkregex"; use(/a/);`,
-			`import type { Regex } from "arkregex";\nimport { regex } from "arkregex"; use(regex("a"));`,
-		),
-		suggested(
-			`import ark from "arkregex"; use(/a/);`,
-			`import ark from "arkregex";\nimport { regex } from "arkregex"; use(regex("a"));`,
-		),
 		{
-			...suggested(
-				`import { type } from "arktype"; use(/a/);`,
-				`import { regex, type } from "arktype"; use(regex("a"));`,
-			),
-			options: [{ importSource: "arktype" }],
+			code: String.raw`import { regex } from "arkregex";
+use(new RegExp("a\\d", "ig"));`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: String.raw`import { regex } from "arkregex";
+use(regex("a\\d", "gi"));`,
+						},
+					],
+				},
+			],
+			output: null,
 		},
 		{
-			...suggested(
-				`export const matcher = /a/;`,
-				`import { regex } from "arktype";\nexport const matcher = regex("a");`,
-			),
+			code: `import { regex } from "arkregex";
+use(RegExp('a'));`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+use(regex('a'));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(RegExp(\`a\`));`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+use(regex(\`a\`));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(RegExp(String.raw\`\\d\`));`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: String.raw`import { regex } from "arkregex";
+use(regex("\\d"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+use(RegExp("\\/"));`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+use(regex("/"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(new RegExp(/a/gi));`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+use(regex("a", "gi"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(new RegExp(/a/gi, "u"));`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+use(regex("a", "u"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(new RegExp(/a/gi, ""));`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+use(regex("a"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+use(/"\/\x2e\n/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: String.raw`import { regex } from "arkregex";
+use(regex("\"/\\.\n"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+function get() { return/a/; }`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+function get() { return regex("a"); }`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(RegExp("a" + "b"));`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+const source = "a"; use(RegExp(source));`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(RegExp(/* comment */ "a"));`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(RegExp("("));`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(RegExp("a", "gg"));`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+const b = "b"; use(RegExp(\`a\${b}\`));`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+const b = "b"; use(RegExp(String.raw\`a\${b}\`));`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+const flags = "g"; use(RegExp("a", flags));`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+const flags = "g"; use(RegExp(/a/, flags));`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+use(/<\/script>/);`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(RegExp("a", undefined));`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+use(regex("a"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(RegExp(/a/g, undefined));`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+use(regex("a", "g"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+
+		// Likely mistakes that shouldn't be hidden
+		{
+			code: String.raw`import { regex } from "arkregex";
+use(RegExp("\ba\b"));`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+use(/\p{L}/);`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+use(RegExp("[\b]"));`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: String.raw`import { regex } from "arkregex";
+use(regex("[\b]"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+
+		// Patterns that arkregex's types reject
+		{
+			code: `import { regex } from "arkregex";
+use(/a^b/);`,
+			errors: [
+				{
+					data: { syntax: "^ in the middle of a pattern" },
+					messageId: "unsupported",
+					suggestions: null,
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(/a$b/);`,
+			errors: [
+				{
+					data: { syntax: "$ in the middle of a pattern" },
+					messageId: "unsupported",
+					suggestions: null,
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(/[]/);`,
+			errors: [
+				{
+					data: { syntax: "empty character classes" },
+					messageId: "unsupported",
+					suggestions: null,
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(new RegExp("[\\s\u200b]+"));`,
+			errors: [
+				{
+					data: { syntax: "zero-width spaces in classes" },
+					messageId: "unsupported",
+					suggestions: null,
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(/[\u200b]/);`,
+			errors: [
+				{
+					data: { syntax: "zero-width spaces in classes" },
+					messageId: "unsupported",
+					suggestions: null,
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(/x\u200b/);`,
+			errors: [
+				{
+					data: { syntax: "trailing zero-width spaces" },
+					messageId: "unsupported",
+					suggestions: null,
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+use(/x\u200b/);`,
+			errors: [
+				{
+					data: { syntax: "trailing zero-width spaces" },
+					messageId: "unsupported",
+					suggestions: null,
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(/(?=a)*/);`,
+			errors: [
+				{
+					data: { syntax: "quantified lookaheads" },
+					messageId: "unsupported",
+					suggestions: null,
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+use(/\1(a)/);`,
+			errors: [
+				{
+					data: { syntax: "references to later groups" },
+					messageId: "unsupported",
+					suggestions: null,
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+use(/(a\1)/);`,
+			errors: [
+				{
+					data: { syntax: "references to the group they're in" },
+					messageId: "unsupported",
+					suggestions: null,
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use(/[0-9]/v);`,
+			errors: [
+				{
+					data: { syntax: "classes of only digit ranges with the v flag" },
+					messageId: "unsupported",
+					suggestions: null,
+				},
+			],
+			output: null,
+		},
+		{
+			code: String.raw`import { regex } from "arkregex";
+use(/a$\n^b/m);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: String.raw`import { regex } from "arkregex";
+use(regex("a$\n^b", "m"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+
+		// Existing imports
+		{
+			code: `import { regex as re } from "arkregex"; use(/a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex as re } from "arkregex"; use(re("a"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arktype"; use(/a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arktype"; use(regex("a"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import * as ark from "arkregex"; use(/a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import * as ark from "arkregex"; use(ark.regex("a"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { type Regex } from "arkregex"; use(/a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; use(regex("a"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import type { Regex } from "arkregex"; use(/a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import type { Regex } from "arkregex";
+import { regex } from "arkregex"; use(regex("a"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import ark from "arkregex"; use(/a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import ark from "arkregex";
+import { regex } from "arkregex"; use(regex("a"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `import { type } from "arktype"; use(/a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type } from "arktype"; use(regex("a"));`,
+						},
+					],
+				},
+			],
 			options: [{ importSource: "arktype" }],
+			output: null,
+		},
+		{
+			code: `export const matcher = /a/;`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arktype";
+export const matcher = regex("a");`,
+						},
+					],
+				},
+			],
+			options: [{ importSource: "arktype" }],
+			output: null,
 		},
 
 		// New imports
-		suggested(
-			`#!/usr/bin/env node
+		{
+			code: `#!/usr/bin/env node
 // License
 "use strict";
 
 // Comment
 export const matcher = /a/;`,
-			`#!/usr/bin/env node
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `#!/usr/bin/env node
 // License
 "use strict";
 
 import { regex } from "arkregex";
 // Comment
 export const matcher = regex("a");`,
-		),
-		suggested(
-			`/** Description */
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `/** Description */
 export const matcher = /a/;`,
-			`import { regex } from "arkregex";
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
 /** Description */
 export const matcher = regex("a");`,
-		),
-		suggested(
-			`/** @file */
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `/** @file */
 
 export const matcher = /a/;`,
-			`/** @file */
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `/** @file */
 
 import { regex } from "arkregex";
 export const matcher = regex("a");`,
-		),
+						},
+					],
+				},
+			],
+			output: null,
+		},
 
-		suggested(
-			`// @ts-expect-error
+		{
+			code: `// @ts-expect-error
 import a from "a"; // a
 // @ts-expect-error
 import b from "b"; /* b */ // c
 
 /** Description */
 export const matcher = /a/;`,
-			`// @ts-expect-error
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `// @ts-expect-error
 import a from "a"; // a
 // @ts-expect-error
 import b from "b"; /* b */ // c
@@ -473,150 +1675,368 @@ import { regex } from "arkregex";
 
 /** Description */
 export const matcher = regex("a");`,
-		),
-		suggested(
-			`/** Description */
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `/** Description */
 // @ts-expect-error
 export const matcher = /a/ satisfies string;`,
-			`import { regex } from "arkregex";
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
 /** Description */
 // @ts-expect-error
 export const matcher = regex("a") satisfies string;`,
-		),
-		suggested(
-			`#!/usr/bin/env node
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `#!/usr/bin/env node
 export const matcher = /a/;`,
-			`#!/usr/bin/env node
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `#!/usr/bin/env node
 import { regex } from "arkregex";
 export const matcher = regex("a");`,
-		),
-		...["// Copyright", "// @ts-nocheck", "/// <reference types='node' />"].map(
-			(comment) =>
-				suggested(
-					`${comment}
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `// Copyright
 export const matcher = /a/;`,
-					`${comment}
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `// Copyright
 import { regex } from "arkregex";
 export const matcher = regex("a");`,
-				),
-		),
-		suggested(
-			`// Copyright
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `// @ts-nocheck
+export const matcher = /a/;`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `// @ts-nocheck
+import { regex } from "arkregex";
+export const matcher = regex("a");`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `/// <reference types='node' />
+export const matcher = /a/;`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `/// <reference types='node' />
+import { regex } from "arkregex";
+export const matcher = regex("a");`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `// Copyright
 // Licensed under the MIT License.
 export const matcher = /a/;`,
-			`// Copyright
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `// Copyright
 // Licensed under the MIT License.
 import { regex } from "arkregex";
 export const matcher = regex("a");`,
-		),
-		suggested(
-			`// Copyright 2026
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `// Copyright 2026
 
 /** Description */
 export const matcher = /a/;`,
-			`// Copyright 2026
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `// Copyright 2026
 
 import { regex } from "arkregex";
 /** Description */
 export const matcher = regex("a");`,
-		),
-		suggested(
-			`// Copyright 2026
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `// Copyright 2026
 
 // @ts-expect-error
 export const matcher = /a/;`,
-			`// Copyright 2026
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `// Copyright 2026
 
 import { regex } from "arkregex";
 // @ts-expect-error
 export const matcher = regex("a");`,
-		),
-		suggested(
-			`// Copyright 2026
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `// Copyright 2026
 /** Description */
 export const matcher = /a/;`,
-			`// Copyright 2026
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `// Copyright 2026
 import { regex } from "arkregex";
 /** Description */
 export const matcher = regex("a");`,
-		),
-		suggested(
-			`// Copyright 2026
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `// Copyright 2026
 // All rights reserved.
 // @ts-expect-error
 export const matcher = /a/;`,
-			`// Copyright 2026
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `// Copyright 2026
 // All rights reserved.
 import { regex } from "arkregex";
 // @ts-expect-error
 export const matcher = regex("a");`,
-		),
-		suggested(
-			`/**
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `/**
  * @fileoverview Description
  * @license MIT
  */
 export const matcher = /a/;`,
-			`/**
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `/**
  * @fileoverview Description
  * @license MIT
  */
 import { regex } from "arkregex";
 export const matcher = regex("a");`,
-		),
-		suggested(
-			`"use client"; // why
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `"use client"; // why
 export const matcher = /a/;`,
-			`"use client"; // why
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `"use client"; // why
 import { regex } from "arkregex";
 export const matcher = regex("a");`,
-		),
-		suggested(
-			`/** Gets the copyright. */
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `/** Gets the copyright. */
 export const matcher = /a/;`,
-			`import { regex } from "arkregex";
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
 /** Gets the copyright. */
 export const matcher = regex("a");`,
-		),
-		suggested(
-			`export * from "./a"; use(/a/);`,
-			`import { regex } from "arkregex";\nexport * from "./a"; use(regex("a"));`,
-		),
-		suggested(
-			`export default /a/;`,
-			`import { regex } from "arkregex";\nexport default regex("a");`,
-		),
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `export * from "./a"; use(/a/);`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+export * from "./a"; use(regex("a"));`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
+		{
+			code: `export default /a/;`,
+			errors: [
+				{
+					messageId: "preferRegex",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex } from "arkregex";
+export default regex("a");`,
+						},
+					],
+				},
+			],
+			output: null,
+		},
 
 		// Names that are already used
-		reported(`const regex = 0; export const matcher = /a/;`),
-		reported(`export const matcher = (regex) => /a/;`),
-		reported(`export const matcher = () => /a/; regex();`),
-		reported(`${importRegex}use((regex) => /a/);`),
-		reported(
-			`import * as ark from "arkregex"; export const matcher = (ark) => /a/;`,
-		),
+		{
+			code: `const regex = 0; export const matcher = /a/;`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `export const matcher = (regex) => /a/;`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `export const matcher = () => /a/; regex();`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `import { regex } from "arkregex";
+use((regex) => /a/);`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `import * as ark from "arkregex"; export const matcher = (ark) => /a/;`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
 
 		// Files that might not be modules
-		reported(`use(/a/);`),
-		reported(`module.exports = /a/;`),
+		{
+			code: `use(/a/);`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
+		{
+			code: `module.exports = /a/;`,
+			errors: [{ messageId: "preferRegex", suggestions: null }],
+			output: null,
+		},
 
 		// Dynamic patterns
 		{
-			...reported(`use(new RegExp(source));`, "dynamic"),
+			code: `use(new RegExp(source));`,
+			errors: [{ messageId: "dynamic", suggestions: null }],
 			options: [{ checkDynamic: true }],
+			output: null,
 		},
 		{
-			...reported(`use(RegExp("a", flags));`, "dynamic"),
+			code: `use(RegExp("a", flags));`,
+			errors: [{ messageId: "dynamic", suggestions: null }],
 			options: [{ checkDynamic: true }],
+			output: null,
 		},
 		{
-			...reported(`use(RegExp(...values));`, "dynamic"),
+			code: `use(RegExp(...values));`,
+			errors: [{ messageId: "dynamic", suggestions: null }],
 			options: [{ checkDynamic: true }],
+			output: null,
 		},
 	],
 	valid: [
-		`${importRegex}regex("a");`,
-		`${importRegex}regex.as("a");`,
+		`import { regex } from "arkregex";
+regex("a");`,
+		`import { regex } from "arkregex";
+regex.as("a");`,
 		`new RegExp(source);`,
 		`new RegExp("a", flags);`,
 		`new RegExp();`,
@@ -659,5 +2079,8 @@ const looseRuleTester = new RuleTester({
 
 looseRuleTester.run("prefer-regex without strictNullChecks", rule, {
 	invalid: [],
-	valid: [`${importRegex}value.split(/[\\s,]+/);`],
+	valid: [
+		String.raw`import { regex } from "arkregex";
+value.split(/[\s,]+/);`,
+	],
 });

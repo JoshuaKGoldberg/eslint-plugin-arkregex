@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-empty-lookarounds-assertion.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-empty-lookarounds-assertion", rule, {
 	invalid: [

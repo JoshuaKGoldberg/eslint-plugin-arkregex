@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-unused-capturing-group.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-unused-capturing-group", rule, {
 	invalid: [

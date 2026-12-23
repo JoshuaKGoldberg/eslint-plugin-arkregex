@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-useless-set-operand.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-useless-set-operand", rule, {
 	invalid: [

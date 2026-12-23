@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-potentially-useless-backreference.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-potentially-useless-backreference", rule, {
 	invalid: [

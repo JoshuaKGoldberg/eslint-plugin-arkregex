@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-trivially-nested-quantifier.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-trivially-nested-quantifier", rule, {
 	invalid: [

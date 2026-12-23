@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./confusing-quantifier.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("confusing-quantifier", rule, {
 	invalid: [

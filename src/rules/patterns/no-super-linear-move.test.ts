@@ -1,18 +1,32 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-super-linear-move.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-super-linear-move", rule, {
 	invalid: [
-		...[
-			[`"a*b", "i"`, "/A+/i"],
-			[`"(?i:a*b)"`, "/A+/"],
-			[`"(?-i:a*b)", "i"`, "/a+/"],
-			[`"(?i:a*)(?-i:b)", "i"`, "/A+/"],
-			[String.raw`"\\s*:"`, String.raw`/\s+/`],
-		].map(([args, attack]) => ({
-			code: `import { regex } from "arkregex"; regex(${args});`,
-			errors: [{ data: { attack }, messageId: "unexpected" as const }],
-		})),
+		{
+			code: `import { regex } from "arkregex"; regex("a*b", "i");`,
+			errors: [{ data: { attack: "/A+/i" }, messageId: "unexpected" }],
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("(?i:a*b)");`,
+			errors: [{ data: { attack: "/A+/" }, messageId: "unexpected" }],
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("(?-i:a*b)", "i");`,
+			errors: [{ data: { attack: "/a+/" }, messageId: "unexpected" }],
+		},
+		{
+			code: `import { regex } from "arkregex"; regex("(?i:a*)(?-i:b)", "i");`,
+			errors: [{ data: { attack: "/A+/" }, messageId: "unexpected" }],
+		},
+		{
+			code: String.raw`import { regex } from "arkregex"; regex("\\s*:");`,
+			errors: [
+				{ data: { attack: String.raw`/\s+/` }, messageId: "unexpected" },
+			],
+		},
 		{
 			code: `
 import { regex } from "arkregex";

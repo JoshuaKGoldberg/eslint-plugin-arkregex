@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./prefer-character-class.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("prefer-character-class", rule, {
 	invalid: [

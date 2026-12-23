@@ -1,29 +1,47 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./require-unicode-regexp.ts";
 
-const zeroWidthSpace = "\u200b";
+const ruleTester = createRuleTester();
 
 ruleTester.run("require-unicode-regexp", rule, {
 	invalid: [
 		// u would make regex() reject these
 		{
-			code: `import { regex } from "arkregex"; regex("^[^\\\\s${zeroWidthSpace}]+$");`,
+			code: `import { regex } from "arkregex"; regex("^[^\\\\s\u200b]+$");`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		// The result's type would have to change too
-		...[
-			`const r: Regex<string, { flags: "y" }> = regex("a", "y");`,
-			`const r = regex("a", "y") satisfies Regex<string, { flags: "y" }>;`,
-			`function f(): Regex<string, { flags: "y" }> { return regex("a", "y"); }`,
-			`const f = (): Regex<string, { flags: "y" }> => regex("a", "y");`,
-			`class C { r: Regex<string, { flags: "y" }> = regex("a", "y"); }`,
-			`const o: { r: Regex<string, { flags: "y" }> } = { r: regex("a", "y") };`,
-		].map((code) => ({
-			code: `import { regex, type Regex } from "arkregex"; ${code}`,
-			errors: [{ messageId: "require" as const }],
+		{
+			code: `import { regex, type Regex } from "arkregex"; const r: Regex<string, { flags: "y" }> = regex("a", "y");`,
+			errors: [{ messageId: "require" }],
 			output: null,
-		})),
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; const r = regex("a", "y") satisfies Regex<string, { flags: "y" }>;`,
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; function f(): Regex<string, { flags: "y" }> { return regex("a", "y"); }`,
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; const f = (): Regex<string, { flags: "y" }> => regex("a", "y");`,
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; class C { r: Regex<string, { flags: "y" }> = regex("a", "y"); }`,
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; const o: { r: Regex<string, { flags: "y" }> } = { r: regex("a", "y") };`,
+			errors: [{ messageId: "require" }],
+			output: null,
+		},
 		{
 			code: `import { regex, type Regex } from "arkregex"; const r: Regex = regex.as("a", "y");`,
 			errors: [{ messageId: "require" }],
@@ -105,14 +123,16 @@ const flags = 'giu'; regex('foo', flags)
 `,
 		},
 		// regex.as() types need flags in order
-		...[
-			["y", "uy"],
-			["gimy", "gimuy"],
-		].map(([before, after]) => ({
-			code: `import { regex } from "arkregex"; regex.as("foo", "${before}");`,
-			errors: [{ messageId: "require" as const }],
-			output: `import { regex } from "arkregex"; regex.as("foo", "${after}");`,
-		})),
+		{
+			code: `import { regex } from "arkregex"; regex.as("foo", "y");`,
+			errors: [{ messageId: "require" }],
+			output: `import { regex } from "arkregex"; regex.as("foo", "uy");`,
+		},
+		{
+			code: `import { regex } from "arkregex"; regex.as("foo", "gimy");`,
+			errors: [{ messageId: "require" }],
+			output: `import { regex } from "arkregex"; regex.as("foo", "gimuy");`,
+		},
 		{
 			code: '\nimport { regex } from "arkregex";\nregex("\u2764\ufe0f")\n',
 			errors: [{ column: 1, endColumn: 12, line: 3, messageId: "require" }],

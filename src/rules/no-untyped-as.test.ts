@@ -2,28 +2,9 @@ import { RuleTester } from "@typescript-eslint/rule-tester";
 import { fileURLToPath } from "node:url";
 
 import { rule } from "./no-untyped-as.ts";
-import { ruleTester } from "./ruleTester.ts";
+import { createRuleTester } from "./ruleTester.ts";
 
-const zeroWidthSpace = "\u200b";
-
-function invalid(code: string, output?: string) {
-	return {
-		code: `import { regex, type Regex } from "arkregex"; ${code}`,
-		errors: [
-			{
-				messageId: "untyped" as const,
-				suggestions: output
-					? [
-							{
-								messageId: "useRegex" as const,
-								output: `import { regex, type Regex } from "arkregex"; ${output}`,
-							},
-						]
-					: null,
-			},
-		],
-	};
-}
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-untyped-as", rule, {
 	invalid: [
@@ -80,86 +61,306 @@ regex("a");
 				},
 			],
 		},
-		invalid(
-			'(regex as typeof regex).as("a");',
-			'(regex as typeof regex)("a");',
-		),
-		invalid('(<typeof regex>regex).as("a");', '(<typeof regex>regex)("a");'),
-		invalid('regex!.as("a");', 'regex!("a");'),
-		invalid('regex?.as("a");', 'regex("a");'),
-		invalid('regex.as?.("a");', 'regex?.("a");'),
-		invalid(`regex.as('a', "g");`, `regex('a', "g");`),
-		invalid(`regex.as("\\\\/");`, `regex("/");`),
-		invalid(`regex.as(String.raw\`\\d\`);`, `regex("\\\\d");`),
-		invalid(
-			`const a: RegExp = regex.as("a");`,
-			`const a: RegExp = regex("a");`,
-		),
-		invalid(
-			`const a = regex.as("a") as RegExp;`,
-			`const a = regex("a") as RegExp;`,
-		),
-		invalid(
-			`function get() { return regex.as("a"); }`,
-			`function get() { return regex("a"); }`,
-		),
-		invalid(
-			`function get(): RegExp { return regex.as("a"); }`,
-			`function get(): RegExp { return regex("a"); }`,
-		),
-		invalid(`class A { b = regex.as("a"); }`, `class A { b = regex("a"); }`),
-		invalid(`const a = () => regex.as("a");`, `const a = () => regex("a");`),
-		invalid(`const a = { b: regex.as("a") };`, `const a = { b: regex("a") };`),
-		invalid(
-			`const a = b ? [regex.as("a")] : c;`,
-			`const a = b ? [regex("a")] : c;`,
-		),
-		invalid(
-			`function get(a: RegExp = regex.as("a")) {}`,
-			`function get(a: RegExp = regex("a")) {}`,
-		),
-		invalid(`use(regex.as("a"));`, `use(regex("a"));`),
-		invalid(`regex.as("a" + "b");`),
-		invalid(`regex.as("\\ba");`),
-		invalid(`regex.as("\\\\h");`),
+		{
+			code: `import { regex, type Regex } from "arkregex"; (regex as typeof regex).as("a");`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; (regex as typeof regex)("a");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; (<typeof regex>regex).as("a");`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; (<typeof regex>regex)("a");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; regex!.as("a");`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; regex!("a");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; regex?.as("a");`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; regex("a");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; regex.as?.("a");`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; regex?.("a");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; regex.as('a', "g");`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; regex('a', "g");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`import { regex, type Regex } from "arkregex"; regex.as("\\/");`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; regex("/");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; regex.as(String.raw\`\\d\`);`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: String.raw`import { regex, type Regex } from "arkregex"; regex("\\d");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; const a: RegExp = regex.as("a");`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; const a: RegExp = regex("a");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; const a = regex.as("a") as RegExp;`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; const a = regex("a") as RegExp;`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; function get() { return regex.as("a"); }`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; function get() { return regex("a"); }`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; function get(): RegExp { return regex.as("a"); }`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; function get(): RegExp { return regex("a"); }`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; class A { b = regex.as("a"); }`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; class A { b = regex("a"); }`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; const a = () => regex.as("a");`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; const a = () => regex("a");`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; const a = { b: regex.as("a") };`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; const a = { b: regex("a") };`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; const a = b ? [regex.as("a")] : c;`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; const a = b ? [regex("a")] : c;`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; function get(a: RegExp = regex.as("a")) {}`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; function get(a: RegExp = regex("a")) {}`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; use(regex.as("a"));`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `import { regex, type Regex } from "arkregex"; use(regex("a"));`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `import { regex, type Regex } from "arkregex"; regex.as("a" + "b");`,
+			errors: [{ messageId: "untyped", suggestions: null }],
+		},
+		{
+			code: String.raw`import { regex, type Regex } from "arkregex"; regex.as("\ba");`,
+			errors: [{ messageId: "untyped", suggestions: null }],
+		},
+		{
+			code: String.raw`import { regex, type Regex } from "arkregex"; regex.as("\\h");`,
+			errors: [{ messageId: "untyped", suggestions: null }],
+		},
 	],
 	valid: [
 		// regex() would reject these
-		`import { regex } from "arkregex"; regex.as("[${zeroWidthSpace}-\u200d]", "g");`,
+		`import { regex } from "arkregex"; regex.as("[\u200b-\u200d]", "g");`,
 		// no-invalid-regex reports invalid flags
 		`import { regex } from "arkregex"; regex.as("a", "gg");`,
 		`import { regex } from "arkregex"; regex.as("a\\u200b");`,
 		`import { regex } from "./regex"; regex.as("a");`,
 		`regex.as("a");`,
-		...[
-			`regex("a");`,
-			`regex.as();`,
-			`regex.as(source);`,
-			`regex.as("a", flags);`,
-			`regex.as("(");`,
-			`regex.as("a^b");`,
-			`regex.as<"a">("a");`,
-			`const a: Regex<"a"> = regex.as("a");`,
-			`const a = regex.as("a") as Regex<"a">;`,
-			`const a = regex.as("a") satisfies Regex<"a">;`,
-			`const a = <Regex<"a">>regex.as("a");`,
-			`const a = (): Regex<"a"> => regex.as("a");`,
-			`function get(): Regex<"a"> { return regex.as("a"); }`,
-			`function get(): Regex<"a"> { if (b) { return regex.as("a"); } }`,
-			`class A { b: Regex<"a"> = regex.as("a"); }`,
-			`const a: { b: Regex<"a"> } = { b: regex.as("a") };`,
-			`const a: Regex<"a">[] = [regex.as("a")];`,
-			`const a: Regex<"a"> = b ? regex.as("a") : c;`,
-			`const a: Regex<"a"> = b ?? regex.as("a");`,
-			`function get(a: Regex<"a"> = regex.as("a")) {}`,
-			`let a: Regex<"a">; a = regex.as("a");`,
-			`const { a = regex.as("a") } = b;`,
-			`const [a = regex.as("a")] = b;`,
-			`const a: Regex<"a"> = regex.as("a")!;`,
-			`const a: Regex<"a"> = regex?.as("a");`,
-			`class A { accessor b: Regex<"a"> = regex.as("a"); }`,
-			`const parts = ["a"]; add(parts); regex.as(parts.join(""));`,
-		].map((code) => `import { regex, type Regex } from "arkregex"; ${code}`),
+		`import { regex, type Regex } from "arkregex"; regex("a");`,
+		`import { regex, type Regex } from "arkregex"; regex.as();`,
+		`import { regex, type Regex } from "arkregex"; regex.as(source);`,
+		`import { regex, type Regex } from "arkregex"; regex.as("a", flags);`,
+		`import { regex, type Regex } from "arkregex"; regex.as("(");`,
+		`import { regex, type Regex } from "arkregex"; regex.as("a^b");`,
+		`import { regex, type Regex } from "arkregex"; regex.as<"a">("a");`,
+		`import { regex, type Regex } from "arkregex"; const a: Regex<"a"> = regex.as("a");`,
+		`import { regex, type Regex } from "arkregex"; const a = regex.as("a") as Regex<"a">;`,
+		`import { regex, type Regex } from "arkregex"; const a = regex.as("a") satisfies Regex<"a">;`,
+		`import { regex, type Regex } from "arkregex"; const a = <Regex<"a">>regex.as("a");`,
+		`import { regex, type Regex } from "arkregex"; const a = (): Regex<"a"> => regex.as("a");`,
+		`import { regex, type Regex } from "arkregex"; function get(): Regex<"a"> { return regex.as("a"); }`,
+		`import { regex, type Regex } from "arkregex"; function get(): Regex<"a"> { if (b) { return regex.as("a"); } }`,
+		`import { regex, type Regex } from "arkregex"; class A { b: Regex<"a"> = regex.as("a"); }`,
+		`import { regex, type Regex } from "arkregex"; const a: { b: Regex<"a"> } = { b: regex.as("a") };`,
+		`import { regex, type Regex } from "arkregex"; const a: Regex<"a">[] = [regex.as("a")];`,
+		`import { regex, type Regex } from "arkregex"; const a: Regex<"a"> = b ? regex.as("a") : c;`,
+		`import { regex, type Regex } from "arkregex"; const a: Regex<"a"> = b ?? regex.as("a");`,
+		`import { regex, type Regex } from "arkregex"; function get(a: Regex<"a"> = regex.as("a")) {}`,
+		`import { regex, type Regex } from "arkregex"; let a: Regex<"a">; a = regex.as("a");`,
+		`import { regex, type Regex } from "arkregex"; const { a = regex.as("a") } = b;`,
+		`import { regex, type Regex } from "arkregex"; const [a = regex.as("a")] = b;`,
+		`import { regex, type Regex } from "arkregex"; const a: Regex<"a"> = regex.as("a")!;`,
+		`import { regex, type Regex } from "arkregex"; const a: Regex<"a"> = regex?.as("a");`,
+		`import { regex, type Regex } from "arkregex"; class A { accessor b: Regex<"a"> = regex.as("a"); }`,
+		`import { regex, type Regex } from "arkregex"; const parts = ["a"]; add(parts); regex.as(parts.join(""));`,
 	],
 });
 

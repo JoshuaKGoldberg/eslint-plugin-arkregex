@@ -1,5 +1,7 @@
-import { ruleTester } from "../ruleTester.ts";
+import { createRuleTester } from "../ruleTester.ts";
 import { rule } from "./no-misleading-unicode-character.ts";
+
+const ruleTester = createRuleTester();
 
 ruleTester.run("no-misleading-unicode-character", rule, {
 	invalid: [
