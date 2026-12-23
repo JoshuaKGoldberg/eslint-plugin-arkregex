@@ -1209,6 +1209,67 @@ regex("[\\q{a|bb}]", "v");
 		{
 			code: String.raw`
 import { regex } from "arkregex";
+regex("ab|[\\q{cd|ab}]", "v");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 10,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\\q{cd|ab}]", "v");
+`,
+						},
+					],
+				},
+				{
+					column: 19,
+					endColumn: 21,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("ab|[\\q{cd}]", "v");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("ab|[b\\q{ab}]", "v");
+`,
+			errors: [
+				{
+					column: 17,
+					endColumn: 19,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("ab|[b[]]", "v");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
 regex("(?:\\p{Lu}\\p{L}*|[A-Z]\\w*):", "u");
 `,
 			errors: [{ column: 26, endColumn: 35, line: 3, messageId: "overlap" }],
