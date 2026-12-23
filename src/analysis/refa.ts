@@ -1,4 +1,4 @@
-import type { CharSet } from "refa";
+import type { CharSet, DFA } from "refa";
 import type { ReadonlyFlags } from "regexp-ast-analysis";
 
 import { JS } from "refa";
@@ -54,6 +54,45 @@ export function assertValidFlags(
 	if (!JS.isFlags(flags)) {
 		throw new Error(`Invalid flags: ${JSON.stringify(flags)}`);
 	}
+}
+
+/**
+ * Whether two minimized DFAs accept the same strings.
+ *
+ * refa's own `structurallyEqual` doesn't check which nodes loops go back to, so
+ * it's wrong for some patterns, such as (?:aa)+ and aa+.
+ */
+export function isEqualDfa(left: DFA, right: DFA) {
+	const pairs = new Map([[left.initial, right.initial]]);
+
+	// This includes the pairs that are added along the way
+	for (const [leftNode, rightNode] of pairs) {
+		const leftOut = [...leftNode.out];
+		const rightOut = [...rightNode.out];
+
+		if (
+			left.finals.has(leftNode) !== right.finals.has(rightNode) ||
+			leftOut.length !== rightOut.length
+		) {
+			return false;
+		}
+
+		for (const [i, [leftRange, leftNext]] of leftOut.entries()) {
+			const [rightRange, rightNext] = rightOut[i];
+
+			if (
+				leftRange.min !== rightRange.min ||
+				leftRange.max !== rightRange.max ||
+				(pairs.get(leftNext) ?? rightNext) !== rightNext
+			) {
+				return false;
+			}
+
+			pairs.set(leftNext, rightNext);
+		}
+	}
+
+	return true;
 }
 
 /**

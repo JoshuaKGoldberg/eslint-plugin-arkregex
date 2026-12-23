@@ -146,6 +146,29 @@ regex("(?<=a)");
 		{
 			code: `
 import { regex } from "arkregex";
+regex("(?:(?:aa)+|aa+)b");
+`,
+			errors: [
+				{
+					column: 11,
+					endColumn: 18,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("(?:aa+)b");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
 regex("(?:[ab]|[ab])");
 `,
 			errors: [

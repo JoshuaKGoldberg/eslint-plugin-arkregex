@@ -19,6 +19,7 @@ import type {
 	Quantifier,
 } from "./ast.ts";
 
+import { isEqualDfa } from "./refa.ts";
 import { cachedFn, reversed } from "./util.ts";
 
 /** Returns whether the given node contains any assertions. */
@@ -283,8 +284,7 @@ function canAbsorbElementFormal(
 
 		qDfa.minimize();
 		qeDfa.minimize();
-		const equal = qDfa.structurallyEqual(qeDfa);
-		return equal;
+		return isEqualDfa(qDfa, qeDfa);
 	} catch {
 		// ignore errors
 	}

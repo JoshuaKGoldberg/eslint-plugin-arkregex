@@ -933,6 +933,11 @@ regex("[ab]*[\\q{a|bb}]", "v");
 		},
 	],
 	valid: [
+		// An odd number of characters needs both
+		`
+import { regex } from "arkregex";
+regex("(?:aa)+a?");
+`,
 		String.raw`
 import { regex } from "arkregex";
 regex("\\w+\\d{4}");
