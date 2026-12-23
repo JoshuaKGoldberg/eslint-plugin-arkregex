@@ -5,6 +5,67 @@ const typedRuleTester = createTypedRuleTester();
 
 typedRuleTester.run("no-never-narrowing", rule, {
 	invalid: [
+		// Patterns that only sometimes have g or y, which don't always match the same strings
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: "a";
+declare const global: boolean;
+const pattern = regex("^a$", global ? "g" : "");
+if (!pattern.test(value)) {
+	value;
+}
+`,
+			errors: [
+				{
+					messageId: "never",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: "a";
+declare const global: boolean;
+const pattern = regex("^a$", global ? "g" : "");
+if (pattern.exec(value) === null) {
+	value;
+}
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: "a";
+declare const global: boolean;
+const pattern = regex("^a$", global ? "y" : "i");
+if (!pattern.test(value)) {
+	value;
+}
+`,
+			errors: [
+				{
+					messageId: "never",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: "a";
+declare const global: boolean;
+const pattern = regex("^a$", global ? "y" : "i");
+if (pattern.exec(value) === null) {
+	value;
+}
+`,
+						},
+					],
+				},
+			],
+		},
 		// Lookarounds and modifiers are run in the engine on short strings
 		{
 			code: String.raw`
@@ -2079,6 +2140,16 @@ const a = {
 		},
 	],
 	valid: [
+		// Patterns that never have g or y
+		`
+import { regex } from "arkregex";
+declare const value: "a";
+declare const global: boolean;
+const pattern = regex("^a$", global ? "i" : "");
+if (!pattern.test(value)) {
+	value;
+}
+`,
 		`
 declare const value: string;
 if (!/a/.test(value)) {

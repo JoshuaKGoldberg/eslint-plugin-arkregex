@@ -132,8 +132,13 @@ export const rule = createRule<[], "never" | "neverPredicate" | "useExec">({
 					services.esTreeNodeToTSNodeMap.get(pattern),
 				);
 
-			return /[gy]/.test(
-				flags + (typeFlags?.isStringLiteral() ? typeFlags.value : ""),
+			// There can be several, as in regex("a", global ? "g" : "")
+			return (
+				/[gy]/.test(flags) ||
+				(!!typeFlags &&
+					getUnionTypes(typeFlags).some(
+						(type) => type.isStringLiteral() && /[gy]/.test(type.value),
+					))
 			);
 		}
 
