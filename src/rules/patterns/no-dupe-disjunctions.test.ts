@@ -1458,6 +1458,374 @@ regex("(?:c)?");
 				},
 			],
 		},
+		// What's left of a range is escaped if it'd change what the class matches
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\]|[\\]-^]");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 11,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\\]-^]");
+`,
+						},
+					],
+				},
+				{
+					column: 13,
+					endColumn: 16,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "replaceRange",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\]|[\\^]");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex(",|[a,--b]");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 9,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("[a,--b]");
+`,
+						},
+					],
+				},
+				{
+					column: 12,
+					endColumn: 13,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "replaceRange",
+							output: String.raw`
+import { regex } from "arkregex";
+regex(",|[a\\-b]");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\x01|[\\0-\\x011]");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 13,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\\0-\\x011]");
+`,
+						},
+					],
+				},
+				{
+					column: 19,
+					endColumn: 24,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "replaceRange",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\x01|[\\x001]");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("%|[&%-&]", "v");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 9,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("[&%-&]", "v");
+`,
+						},
+					],
+				},
+				{
+					column: 12,
+					endColumn: 13,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "replaceRange",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("%|[&\\&]", "v");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\]|[a\\]-^]");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 11,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[a\\]-^]");
+`,
+						},
+					],
+				},
+				{
+					column: 14,
+					endColumn: 17,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "replaceRange",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\]|[a^]");
+`,
+						},
+					],
+				},
+			],
+		},
+		// [\00-9] would start with an octal escape
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("/|[\\0/-9]");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 9,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\\0/-9]");
+`,
+						},
+					],
+				},
+				{ column: 14, endColumn: 15, line: 3, messageId: "prefixNestedSubset" },
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("a|[\\0-a]");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 9,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\\0-a]");
+`,
+						},
+					],
+				},
+				{
+					column: 15,
+					endColumn: 16,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "replaceRange",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("a|[\\0-\\x60]");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\0|[\\0-a]");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 11,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\\0-a]");
+`,
+						},
+					],
+				},
+				{
+					column: 13,
+					endColumn: 16,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "replaceRange",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\0|[\\x01-a]");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("\u0103|[\u0100-\u0103]");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 9,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: `
+import { regex } from "arkregex";
+regex("[\u0100-\u0103]");
+`,
+						},
+					],
+				},
+				{
+					column: 13,
+					endColumn: 14,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "replaceRange",
+							output: `
+import { regex } from "arkregex";
+regex("\u0103|[\u0100-\\\\u0102]");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\u{1f603}|[\\u{1f600}-\\u{1f603}]", "u");
+`,
+			errors: [
+				{
+					column: 8,
+					endColumn: 18,
+					line: 3,
+					messageId: "subset",
+					suggestions: [
+						{
+							messageId: "remove",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("[\\u{1f600}-\\u{1f603}]", "u");
+`,
+						},
+					],
+				},
+				{
+					column: 31,
+					endColumn: 41,
+					line: 3,
+					messageId: "prefixNestedSubset",
+					suggestions: [
+						{
+							messageId: "replaceRange",
+							output: String.raw`
+import { regex } from "arkregex";
+regex("\\u{1f603}|[\\u{1f600}-\\u{1f602}]", "u");
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		// Prefixes only cover alternatives if nothing has to match right after them
