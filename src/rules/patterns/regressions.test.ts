@@ -2887,6 +2887,21 @@ regex("[\\P{L}\\u1C89]", "u");
 	valid: [],
 });
 
+// refa doesn't know newer scripts at all, so patterns with them are reported without fixes
+ruleTester.run("newer properties", preferD, {
+	invalid: [
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[0-9]\\p{Script=Kawi}", "u");
+`,
+			errors: [{ messageId: "unexpected" }],
+			output: null,
+		},
+	],
+	valid: [],
+});
+
 // Callbacks in arguments' objects and arrays, overloads with any names, and compared flags
 ruleTester.run("more flags of checked callbacks", requireUnicodeRegexp, {
 	invalid: [
