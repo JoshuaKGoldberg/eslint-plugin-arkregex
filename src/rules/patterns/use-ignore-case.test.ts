@@ -5,6 +5,70 @@ const ruleTester = createRuleTester();
 
 ruleTester.run("use-ignore-case", rule, {
 	invalid: [
+		// Without the letters, what's left would mean something else, as in [A-C1-9]
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[A-C1a-c-9]");
+`,
+			errors: [{ messageId: "unexpected" }],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[A^-a]");
+`,
+			errors: [{ messageId: "unexpected" }],
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[a\\0A1]");
+`,
+			errors: [{ messageId: "unexpected" }],
+		},
+		// Or wouldn't be valid
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[B-C1b-c-\\d]", "u");
+`,
+			errors: [{ messageId: "unexpected" }],
+		},
+		// Classes and strings that can be removed as a whole
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[A\\q{a}1]", "v");
+`,
+			errors: [{ messageId: "unexpected" }],
+			output: String.raw`
+import { regex } from "arkregex";
+regex("[\\q{a}1]", "iv");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[A[a]1]", "v");
+`,
+			errors: [{ messageId: "unexpected" }],
+			output: `
+import { regex } from "arkregex";
+regex("[[a]1]", "iv");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[1[Aa]]", "v");
+`,
+			errors: [{ messageId: "unexpected" }],
+			output: `
+import { regex } from "arkregex";
+regex("[1[A]]", "iv");
+`,
+		},
 		{
 			code: `
 import { regex } from "arkregex";
