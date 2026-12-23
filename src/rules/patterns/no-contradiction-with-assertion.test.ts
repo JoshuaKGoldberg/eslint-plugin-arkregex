@@ -197,5 +197,9 @@ regex("a{0}^", "m");
 import { regex } from "arkregex";
 regex("(?:$)+a?");
 `,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?:-\\b)+a?");
+`,
 	],
 });

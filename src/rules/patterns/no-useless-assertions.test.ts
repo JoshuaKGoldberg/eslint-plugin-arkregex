@@ -1426,6 +1426,20 @@ regex("(?=(?=a)\\w(?<=b?a))a");
 				},
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?=a(?=b)c)a");
+`,
+			errors: [
+				{
+					column: 12,
+					endColumn: 17,
+					line: 3,
+					messageId: "alwaysForLookaround",
+				},
+			],
+		},
 	],
 	valid: [
 		String.raw`
@@ -1578,6 +1592,10 @@ regex("(?=\\w\\b)a");
 		String.raw`
 import { regex } from "arkregex";
 regex("(?=\\w(?:\\b))a");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?=(?!b)\\w{2})a");
 `,
 	],
 });

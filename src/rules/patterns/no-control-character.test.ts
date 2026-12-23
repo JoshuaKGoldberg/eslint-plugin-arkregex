@@ -293,6 +293,10 @@ regex(regex("\u0001").source);
 `,
 			errors: [{ column: 14, endColumn: 20, line: 3, messageId: "unexpected" }],
 		},
+		{
+			code: '\nimport { regex } from "arkregex";\nconst a = "\\u0001" as const;\nregex(`${a}b`);\nconsole.log(a);\n',
+			errors: [{ column: 7, endColumn: 14, line: 4, messageId: "unexpected" }],
+		},
 	],
 	valid: [
 		String.raw`

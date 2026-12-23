@@ -198,6 +198,20 @@ regex("(?i:(a*)(\\1))+b");
 				{ column: 8, endColumn: 4, endLine: 4, line: 3, messageId: "trade" },
 			],
 		},
+		{
+			code: '\nimport { regex } from "arkregex";\nregex(`a+(?:\n?a+\n?a+)b`);\n',
+			errors: [
+				{ column: 8, endColumn: 4, endLine: 4, line: 3, messageId: "trade" },
+				{ column: 8, endColumn: 4, endLine: 5, line: 3, messageId: "trade" },
+				{ column: 2, endColumn: 4, endLine: 5, line: 4, messageId: "trade" },
+			],
+		},
+		{
+			code: '\nimport { regex } from "arkregex";\nregex(`(?<=ba+\n?a+)`);\n',
+			errors: [
+				{ column: 13, endColumn: 4, endLine: 4, line: 3, messageId: "trade" },
+			],
+		},
 	],
 	valid: [
 		`

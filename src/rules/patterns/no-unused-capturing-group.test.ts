@@ -1684,5 +1684,10 @@ if (match) {
 import { regex } from "arkregex";
 value.split(regex("(a)"));
 `,
+		// Anything could be read by a name that isn't an index
+		`
+import { regex } from "arkregex";
+console.log(regex("(a)").exec(value)["nope"]);
+`,
 	],
 });
