@@ -1,5 +1,7 @@
 # no-potentially-useless-backreference
 
+📝 Disallow backreferences to groups that might not have matched.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

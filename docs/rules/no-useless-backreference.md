@@ -1,5 +1,7 @@
 # no-useless-backreference
 
+📝 Disallow backreferences that always match the empty string.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

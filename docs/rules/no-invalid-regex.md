@@ -1,5 +1,7 @@
 # no-invalid-regex
 
+📝 Disallow invalid patterns and flags in `regex()` and `regex.as()`.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

@@ -1,5 +1,7 @@
 # no-control-character
 
+📝 Disallow control characters that don't have their own escape.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).

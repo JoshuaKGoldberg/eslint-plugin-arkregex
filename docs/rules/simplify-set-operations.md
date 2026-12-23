@@ -1,5 +1,7 @@
 # simplify-set-operations
 
+📝 Enforce that character class set operations are written in the simplest way.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

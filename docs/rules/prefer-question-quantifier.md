@@ -1,5 +1,7 @@
 # prefer-question-quantifier
 
+📝 Prefer `?` over `{0,1}` and empty alternatives.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

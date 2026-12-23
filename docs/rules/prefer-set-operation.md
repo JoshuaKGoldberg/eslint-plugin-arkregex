@@ -1,5 +1,7 @@
 # prefer-set-operation
 
+📝 Prefer character class set operations over lookarounds.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).

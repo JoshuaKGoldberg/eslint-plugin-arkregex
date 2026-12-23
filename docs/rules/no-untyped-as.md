@@ -1,5 +1,7 @@
 # no-untyped-as
 
+📝 Disallow `regex.as()` without type arguments on patterns that `regex()` can infer.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).

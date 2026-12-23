@@ -1,5 +1,7 @@
 # no-legacy-features
 
+📝 Disallow `.compile()` and static `RegExp` properties such as `RegExp.$1`.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

@@ -1,5 +1,7 @@
 # no-as
 
+📝 Disallow `regex.as()`, whose types aren't inferred from its pattern.
+
 💼 This rule is enabled in the 🔒 `strict` config.
 
 <!-- end auto-generated rule header -->

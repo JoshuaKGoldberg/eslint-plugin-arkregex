@@ -1,5 +1,7 @@
 # confusing-quantifier
 
+📝 Disallow quantifiers that need a match, but whose element can be empty.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

@@ -1,5 +1,7 @@
 # no-useless-dollar-replacements
 
+📝 Disallow `$` replacements that refer to missing groups.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

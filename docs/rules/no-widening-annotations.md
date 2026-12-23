@@ -1,5 +1,7 @@
 # no-widening-annotations
 
+📝 Disallow type annotations that discard the types arkregex infers.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).

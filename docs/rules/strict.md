@@ -1,5 +1,7 @@
 # strict
 
+📝 Disallow syntax that's only allowed for backwards compatibility.
+
 💼 This rule is enabled in the 🔒 `strict` config.
 
 🔧💡 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix) and manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).

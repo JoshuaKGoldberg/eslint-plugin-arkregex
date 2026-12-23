@@ -1,5 +1,7 @@
 # no-useless-set-operand
 
+📝 Disallow operands that have no effect in character class set operations.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

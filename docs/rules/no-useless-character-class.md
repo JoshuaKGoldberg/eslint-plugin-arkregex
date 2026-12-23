@@ -1,5 +1,7 @@
 # no-useless-character-class
 
+📝 Disallow character classes with only one character.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

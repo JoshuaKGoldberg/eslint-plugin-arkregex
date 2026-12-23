@@ -1,5 +1,7 @@
 # no-empty-capturing-group
 
+📝 Disallow capturing groups that only capture empty strings.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

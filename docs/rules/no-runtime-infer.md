@@ -1,5 +1,7 @@
 # no-runtime-infer
 
+📝 Disallow using the type-only `infer` properties of patterns as values.
+
 💼 This rule is enabled in the ☑️ `recommendedTypeChecked` config.
 
 💭 This rule requires [type information](https://typescript-eslint.io/linting/typed-linting).

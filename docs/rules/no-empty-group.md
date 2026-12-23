@@ -1,5 +1,7 @@
 # no-empty-group
 
+📝 Disallow empty groups.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

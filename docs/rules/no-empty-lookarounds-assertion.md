@@ -1,5 +1,7 @@
 # no-empty-lookarounds-assertion
 
+📝 Disallow empty lookaheads and lookbehinds.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

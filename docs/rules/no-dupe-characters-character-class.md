@@ -1,5 +1,7 @@
 # no-dupe-characters-character-class
 
+📝 Disallow duplicate characters in character classes.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

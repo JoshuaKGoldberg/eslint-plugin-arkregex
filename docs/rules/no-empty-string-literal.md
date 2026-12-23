@@ -1,5 +1,7 @@
 # no-empty-string-literal
 
+📝 Disallow empty string literals in character classes.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 <!-- end auto-generated rule header -->

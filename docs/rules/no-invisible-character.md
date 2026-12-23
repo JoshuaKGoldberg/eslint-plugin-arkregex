@@ -1,5 +1,7 @@
 # no-invisible-character
 
+📝 Disallow invisible characters that aren't escaped.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

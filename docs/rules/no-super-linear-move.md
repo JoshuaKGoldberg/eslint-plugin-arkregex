@@ -1,5 +1,7 @@
 # no-super-linear-move
 
+📝 Disallow quantifiers that cause quadratic time while looking for where a match starts.
+
 💼 This rule is enabled in the 🔒 `strict` config.
 
 <!-- end auto-generated rule header -->

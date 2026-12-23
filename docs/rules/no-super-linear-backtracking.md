@@ -1,5 +1,7 @@
 # no-super-linear-backtracking
 
+📝 Disallow quantifiers that can be exploited to cause exponential or polynomial backtracking.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).

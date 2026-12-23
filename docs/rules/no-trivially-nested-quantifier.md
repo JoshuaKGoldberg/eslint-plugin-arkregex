@@ -1,5 +1,7 @@
 # no-trivially-nested-quantifier
 
+📝 Disallow nested quantifiers that can be written as one.
+
 💼 This rule is enabled in the 🎨 `stylistic` config.
 
 🔧 This rule is automatically fixable by the [`--fix` CLI option](https://eslint.org/docs/latest/user-guide/command-line-interface#--fix).

@@ -1,5 +1,7 @@
 # no-unused-capturing-group
 
+📝 Disallow capturing groups that are never used.
+
 💼 This rule is enabled in the following configs: ✅ `recommended`, ☑️ `recommendedTypeChecked`.
 
 💡 This rule is manually fixable by [editor suggestions](https://eslint.org/docs/latest/use/core-concepts#rule-suggestions).
