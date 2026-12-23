@@ -112,6 +112,29 @@ regex(
 				},
 			],
 		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("(?:a(?!b)){1}b?");
+`,
+			errors: [
+				{
+					column: 21,
+					endColumn: 23,
+					line: 3,
+					messageId: "cannotEnterQuantifier",
+					suggestions: [
+						{
+							messageId: "removeQuantifier",
+							output: `
+import { regex } from "arkregex";
+regex("(?:a(?!b)){1}");
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		String.raw`
@@ -145,6 +168,19 @@ regex("(?:aa|a\\b)-?a");
 		String.raw`
 import { regex } from "arkregex";
 regex("(?:aa|a\\b)-?a", "v");
+`,
+		// These match "b" by skipping the group with the assertion
+		`
+import { regex } from "arkregex";
+regex("(?:a(?!b))?b?");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?:a(?!b))?(?:b|c)");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?=a)?b?");
 `,
 	],
 });
