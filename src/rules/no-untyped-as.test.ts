@@ -527,6 +527,27 @@ regex("\u{1f600}?", "u");
 				},
 			],
 		},
+		// TypeScript reports returns outside of functions, but they still parse
+		{
+			code: `
+import { regex } from "arkregex";
+return regex.as("a");
+`,
+			errors: [
+				{
+					messageId: "untyped",
+					suggestions: [
+						{
+							messageId: "useRegex",
+							output: `
+import { regex } from "arkregex";
+return regex("a");
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		// regex() would reject these

@@ -1577,6 +1577,54 @@ value.match(regex("a") as Regex<"a"> | undefined);
 `,
 			errors: [{ messageId: "preferExec" }],
 		},
+		// The ( isn't what the statement starts with, so it can't continue the one before
+		{
+			code: `
+import { regex, type Regex } from "arkregex";
+declare const value: string;
+declare function log(value: boolean): void;
+log(value.match(regex("a") as Regex<"a">) !== null);
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex, type Regex } from "arkregex";
+declare const value: string;
+declare function log(value: boolean): void;
+log((regex("a") as Regex<"a">).exec(value) !== null);
+`,
+						},
+					],
+				},
+			],
+		},
+		// TypeScript reports returns outside of functions, but they still parse
+		{
+			code: `
+import { regex } from "arkregex";
+declare const value: string;
+return value.match(regex("a"));
+`,
+			errors: [
+				{
+					messageId: "preferExec",
+					suggestions: [
+						{
+							messageId: "useExec",
+							output: `
+import { regex } from "arkregex";
+declare const value: string;
+return regex("a").exec(value);
+`,
+						},
+					],
+				},
+			],
+		},
 	],
 	valid: [
 		`value.match(regex("a"));`,
