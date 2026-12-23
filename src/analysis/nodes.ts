@@ -323,11 +323,6 @@ export function getStringValueRange(
 	endOffset: number,
 	exact = false,
 ): AST.Range | null {
-	if (!node.range) {
-		// no range information
-		return null;
-	}
-
 	const value =
 		node.type === "Literal" ? node.value : node.quasis[0].value.cooked;
 
@@ -336,8 +331,8 @@ export function getStringValueRange(
 	}
 
 	return getRawValueRange(
-		sourceCode.text.slice(node.range[0] + 1, node.range[1] - 1),
-		node.range[0] + 1,
+		sourceCode.text.slice(node.range![0] + 1, node.range![1] - 1),
+		node.range![0] + 1,
 		value,
 		startOffset,
 		endOffset,
@@ -491,7 +486,7 @@ export function isStringLiteral(
  */
 function getPropertyName(
 	node: MemberExpression,
-	context?: Rule.RuleContext,
+	context: Rule.RuleContext,
 ): null | string {
 	const prop = node.property;
 	if (prop.type === "PrivateIdentifier") {
@@ -502,15 +497,7 @@ function getPropertyName(
 		return (prop as Identifier).name;
 	}
 
-	if (context) {
-		return getStringIfConstant(context, prop);
-	}
-
-	if (isStringLiteral(prop)) {
-		return prop.value;
-	}
-
-	return null;
+	return getStringIfConstant(context, prop);
 }
 
 /**

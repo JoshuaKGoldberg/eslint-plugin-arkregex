@@ -139,21 +139,17 @@ function* iterateReferencesForExpression(
 			yield { node, type: "unknown" };
 		}
 	} else if (parent.type === "VariableDeclarator") {
-		if (parent.init === node) {
-			const pp = getParent(getParent(parent));
-			if (pp?.type === "ExportNamedDeclaration") {
-				yield { node, type: "exported" };
-			}
-
-			yield* iterateReferencesForESPattern(
-				node,
-				parent.id,
-				context,
-				alreadyChecked,
-			);
-		} else {
-			yield { node, type: "unknown" };
+		const pp = getParent(getParent(parent));
+		if (pp?.type === "ExportNamedDeclaration") {
+			yield { node, type: "exported" };
 		}
+
+		yield* iterateReferencesForESPattern(
+			node,
+			parent.id,
+			context,
+			alreadyChecked,
+		);
 	} else if (parent.type === "CallExpression") {
 		const argIndex = parent.arguments.indexOf(node);
 		if (argIndex > -1) {
@@ -182,11 +178,7 @@ function* iterateReferencesForExpression(
 	) {
 		yield { node, type: "exported" };
 	} else if (parent.type === "ForOfStatement") {
-		if (parent.right === node) {
-			yield { for: parent, node, type: "iteration" };
-		} else {
-			yield { node, type: "unknown" };
-		}
+		yield { for: parent, node, type: "iteration" };
 	} else if (
 		parent.type === "IfStatement" ||
 		parent.type === "ConditionalExpression" ||

@@ -80,9 +80,9 @@ export function baseParseReplacements<T, E extends { value: string }>(
 					});
 					return true;
 				}
-
-				index--;
 			}
+
+			index--;
 
 			return false;
 		}
