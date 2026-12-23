@@ -66,7 +66,7 @@ export function* extractPropertyReferences(
 		} else {
 			if (ref.node !== node && isShallowCopy(ref.node)) {
 				yield* iteratePropertyReferencesForShallowCopy(ref.node, context);
-				return;
+				continue;
 			}
 
 			yield { node: ref.node, type: "unknown" };
