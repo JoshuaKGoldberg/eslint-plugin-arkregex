@@ -47,6 +47,10 @@ describe(getMatcher, () => {
 		expect(getMatcher("(?=a)(?:a+)+$", "")).toBeUndefined();
 	});
 
+	it("returns undefined for a pattern with a property that refa doesn't know", () => {
+		expect(getMatcher("\\p{Script=Kawi}", "u")).toBeUndefined();
+	});
+
 	it("doesn't run the engine on long strings", () => {
 		const matcher = getMatcher("(?=a)a", "")!;
 

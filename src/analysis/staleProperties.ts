@@ -8,7 +8,8 @@ const stale = new Map<string, boolean>();
 
 /**
  * Whether a pattern uses a Unicode property that refa's data has differently
- * from the running engine, as in \p{L} with letters added in Unicode 16 and 17.
+ * from the running engine, as in \p{L} with letters added in Unicode 16 and 17,
+ * or doesn't have at all.
  * Then analysis of it isn't reliable, so changing the pattern could change its matches.
  */
 export function hasStaleProperty(pattern: AST.Pattern) {
@@ -41,21 +42,26 @@ function getEngineRanges(source: string) {
 	return ranges;
 }
 
-function isSame(chars: CharSet, source: string) {
+/** The characters refa has for a property, if it knows the property at all. */
+function getKnownChars(node: AST.CharacterUnicodePropertyCharacterSet) {
 	try {
-		const engine = getEngineRanges(source);
-
-		return (
-			engine.length === chars.ranges.length &&
-			engine.every(
-				({ max, min }, i) =>
-					chars.ranges[i].min === min && chars.ranges[i].max === max,
-			)
-		);
+		return toUnicodeSet({ ...node, negate: false }, { unicode: true }).chars;
 	} catch {
-		// The engine doesn't know the property at all
-		return false;
+		// Such as scripts added to Unicode since its data
+		return undefined;
 	}
+}
+
+function isSame(chars: CharSet, source: string) {
+	const engine = getEngineRanges(source);
+
+	return (
+		engine.length === chars.ranges.length &&
+		engine.every(
+			({ max, min }, i) =>
+				chars.ranges[i].min === min && chars.ranges[i].max === max,
+		)
+	);
 }
 
 function isStale(node: AST.CharacterUnicodePropertyCharacterSet) {
@@ -65,15 +71,9 @@ function isStale(node: AST.CharacterUnicodePropertyCharacterSet) {
 	let cached = stale.get(source);
 
 	if (cached === undefined) {
-		cached = !isSame(
-			toUnicodeSet(
-				{ ...node, negate: false },
-				{
-					unicode: true,
-				},
-			).chars,
-			source,
-		);
+		const known = getKnownChars(node);
+
+		cached = !known || !isSame(known, source);
 		stale.set(source, cached);
 	}
 
