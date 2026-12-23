@@ -8,14 +8,14 @@ ruleTester.run("no-empty-string-literal", rule, {
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{}]", "v")
+regex("[\\q{}]", "v");
 `,
 			errors: [{ column: 9, endColumn: 14, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{|}]", "v")
+regex("[\\q{|}]", "v");
 `,
 			errors: [{ column: 9, endColumn: 15, line: 3, messageId: "unexpected" }],
 		},
@@ -23,27 +23,27 @@ regex("[\\q{|}]", "v")
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{a}]", "v")
+regex("[\\q{a}]", "v");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{abc}]", "v")
+regex("[\\q{abc}]", "v");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{a|}]", "v")
+regex("[\\q{a|}]", "v");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{abc|}]", "v")
+regex("[\\q{abc|}]", "v");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{|a}]", "v")
+regex("[\\q{|a}]", "v");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{|abc}]", "v")
+regex("[\\q{|abc}]", "v");
 `,
 	],
 });

@@ -8,35 +8,28 @@ ruleTester.run("no-empty-character-class", rule, {
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[]")
+regex("[]");
 `,
 			errors: [{ column: 8, endColumn: 10, line: 3, messageId: "empty" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("abc[]")
+regex("abc[]");
 `,
 			errors: [{ column: 11, endColumn: 13, line: 3, messageId: "empty" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("([])")
+regex("([])");
 `,
 			errors: [{ column: 9, endColumn: 11, line: 3, messageId: "empty" }],
 		},
 		{
-			code: `
-import { regex } from "arkregex";
-regex("[]");
-`,
-			errors: [{ column: 8, endColumn: 10, line: 3, messageId: "empty" }],
-		},
-		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[^\\s\\S]")
+regex("[^\\s\\S]");
 `,
 			errors: [
 				{ column: 8, endColumn: 17, line: 3, messageId: "cannotMatchAny" },
@@ -45,7 +38,7 @@ regex("[^\\s\\S]")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[^\\da-zA-Z_\\W]")
+regex("[^\\da-zA-Z_\\W]");
 `,
 			errors: [
 				{ column: 8, endColumn: 24, line: 3, messageId: "cannotMatchAny" },
@@ -54,7 +47,7 @@ regex("[^\\da-zA-Z_\\W]")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a[[a&&b]]", "v")
+regex("a[[a&&b]]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 17, line: 3, messageId: "cannotMatchAny" },
@@ -64,7 +57,7 @@ regex("a[[a&&b]]", "v")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a[a&&b]", "v")
+regex("a[a&&b]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 15, line: 3, messageId: "cannotMatchAny" },
@@ -74,55 +67,55 @@ regex("a[a&&b]", "v")
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("[a]")
+regex("[a]");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a-z]")
+regex("[a-z]");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a]?")
+regex("[a]?");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a]*")
+regex("[a]*");
 `,
 		`
 import { regex } from "arkregex";
-regex("[[]")
+regex("[[]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\[]")
+regex("\\[]");
 `,
 		`
 import { regex } from "arkregex";
-regex("[^]")
+regex("[^]");
 `,
 		`
 import { regex } from "arkregex";
-regex("[()]")
+regex("[()]");
 `,
 		`
 import { regex } from "arkregex";
-regex("[ ]")
+regex("[ ]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]")
+regex("[\\s\\S]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\da-zA-Z_\\W]")
+regex("[\\da-zA-Z_\\W]");
 `,
 		`
 import { regex } from "arkregex";
-regex("a[[[ab]&&b]]", "v")
+regex("a[[[ab]&&b]]", "v");
 `,
 		`
 import { regex } from "arkregex";
-regex("a[[ab]&&b]", "v")
+regex("a[[ab]&&b]", "v");
 `,
 	],
 });

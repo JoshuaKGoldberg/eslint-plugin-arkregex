@@ -51,9 +51,15 @@ const ruleTester = createRuleTester();
 ruleTester.run("no-invisible-character after spaces", noInvisibleCharacter, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("a b  c\u00a0d");`,
-			errors: [{ column: 48, endColumn: 49, messageId: "unexpected" }],
-			output: String.raw`import { regex } from "arkregex"; regex("a b  c\xa0d");`,
+			code: `
+import { regex } from "arkregex";
+regex("a b  c\u00a0d");
+`,
+			errors: [{ column: 14, endColumn: 15, messageId: "unexpected" }],
+			output: String.raw`
+import { regex } from "arkregex";
+regex("a b  c\xa0d");
+`,
 		},
 	],
 	valid: [],
@@ -62,43 +68,74 @@ ruleTester.run("no-invisible-character after spaces", noInvisibleCharacter, {
 ruleTester.run("modifiers", noUselessNonCapturingGroup, {
 	invalid: [],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("(?-m:\\B)*a");`,
-		`import { regex } from "arkregex"; regex("(?i:a)b");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?-m:\\B)*a");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?i:a)b");
+`,
 
 		// Assertions can only be quantified in groups
-		`import { regex } from "arkregex"; regex("(?:(?!b)){0,2}");`,
+		`
+import { regex } from "arkregex";
+regex("(?:(?!b)){0,2}");
+`,
 	],
 });
 
 ruleTester.run("nested modifiers", noTriviallyNestedQuantifier, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("(?i:a+)+");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("(?i:a+)+");
+`,
+	],
 });
 
 ruleTester.run("modifiers are valid", strict, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("(?i:a)");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("(?i:a)");
+`,
+	],
 });
 
 ruleTester.run("empty quantifiers in loops", optimalQuantifierConcatenation, {
 	invalid: [],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("(?:,{1,2}|\\'{0})*a{0,}");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?:,{1,2}|\\'{0})*a{0,}");
+`,
 	],
 });
 
 ruleTester.run("the i flag with backreferences", noUselessFlag, {
 	invalid: [],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("(\\w)\\1", "i");`,
-		String.raw`import { regex } from "arkregex"; regex("(?<a>\\w)\\k<a>", "i");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(\\w)\\1", "i");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?<a>\\w)\\k<a>", "i");
+`,
 	],
 });
 
 ruleTester.run("halves of emoji", noDupeCharactersCharacterClass, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("[👍👎]");`,
+			code: `
+import { regex } from "arkregex";
+regex("[👍👎]");
+`,
 			errors: [{ messageId: "duplicate" }],
 			output: null,
 		},
@@ -109,7 +146,10 @@ ruleTester.run("halves of emoji", noDupeCharactersCharacterClass, {
 ruleTester.run("halves of emoji in quantifiers", noUselessQuantifier, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("👍{1}");`,
+			code: `
+import { regex } from "arkregex";
+regex("👍{1}");
+`,
 			errors: [{ messageId: "constOne" }],
 			output: null,
 		},
@@ -120,35 +160,66 @@ ruleTester.run("halves of emoji in quantifiers", noUselessQuantifier, {
 ruleTester.run("quantifiers that skip empty matches", noUselessQuantifier, {
 	invalid: [],
 	valid: [
-		`import { regex } from "arkregex"; regex("(?:a??)?");`,
-		`import { regex } from "arkregex"; regex("(?:|a)?");`,
+		`
+import { regex } from "arkregex";
+regex("(?:a??)?");
+`,
+		`
+import { regex } from "arkregex";
+regex("(?:|a)?");
+`,
 	],
 });
 
 ruleTester.run("dots", preferSetOperation, {
 	invalid: [],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("(?!\\d).", "v");`,
-		String.raw`import { regex } from "arkregex"; regex("(?=\\w).", "v");`,
-		String.raw`import { regex } from "arkregex"; regex("[\\q{ab|c}](?<!\\w)", "v");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?!\\d).", "v");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?=\\w).", "v");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\\q{ab|c}](?<!\\w)", "v");
+`,
 	],
 });
 
 ruleTester.run("emoji in classes", preferCharacterClass, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("^(?:👍|👎|🤷)$", "u");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("^(?:👍|👎|🤷)$", "u");
+`,
+	],
 });
 
 ruleTester.run("modifiers in alternatives", preferCharacterClass, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("x(?-i:a|A|b)", "i");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("x(?-i:a|A|b)", "i");
+`,
+	],
 });
 
 ruleTester.run("empty strings in classes", noUselessStringLiteral, {
 	invalid: [],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("[\\q{a|}]", "v");`,
-		String.raw`import { regex } from "arkregex"; regex("[\\q{a||b}]", "v");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\\q{a|}]", "v");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\\q{a||b}]", "v");
+`,
 	],
 });
 
@@ -158,9 +229,18 @@ ruleTester.run(
 	{
 		invalid: [],
 		valid: [
-			`import { regex } from "arkregex"; regex("(?:abc||def|)");`,
-			`import { regex } from "arkregex"; regex("(?:a??|)b?");`,
-			`import { regex } from "arkregex"; regex("(?i:ab|)c");`,
+			`
+import { regex } from "arkregex";
+regex("(?:abc||def|)");
+`,
+			`
+import { regex } from "arkregex";
+regex("(?:a??|)b?");
+`,
+			`
+import { regex } from "arkregex";
+regex("(?i:ab|)c");
+`,
 		],
 	},
 );
@@ -168,39 +248,69 @@ ruleTester.run(
 ruleTester.run("flags in modifiers", optimalQuantifierConcatenation, {
 	invalid: [],
 	valid: [
-		`import { regex } from "arkregex"; regex("(?-i:[A-Z])[a-z]+", "i");`,
-		`import { regex } from "arkregex"; regex("a+(?i:a)b");`,
+		`
+import { regex } from "arkregex";
+regex("(?-i:[A-Z])[a-z]+", "i");
+`,
+		`
+import { regex } from "arkregex";
+regex("a+(?i:a)b");
+`,
 	],
 });
 
 ruleTester.run("flags in modifiers for classes", preferW, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("(?-i:[a-z0-9_])b", "i");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("(?-i:[a-z0-9_])b", "i");
+`,
+	],
 });
 
 ruleTester.run("flags in modifiers for assertions", noUselessAssertions, {
 	invalid: [],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("a(?-m:$)\nb", "m");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("a(?-m:$)\nb", "m");
+`,
 	],
 });
 
 ruleTester.run("flags in modifiers for disjunctions", noDupeDisjunctions, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("(?-i:a)|A", "i");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("(?-i:a)|A", "i");
+`,
+	],
 });
 
 ruleTester.run("replacements that arkregex rejects", noUselessCharacterClass, {
 	invalid: [],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("[\\n]");`,
-		String.raw`import { regex } from "arkregex"; regex("[\\x41]");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\\n]");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\\x41]");
+`,
 	],
 });
 
 ruleTester.run("anchors that arkregex rejects", preferPredefinedAssertion, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("^add(?:,|(?![^]))(.*)");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("^add(?:,|(?![^]))(.*)");
+`,
+	],
 });
 
 ruleTester.run(
@@ -208,44 +318,82 @@ ruleTester.run(
 	noTriviallyNestedAssertion,
 	{
 		invalid: [],
-		valid: [`import { regex } from "arkregex"; regex("(a(?=$)|b)c?");`],
+		valid: [
+			`
+import { regex } from "arkregex";
+regex("(a(?=$)|b)c?");
+`,
+		],
 	},
 );
 
 ruleTester.run("where flags are added", useIgnoreCase, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex(("[a-zA-Z]"));`,
+			code: `
+import { regex } from "arkregex";
+regex(("[a-zA-Z]"));
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; regex(("[a-z]"), "i");`,
+			output: `
+import { regex } from "arkregex";
+regex(("[a-z]"), "i");
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("[a-zA-Z]",);`,
+			code: `
+import { regex } from "arkregex";
+regex("[a-zA-Z]",);
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; regex("[a-z]", "i");`,
+			output: `
+import { regex } from "arkregex";
+regex("[a-z]", "i");
+`,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("\0[a-zA-Z]");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\0[a-zA-Z]");
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: String.raw`import { regex } from "arkregex"; regex("\x00[a-z]", "i");`,
+			output: String.raw`
+import { regex } from "arkregex";
+regex("\x00[a-z]", "i");
+`,
 		},
 	],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("[[\\q{}\\q{bc}d]&&[]]", "v");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[[\\q{}\\q{bc}d]&&[]]", "v");
+`,
 	],
 });
 
 ruleTester.run("escapes in patterns whose flags change", noUselessFlag, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("\x1b\\[\\d+", "i");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\x1b\\[\\d+", "i");
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: String.raw`import { regex } from "arkregex"; regex("\x1b\\[\\d+");`,
+			output: String.raw`
+import { regex } from "arkregex";
+regex("\x1b\\[\\d+");
+`,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("[\ud800-\udbff]", "m");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[\ud800-\udbff]", "m");
+`,
 			errors: [{ messageId: "uselessMultilineFlag" }],
-			output: String.raw`import { regex } from "arkregex"; regex("[\ud800-\udbff]");`,
+			output: String.raw`
+import { regex } from "arkregex";
+regex("[\ud800-\udbff]");
+`,
 		},
 	],
 	valid: [],
@@ -257,11 +405,20 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("[\\W-0-9]");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("[\\W-0-9]");
+`,
 				errors: [{ messageId: "subset" }, { messageId: "duplicate" }],
 				output: [
-					String.raw`import { regex } from "arkregex"; regex("[\\W-09]");`,
-					String.raw`import { regex } from "arkregex"; regex("[\\W09]");`,
+					String.raw`
+import { regex } from "arkregex";
+regex("[\\W-09]");
+`,
+					String.raw`
+import { regex } from "arkregex";
+regex("[\\W09]");
+`,
 				],
 			},
 		],
@@ -275,7 +432,10 @@ ruleTester.run(
 	{
 		invalid: [],
 		valid: [
-			String.raw`import { regex } from "arkregex"; regex("(?:(?<q>')|(?<q>\"))x\\k<q>");`,
+			String.raw`
+import { regex } from "arkregex";
+regex("(?:(?<q>')|(?<q>\"))x\\k<q>");
+`,
 		],
 	},
 );
@@ -283,12 +443,19 @@ ruleTester.run(
 ruleTester.run("types of constants", useIgnoreCase, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; const a: "[a-zA-Z]" = "[a-zA-Z]"; regex(a);`,
+			code: `
+import { regex } from "arkregex";
+const a: "[a-zA-Z]" = "[a-zA-Z]";
+regex(a);
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex.as<string>("[a-zA-Z]");`,
+			code: `
+import { regex } from "arkregex";
+regex.as<string>("[a-zA-Z]");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
@@ -301,12 +468,18 @@ ruleTester.run("types of constants", useIgnoreCase, {
 ruleTester.run("octal escapes made by fixes", noUselessNonCapturingGroup, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("\0(?:1)");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\0(?:1)");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex('x\0(?:5)x');`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex('x\0(?:5)x');
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
@@ -320,14 +493,26 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("x(?:a\u200db)y");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("x(?:a\u200db)y");
+`,
 				errors: [{ messageId: "unexpected" }],
-				output: String.raw`import { regex } from "arkregex"; regex("xa\u200dby");`,
+				output: String.raw`
+import { regex } from "arkregex";
+regex("xa\u200dby");
+`,
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("x(?:\u2800)y");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("x(?:\u2800)y");
+`,
 				errors: [{ messageId: "unexpected" }],
-				output: String.raw`import { regex } from "arkregex"; regex("x\u2800y");`,
+				output: String.raw`
+import { regex } from "arkregex";
+regex("x\u2800y");
+`,
 			},
 		],
 		valid: [],
@@ -337,28 +522,43 @@ ruleTester.run(
 ruleTester.run("backtracking with modifiers", noSuperLinearBacktracking, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^(?i:a*)A*b$");`,
+			code: `
+import { regex } from "arkregex";
+regex("^(?i:a*)A*b$");
+`,
 			errors: [{ messageId: "trade" }],
 		},
 	],
 	valid: [
-		`import { regex } from "arkregex"; regex("^(?-i:x)*(?-i:X)*y$", "i");`,
+		`
+import { regex } from "arkregex";
+regex("^(?-i:x)*(?-i:X)*y$", "i");
+`,
 	],
 });
 
 ruleTester.run("flag-independent rules with modifiers", noEmptyCharacterClass, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("(?i:x)[]");`,
+			code: `
+import { regex } from "arkregex";
+regex("(?i:x)[]");
+`,
 			errors: [{ messageId: "empty" }],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("x[^[^a--a]]", "v");`,
+			code: `
+import { regex } from "arkregex";
+regex("x[^[^a--a]]", "v");
+`,
 			errors: [{ messageId: "cannotMatchAny" }],
 		},
 	],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("x[^\\w--\\w]", "v");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("x[^\\w--\\w]", "v");
+`,
 	],
 });
 
@@ -366,14 +566,26 @@ ruleTester.run("flag-independent rules with modifiers", noEmptyCharacterClass, {
 ruleTester.run("nested negated classes", matchAny, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("x[^[^a--a]]", "v");`,
+			code: `
+import { regex } from "arkregex";
+regex("x[^[^a--a]]", "v");
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: String.raw`import { regex } from "arkregex"; regex("x[^[\\s\\S]]", "v");`,
+			output: String.raw`
+import { regex } from "arkregex";
+regex("x[^[\\s\\S]]", "v");
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("x[^[^a&&b]]", "v");`,
+			code: `
+import { regex } from "arkregex";
+regex("x[^[^a&&b]]", "v");
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: String.raw`import { regex } from "arkregex"; regex("x[^[\\s\\S]]", "v");`,
+			output: String.raw`
+import { regex } from "arkregex";
+regex("x[^[\\s\\S]]", "v");
+`,
 		},
 	],
 	valid: [],
@@ -385,33 +597,60 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("[\\s--_\\W]");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("[\\s--_\\W]");
+`,
 				errors: [
 					{ messageId: "subset" },
 					{ messageId: "subset" },
 					{ messageId: "duplicate" },
 				],
 				output: [
-					String.raw`import { regex } from "arkregex"; regex("[\\s-_\\W]");`,
-					String.raw`import { regex } from "arkregex"; regex("[-_\\W]");`,
-					String.raw`import { regex } from "arkregex"; regex("[_\\W]");`,
+					String.raw`
+import { regex } from "arkregex";
+regex("[\\s-_\\W]");
+`,
+					String.raw`
+import { regex } from "arkregex";
+regex("[-_\\W]");
+`,
+					String.raw`
+import { regex } from "arkregex";
+regex("[_\\W]");
+`,
 				],
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("[a\\D--0-9]");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("[a\\D--0-9]");
+`,
 				errors: [
 					{ messageId: "subset" },
 					{ messageId: "subset" },
 					{ messageId: "duplicate" },
 				],
-				output: String.raw`import { regex } from "arkregex"; regex("[\\D--0-9]");`,
+				output: String.raw`
+import { regex } from "arkregex";
+regex("[\\D--0-9]");
+`,
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("[\\sa-c\\s-c0-9]", "i");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("[\\sa-c\\s-c0-9]", "i");
+`,
 				errors: [{ messageId: "duplicate" }, { messageId: "subset" }],
 				output: [
-					String.raw`import { regex } from "arkregex"; regex("[\\sa-c-c0-9]", "i");`,
-					String.raw`import { regex } from "arkregex"; regex("[\\sa-c-0-9]", "i");`,
+					String.raw`
+import { regex } from "arkregex";
+regex("[\\sa-c-c0-9]", "i");
+`,
+					String.raw`
+import { regex } from "arkregex";
+regex("[\\sa-c-0-9]", "i");
+`,
 				],
 			},
 		],
@@ -422,14 +661,20 @@ ruleTester.run(
 ruleTester.run("types arkregex would widen", optimalQuantifierConcatenation, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^\\d\\d*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^\\d\\d*$");
+`,
 			errors: [
 				{
 					messageId: "combine",
 					suggestions: [
 						{
 							messageId: "widen",
-							output: String.raw`import { regex } from "arkregex"; regex("^\\d+$");`,
+							output: String.raw`
+import { regex } from "arkregex";
+regex("^\\d+$");
+`,
 						},
 					],
 				},
@@ -443,7 +688,10 @@ ruleTester.run("types arkregex would widen", optimalQuantifierConcatenation, {
 ruleTester.run("calls with type arguments", preferPlusQuantifier, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex<"a{1,}">("a{1,}");`,
+			code: `
+import { regex } from "arkregex";
+regex<"a{1,}">("a{1,}");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
@@ -454,7 +702,10 @@ ruleTester.run("calls with type arguments", preferPlusQuantifier, {
 ruleTester.run("flags in type arguments", sortFlags, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex<"a", "ig">("a", "ig");`,
+			code: `
+import { regex } from "arkregex";
+regex<"a", "ig">("a", "ig");
+`,
 			errors: [{ messageId: "unsorted" }],
 			output: null,
 		},
@@ -465,25 +716,42 @@ ruleTester.run("flags in type arguments", sortFlags, {
 ruleTester.run("patterns ending in a zero-width space", noUselessQuantifier, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("a\u200b{1}");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("a\u200b{1}");
+`,
 			errors: [{ messageId: "constOne" }],
 			output: null,
 		},
 	],
 	// (\d*)? and (\d*) differ in whether the group is undefined, and in its type
-	valid: [String.raw`import { regex } from "arkregex"; regex("(\\d*)?x");`],
+	valid: [
+		String.raw`
+import { regex } from "arkregex";
+regex("(\\d*)?x");
+`,
+	],
 });
 
 ruleTester.run("backreferences to uncased groups", noUselessFlag, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("(\\d)\\1", "i");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(\\d)\\1", "i");
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: String.raw`import { regex } from "arkregex"; regex("(\\d)\\1");`,
+			output: String.raw`
+import { regex } from "arkregex";
+regex("(\\d)\\1");
+`,
 		},
 	],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("(a\\2)(\\d\\1)", "i");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(a\\2)(\\d\\1)", "i");
+`,
 	],
 });
 
@@ -492,11 +760,17 @@ ruleTester.run("backreferences to uncased groups", noUselessFlag, {
 ruleTester.run("captures of removed quantifiers", noUselessQuantifier, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("x(){0}");`,
+			code: `
+import { regex } from "arkregex";
+regex("x(){0}");
+`,
 			errors: [{ messageId: "empty", suggestions: [] }],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("x()?");`,
+			code: `
+import { regex } from "arkregex";
+regex("x()?");
+`,
 			errors: [{ messageId: "empty", suggestions: [] }],
 		},
 	],
@@ -506,7 +780,10 @@ ruleTester.run("captures of removed quantifiers", noUselessQuantifier, {
 ruleTester.run("zero-width spaces in classes", preferCharacterClass, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("(?:a|b|c|\u200b)x");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?:a|b|c|\u200b)x");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
@@ -517,13 +794,22 @@ ruleTester.run("zero-width spaces in classes", preferCharacterClass, {
 ruleTester.run("classes in modifiers", noEmptyCharacterClass, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("x(?-i:[a&&A])", "iv");`,
+			code: `
+import { regex } from "arkregex";
+regex("x(?-i:[a&&A])", "iv");
+`,
 			errors: [{ messageId: "cannotMatchAny" }],
 		},
 	],
 	valid: [
-		`import { regex } from "arkregex"; regex("x(?i:[a&&A])", "v");`,
-		String.raw`import { regex } from "arkregex"; regex("x(?i:[\\p{Lu}&&[a-z]])", "v");`,
+		`
+import { regex } from "arkregex";
+regex("x(?i:[a&&A])", "v");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("x(?i:[\\p{Lu}&&[a-z]])", "v");
+`,
 	],
 });
 
@@ -533,22 +819,45 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex("a\\\xa0b");`,
+				code: `
+import { regex } from "arkregex";
+regex("a\\\u00a0b");
+`,
 				errors: [{ messageId: "unexpected" }],
-				output: String.raw`import { regex } from "arkregex"; regex("a\xa0b");`,
+				output: String.raw`
+import { regex } from "arkregex";
+regex("a\xa0b");
+`,
 			},
 			{
-				code: `import { regex } from "arkregex"; regex("a\\\\\xa0b");`,
+				code: `
+import { regex } from "arkregex";
+regex("a\\\\\u00a0b");
+`,
 				errors: [{ messageId: "unexpected" }],
-				output: String.raw`import { regex } from "arkregex"; regex("a\\\xa0b");`,
+				output: String.raw`
+import { regex } from "arkregex";
+regex("a\\\xa0b");
+`,
 			},
 		],
 		valid: [
-			String.raw`import { regex } from "arkregex"; regex("a\
-b");`,
-			`import { regex } from "arkregex"; regex("a\\\r
-b");`,
-			`import { regex } from "arkregex"; regex("a\\\u2028b");`,
+			String.raw`
+import { regex } from "arkregex";
+regex(
+	"a\
+b",
+);
+`,
+			`
+import { regex } from "arkregex";
+regex("a\\\r
+b");
+`,
+			`
+import { regex } from "arkregex";
+regex("a\\\u2028b");
+`,
 		],
 	},
 );
@@ -559,27 +868,45 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex("(?i:(a*)*b)");`,
+				code: `
+import { regex } from "arkregex";
+regex("(?i:(a*)*b)");
+`,
 				errors: [{ messageId: "self" }],
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(?i:(a*)*b\\1)");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(?i:(a*)*b\\1)");
+`,
 				errors: [{ messageId: "self" }],
 			},
 			{
-				code: `import { regex } from "arkregex"; regex("(?i:x)(?=(a*)*b)");`,
+				code: `
+import { regex } from "arkregex";
+regex("(?i:x)(?=(a*)*b)");
+`,
 				errors: [{ messageId: "self" }],
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(?i:[\\[x])(a*)*b", "v");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(?i:[\\[x])(a*)*b", "v");
+`,
 				errors: [{ messageId: "self" }],
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(?i:\\p{Lu})(a*)*b", "v");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(?i:\\p{Lu})(a*)*b", "v");
+`,
 				errors: [{ messageId: "self" }],
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(?i:x)[\\q{ab}](a*)*b", "v");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(?i:x)[\\q{ab}](a*)*b", "v");
+`,
 				errors: [{ messageId: "self" }],
 			},
 		],
@@ -590,11 +917,17 @@ ruleTester.run(
 ruleTester.run("modifiers in move analysis", noSuperLinearMove, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("(?i:\\p{Lu})|a*b", "v");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?i:\\p{Lu})|a*b", "v");
+`,
 			errors: [{ data: { attack: "/a+/" }, messageId: "unexpected" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("(?i:x)|[\\q{ab}]|a*b", "v");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?i:x)|[\\q{ab}]|a*b", "v");
+`,
 			errors: [{ data: { attack: "/a+/" }, messageId: "unexpected" }],
 		},
 	],
@@ -605,7 +938,10 @@ ruleTester.run("modifiers in move analysis", noSuperLinearMove, {
 ruleTester.run("anchors in move analysis", noSuperLinearMove, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("(?m:^)\\s*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?m:^)\\s*$");
+`,
 			errors: [
 				{
 					data: { attack: String.raw`/[\n\r\u2028\u2029]+/` },
@@ -614,27 +950,44 @@ ruleTester.run("anchors in move analysis", noSuperLinearMove, {
 			],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("(?s:.*)x*y");`,
+			code: `
+import { regex } from "arkregex";
+regex("(?s:.*)x*y");
+`,
 			errors: [
 				{ data: { attack: "/[^]+/" }, messageId: "unexpected" },
 				{ data: { attack: "/x+/" }, messageId: "unexpected" },
 			],
 		},
 	],
-	valid: [String.raw`import { regex } from "arkregex"; regex("^\\s*$", "m");`],
+	valid: [
+		String.raw`
+import { regex } from "arkregex";
+regex("^\\s*$", "m");
+`,
+	],
 });
 
 ruleTester.run("spaces without known source", noRegexSpaces, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex(String.raw\`a  b\`);`,
+			code: `
+import { regex } from "arkregex";
+regex(String.raw\`a  b\`);
+`,
 			errors: [{ messageId: "spaces" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex('a  \x20b');`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex('a  \x20b');
+`,
 			errors: [{ messageId: "spaces" }],
-			output: String.raw`import { regex } from "arkregex"; regex('a {2}\x20b');`,
+			output: String.raw`
+import { regex } from "arkregex";
+regex('a {2}\x20b');
+`,
 		},
 	],
 	valid: [],
@@ -642,7 +995,12 @@ ruleTester.run("spaces without known source", noRegexSpaces, {
 
 ruleTester.run("backspaces without known source", noControlCharacter, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex(String.raw\`[\\b]\`);`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex(String.raw\`[\\b]\`);
+`,
+	],
 });
 
 /* Fourth review round */
@@ -651,17 +1009,26 @@ ruleTester.run("backspaces without known source", noControlCharacter, {
 ruleTester.run("zero-width spaces made by fixes", noUselessStringLiteral, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("[\\\\q{\u200b}--a]", "v");`,
+			code: `
+import { regex } from "arkregex";
+regex("[\\\\q{\u200b}--a]", "v");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("[^\\\\q{\u200b}]", "v");`,
+			code: `
+import { regex } from "arkregex";
+regex("[^\\\\q{\u200b}]", "v");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("[\\\\q{\u200b}]", "v");`,
+			code: `
+import { regex } from "arkregex";
+regex("[\\\\q{\u200b}]", "v");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
@@ -672,7 +1039,10 @@ ruleTester.run("zero-width spaces made by fixes", noUselessStringLiteral, {
 ruleTester.run("zero-width spaces made by suggestions", preferSetOperation, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("(?!\u200b)[^a]", "v");`,
+			code: `
+import { regex } from "arkregex";
+regex("(?!\u200b)[^a]", "v");
+`,
 			errors: [{ messageId: "unexpected", suggestions: [] }],
 		},
 	],
@@ -685,14 +1055,26 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(x)(?i:\\1a+A+)$");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(x)(?i:\\1a+A+)$");
+`,
 				errors: [{ messageId: "trade" }],
 			},
 		],
 		valid: [
-			String.raw`import { regex } from "arkregex"; regex("^(['\"])(?-i:[a-z]+[A-Z]+)\\1$", "i");`,
-			String.raw`import { regex } from "arkregex"; regex("(x)\\1(?-i:a+A+)$", "i");`,
-			String.raw`import { regex } from "arkregex"; regex("[\\q{ab}]x(?-i:a+A+)$", "iv");`,
+			String.raw`
+import { regex } from "arkregex";
+regex("^(['\"])(?-i:[a-z]+[A-Z]+)\\1$", "i");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("(x)\\1(?-i:a+A+)$", "i");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("[\\q{ab}]x(?-i:a+A+)$", "iv");
+`,
 		],
 	},
 );
@@ -700,113 +1082,212 @@ ruleTester.run(
 ruleTester.run("spaces in templates and wrappers", noRegexSpaces, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("a  b" as const);`,
+			code: `
+import { regex } from "arkregex";
+regex("a  b" as const);
+`,
 			errors: [{ messageId: "spaces" }],
-			output: `import { regex } from "arkregex"; regex("a {2}b" as const);`,
+			output: `
+import { regex } from "arkregex";
+regex("a {2}b" as const);
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex(\`a  \${"x"}  b\`);`,
+			code: `
+import { regex } from "arkregex";
+regex(\`a  \${"x"}  b\`);
+`,
 			errors: [{ messageId: "spaces" }, { messageId: "spaces" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("a " + "  b");`,
-			errors: [{ column: 49, messageId: "spaces" }],
-			output: `import { regex } from "arkregex"; regex("a " + " {2}b");`,
+			code: `
+import { regex } from "arkregex";
+regex("a " + "  b");
+`,
+			errors: [{ column: 15, messageId: "spaces" }],
+			output: `
+import { regex } from "arkregex";
+regex("a " + " {2}b");
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("a  " + "  b");`,
+			code: `
+import { regex } from "arkregex";
+regex("a  " + "  b");
+`,
 			errors: [{ messageId: "spaces" }, { messageId: "spaces" }],
 			output: [
-				'import { regex } from "arkregex"; regex("a {2}" + "  b");',
-				'import { regex } from "arkregex"; regex("a {2}" + " {2}b");',
+				`
+import { regex } from "arkregex";
+regex("a {2}" + "  b");
+`,
+				`
+import { regex } from "arkregex";
+regex("a {2}" + " {2}b");
+`,
 			],
 		},
 	],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("a\x20\x20b" as const);`,
-		String.raw`import { regex } from "arkregex"; regex("a\x20\x20b" satisfies string);`,
-		`import { regex } from "arkregex"; regex(\`a\\x20\\x20\${"b"}\`);`,
-		'import { regex } from "arkregex"; const sep = "\\x20\\x20"; regex("a" + sep + "b");',
-		`import { regex } from "arkregex"; regex(String.raw\`a \` + String.raw\` b\`);`,
+		String.raw`
+import { regex } from "arkregex";
+regex("a\x20\x20b" as const);
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("a\x20\x20b" satisfies string);
+`,
+		`
+import { regex } from "arkregex";
+regex(\`a\\x20\\x20\${"b"}\`);
+`,
+		String.raw`
+import { regex } from "arkregex";
+const sep = "\x20\x20";
+regex("a" + sep + "b");
+`,
+		`
+import { regex } from "arkregex";
+regex(String.raw\`a \` + String.raw\` b\`);
+`,
 	],
 });
 
 ruleTester.run("invisible characters in templates", noInvisibleCharacter, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex(\`a\u200bb\`);`,
+			code: `
+import { regex } from "arkregex";
+regex(\`a\u200bb\`);
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; regex(\`a\\u200bb\`);`,
+			output: `
+import { regex } from "arkregex";
+regex(\`a\\u200bb\`);
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex(\`a\xa0\${"x"}\u200bb\`);`,
+			code: `
+import { regex } from "arkregex";
+regex(\`a\u00a0\${"x"}\u200bb\`);
+`,
 			errors: [{ messageId: "unexpected" }, { messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; regex(\`a\\xa0\${"x"}\\u200bb\`);`,
+			output: `
+import { regex } from "arkregex";
+regex(\`a\\xa0\${"x"}\\u200bb\`);
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("a" + "\u200b");`,
+			code: `
+import { regex } from "arkregex";
+regex("a" + "\u200b");
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: String.raw`import { regex } from "arkregex"; regex("a" + "\u200b");`,
+			output: String.raw`
+import { regex } from "arkregex";
+regex("a" + "\u200b");
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("a\u200bb" as const);`,
+			code: `
+import { regex } from "arkregex";
+regex("a\u200bb" as const);
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: String.raw`import { regex } from "arkregex"; regex("a\u200bb" as const);`,
+			output: String.raw`
+import { regex } from "arkregex";
+regex("a\u200bb" as const);
+`,
 		},
 	],
 	valid: [
-		`import { regex } from "arkregex"; regex(String.raw\`a\u200bb\`);`,
-		`import { regex } from "arkregex"; regex(\`a
-b\`);`,
-		`import { regex } from "arkregex"; regex(\`a\r
-b\`);`,
-		`import { regex } from "arkregex"; regex(\`a\\\u2028b\`);`,
+		`
+import { regex } from "arkregex";
+regex(String.raw\`a\u200bb\`);
+`,
+		`
+import { regex } from "arkregex";
+regex(\`a
+b\`);
+`,
+		`
+import { regex } from "arkregex";
+regex(\`a\r
+b\`);
+`,
+		`
+import { regex } from "arkregex";
+regex(\`a\\\u2028b\`);
+`,
 	],
 });
 
 ruleTester.run("character classes in nested modifiers", noEmptyCharacterClass, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("(?-i:[[a&&A]])", "iv");`,
+			code: `
+import { regex } from "arkregex";
+regex("(?-i:[[a&&A]])", "iv");
+`,
 			errors: [
 				{ messageId: "cannotMatchAny" },
 				{ messageId: "cannotMatchAny" },
 			],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("(?i:(?-i:[a&&A]))", "v");`,
+			code: `
+import { regex } from "arkregex";
+regex("(?i:(?-i:[a&&A]))", "v");
+`,
 			errors: [{ messageId: "cannotMatchAny" }],
 		},
 	],
-	valid: [`import { regex } from "arkregex"; regex("(?-i:(?i:[a&&A]))", "v");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("(?-i:(?i:[a&&A]))", "v");
+`,
+	],
 });
 
 ruleTester.run("empty quantifiers without captures", noUselessQuantifier, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("((?:)){1,2}");`,
+			code: `
+import { regex } from "arkregex";
+regex("((?:)){1,2}");
+`,
 			errors: [
 				{
 					messageId: "empty",
 					suggestions: [
 						{
 							messageId: "remove",
-							output: `import { regex } from "arkregex"; regex("((?:))");`,
+							output: `
+import { regex } from "arkregex";
+regex("((?:))");
+`,
 						},
 					],
 				},
 			],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("(?:)*a");`,
+			code: `
+import { regex } from "arkregex";
+regex("(?:)*a");
+`,
 			errors: [
 				{
 					messageId: "empty",
 					suggestions: [
 						{
 							messageId: "remove",
-							output: `import { regex } from "arkregex"; regex("(?:)a");`,
+							output: `
+import { regex } from "arkregex";
+regex("(?:)a");
+`,
 						},
 					],
 				},
@@ -825,24 +1306,39 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(a)(?i:\\1+)A*$");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(a)(?i:\\1+)A*$");
+`,
 				errors: [{ messageId: "trade" }],
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(?-i:(a))\\1+(?-i:A*)$", "i");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(?-i:(a))\\1+(?-i:A*)$", "i");
+`,
 				errors: [{ messageId: "trade" }],
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(?<a>a)(?i:\\k<a>+)A*$");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(?<a>a)(?i:\\k<a>+)A*$");
+`,
 				errors: [{ messageId: "trade" }],
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(?:(?<n>a)|(?<n>b))(?i:\\k<n>+)[AB]*$", "v");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(?:(?<n>a)|(?<n>b))(?i:\\k<n>+)[AB]*$", "v");
+`,
 				errors: [{ messageId: "trade" }],
 			},
 		],
 		valid: [
-			String.raw`import { regex } from "arkregex"; regex("(?i:(a\\1)+x)");`,
+			String.raw`
+import { regex } from "arkregex";
+regex("(?i:(a\\1)+x)");
+`,
 		],
 	},
 );
@@ -851,19 +1347,31 @@ ruleTester.run(
 ruleTester.run("wrapped callees", noEmptyGroup, {
 	invalid: [
 		{
-			code: `import * as ark from "arkregex"; ark!.regex("()");`,
+			code: `
+import * as ark from "arkregex";
+ark!.regex("()");
+`,
 			errors: [{ messageId: "unexpected" }],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex!("()");`,
+			code: `
+import { regex } from "arkregex";
+regex!("()");
+`,
 			errors: [{ messageId: "unexpected" }],
 		},
 		{
-			code: `import { regex } from "arkregex"; (regex as typeof regex)("()");`,
+			code: `
+import { regex } from "arkregex";
+(regex as typeof regex)("()");
+`,
 			errors: [{ messageId: "unexpected" }],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex!.as<string>("()");`,
+			code: `
+import { regex } from "arkregex";
+regex!.as<string>("()");
+`,
 			errors: [{ messageId: "unexpected" }],
 		},
 	],
@@ -873,9 +1381,15 @@ ruleTester.run("wrapped callees", noEmptyGroup, {
 ruleTester.run("wrapped callees with flags", sortFlags, {
 	invalid: [
 		{
-			code: 'import * as ark from "arkregex"; ark!.regex("a", "mi");',
+			code: `
+import * as ark from "arkregex";
+ark!.regex("a", "mi");
+`,
 			errors: [{ messageId: "unsorted" }],
-			output: 'import * as ark from "arkregex"; ark!.regex("a", "im");',
+			output: `
+import * as ark from "arkregex";
+ark!.regex("a", "im");
+`,
 		},
 	],
 	valid: [],
@@ -884,41 +1398,65 @@ ruleTester.run("wrapped callees with flags", sortFlags, {
 ruleTester.run("spaces in more kinds of strings", noRegexSpaces, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex(\`a  b
-c\`);`,
+			code: `
+import { regex } from "arkregex";
+regex(\`a  b
+c\`);
+`,
 			errors: [{ messageId: "spaces" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex(\`a  b\r
-c\`);`,
+			code: `
+import { regex } from "arkregex";
+regex(\`a  b\r
+c\`);
+`,
 			errors: [{ messageId: "spaces" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex(String.raw\`a\r
-b  c\`);`,
+			code: `
+import { regex } from "arkregex";
+regex(String.raw\`a\r
+b  c\`);
+`,
 			errors: [{ messageId: "spaces" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex(\`a\${"  "}b\`);`,
+			code: `
+import { regex } from "arkregex";
+regex(\`a\${"  "}b\`);
+`,
 			errors: [{ messageId: "spaces" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex(\`a\${\`  \`}b\`);`,
+			code: `
+import { regex } from "arkregex";
+regex(\`a\${\`  \`}b\`);
+`,
 			errors: [{ messageId: "spaces" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex(("a  b" + "c") as string);`,
+			code: `
+import { regex } from "arkregex";
+regex(("a  b" + "c") as string);
+`,
 			errors: [{ messageId: "spaces" }],
-			output: `import { regex } from "arkregex"; regex(("a {2}b" + "c") as string);`,
+			output: `
+import { regex } from "arkregex";
+regex(("a {2}b" + "c") as string);
+`,
 		},
 		// A fix would make this a type error
 		{
-			code: `import { regex } from "arkregex"; regex("a  b" satisfies "a  b");`,
+			code: `
+import { regex } from "arkregex";
+regex("a  b" satisfies "a  b");
+`,
 			errors: [{ messageId: "spaces" }],
 			output: null,
 		},
@@ -929,7 +1467,10 @@ b  c\`);`,
 ruleTester.run("escapes in literal types", noUselessEscape, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("a\\-b" satisfies "a\\-b");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("a\\-b" satisfies "a\\-b");
+`,
 			errors: [{ messageId: "unnecessary" }],
 			output: null,
 		},
@@ -941,7 +1482,10 @@ ruleTester.run("escapes in literal types", noUselessEscape, {
 ruleTester.run("trailing zero-width spaces", preferCharacterClass, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("b|c|\u200b");`,
+			code: `
+import { regex } from "arkregex";
+regex("b|c|\u200b");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
@@ -955,8 +1499,14 @@ ruleTester.run(
 	{
 		invalid: [],
 		valid: [
-			`import { regex } from "arkregex"; regex(\`a\${"\\n"}\`);`,
-			`import { regex } from "arkregex"; regex(\`a\${"\\\\n"}\`);`,
+			`
+import { regex } from "arkregex";
+regex(\`a\${"\\n"}\`);
+`,
+			`
+import { regex } from "arkregex";
+regex(\`a\${"\\\\n"}\`);
+`,
 		],
 	},
 );
@@ -964,14 +1514,28 @@ ruleTester.run(
 ruleTester.run("invisible characters in expressions", noInvisibleCharacter, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; const q = "\u200b"; regex(q + "a");`,
+			code: `
+import { regex } from "arkregex";
+const q = "\u200b";
+regex(q + "a");
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: String.raw`import { regex } from "arkregex"; const q = "\u200b"; regex(q + "a");`,
+			output: String.raw`
+import { regex } from "arkregex";
+const q = "\u200b";
+regex(q + "a");
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex(\`a\${"\u200b"}\`);`,
+			code: `
+import { regex } from "arkregex";
+regex(\`a\${"\u200b"}\`);
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; regex(\`a\${"\\u200b"}\`);`,
+			output: `
+import { regex } from "arkregex";
+regex(\`a\${"\\u200b"}\`);
+`,
 		},
 	],
 	valid: [],
@@ -985,10 +1549,13 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex(String.raw\`(?:|\${"|"})\`);`,
+				code: `
+import { regex } from "arkregex";
+regex(String.raw\`(?:|\${"|"})\`);
+`,
 				errors: [
-					{ column: 56, endColumn: 56, messageId: "duplicate" },
-					{ column: 60, endColumn: 60, messageId: "duplicate" },
+					{ column: 22, endColumn: 22, messageId: "duplicate" },
+					{ column: 26, endColumn: 26, messageId: "duplicate" },
 				],
 			},
 		],
@@ -999,15 +1566,24 @@ ruleTester.run(
 ruleTester.run("locations in String.raw and line separators", noRegexSpaces, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex(String.raw\`a\r
-b  c\`);`,
-			errors: [{ column: 2, endColumn: 4, line: 2, messageId: "spaces" }],
+			code: `
+import { regex } from "arkregex";
+regex(String.raw\`a\r
+b  c\`);
+`,
+			errors: [{ column: 2, endColumn: 4, line: 4, messageId: "spaces" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("a\u2028b  c");`,
-			errors: [{ column: 2, endColumn: 4, line: 2, messageId: "spaces" }],
-			output: `import { regex } from "arkregex"; regex("a\u2028b {2}c");`,
+			code: `
+import { regex } from "arkregex";
+regex("a\u2028b  c");
+`,
+			errors: [{ column: 2, endColumn: 4, line: 4, messageId: "spaces" }],
+			output: `
+import { regex } from "arkregex";
+regex("a\u2028b {2}c");
+`,
 		},
 	],
 	valid: [],
@@ -1016,8 +1592,11 @@ b  c\`);`,
 ruleTester.run("surrogate pairs in String.raw", noMisleadingUnicodeCharacter, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex(String.raw\`[🇯🇵]\`);`,
-			errors: [{ column: 53, endColumn: 57, messageId: "characterClass" }],
+			code: `
+import { regex } from "arkregex";
+regex(String.raw\`[🇯🇵]\`);
+`,
+			errors: [{ column: 19, endColumn: 23, messageId: "characterClass" }],
 		},
 	],
 	valid: [],
@@ -1026,27 +1605,55 @@ ruleTester.run("surrogate pairs in String.raw", noMisleadingUnicodeCharacter, {
 ruleTester.run("fixes through TypeScript wrappers", noRegexSpaces, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("a  b" as any);`,
+			code: `
+import { regex } from "arkregex";
+regex("a  b" as any);
+`,
 			errors: [{ messageId: "spaces" }],
-			output: `import { regex } from "arkregex"; regex("a {2}b" as any);`,
+			output: `
+import { regex } from "arkregex";
+regex("a {2}b" as any);
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("a  b" as unknown as string);`,
+			code: `
+import { regex } from "arkregex";
+regex("a  b" as unknown as string);
+`,
 			errors: [{ messageId: "spaces" }],
-			output: `import { regex } from "arkregex"; regex("a {2}b" as unknown as string);`,
+			output: `
+import { regex } from "arkregex";
+regex("a {2}b" as unknown as string);
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex(<string>"a  b");`,
+			code: `
+import { regex } from "arkregex";
+regex(<string>"a  b");
+`,
 			errors: [{ messageId: "spaces" }],
-			output: `import { regex } from "arkregex"; regex(<string>"a {2}b");`,
+			output: `
+import { regex } from "arkregex";
+regex(<string>"a {2}b");
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("a  b"!);`,
+			code: `
+import { regex } from "arkregex";
+regex("a  b"!);
+`,
 			errors: [{ messageId: "spaces" }],
-			output: `import { regex } from "arkregex"; regex("a {2}b"!);`,
+			output: `
+import { regex } from "arkregex";
+regex("a {2}b"!);
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; type Spaces = string; regex("a  b" as Spaces);`,
+			code: `
+import { regex } from "arkregex";
+type Spaces = string;
+regex("a  b" as Spaces);
+`,
 			errors: [{ messageId: "spaces" }],
 			output: null,
 		},
@@ -1060,14 +1667,30 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; const x = "\xa0" as const; regex(\`a\${x}b\`);`,
+				code: `
+import { regex } from "arkregex";
+const x = "\u00a0" as const;
+regex(\`a\${x}b\`);
+`,
 				errors: [{ messageId: "unexpected" }],
-				output: `import { regex } from "arkregex"; const x = "\\xa0" as const; regex(\`a\${x}b\`);`,
+				output: `
+import { regex } from "arkregex";
+const x = "\\xa0" as const;
+regex(\`a\${x}b\`);
+`,
 			},
 			{
-				code: `import { regex } from "arkregex"; const x = "\xa0" as const; regex("a" + x);`,
+				code: `
+import { regex } from "arkregex";
+const x = "\u00a0" as const;
+regex("a" + x);
+`,
 				errors: [{ messageId: "unexpected" }],
-				output: String.raw`import { regex } from "arkregex"; const x = "\xa0" as const; regex("a" + x);`,
+				output: String.raw`
+import { regex } from "arkregex";
+const x = "\xa0" as const;
+regex("a" + x);
+`,
 			},
 		],
 		valid: [],
@@ -1078,38 +1701,65 @@ ruleTester.run(
 ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(.+)(?i:\\1)+$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(.+)(?i:\\1)+$");
+`,
 			errors: [{ messageId: "trade" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^([^a])(?i:\\1)*A*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^([^a])(?i:\\1)*A*$");
+`,
 			errors: [{ messageId: "trade" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^((?-i:a))(?i:\\1)*A*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^((?-i:a))(?i:\\1)*A*$");
+`,
 			errors: [{ messageId: "trade" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(^a)(?i:\\1)*A*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(^a)(?i:\\1)*A*$");
+`,
 			errors: [{ messageId: "trade" }],
 		},
 		// Groups that might not have matched yet
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(?i:([:;])?[a-z]+\\1[a-z0-9]*)$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(?i:([:;])?[a-z]+\\1[a-z0-9]*)$");
+`,
 			errors: [{ messageId: "trade" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("(?i:(x)?a+\\1a+!)");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?i:(x)?a+\\1a+!)");
+`,
 			errors: [{ messageId: "trade" }],
 		},
 		// Copies after large classes
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("\\p{L}(a)(?i:\\1)*A*!", "u");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\p{L}(a)(?i:\\1)*A*!", "u");
+`,
 			errors: [{ messageId: "trade" }],
 		},
 		// Trades are the same either way around
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("(?:\\p{RGI_Emoji_Flag_Sequence}+?\\p{RGI_Emoji_Flag_Sequence}+?)*$", "v");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex(
+	"(?:\\p{RGI_Emoji_Flag_Sequence}+?\\p{RGI_Emoji_Flag_Sequence}+?)*$",
+	"v",
+);
+`,
 			errors: [
 				{ messageId: "trade" },
 				{ messageId: "self" },
@@ -1117,91 +1767,178 @@ ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 			],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(.+)(?:,(?i:\\1))*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(.+)(?:,(?i:\\1))*$");
+`,
 			errors: [{ messageId: "trade" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(\\w+)(?:(?i:\\1)\\w?)*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(\\w+)(?:(?i:\\1)\\w?)*$");
+`,
 			errors: [{ messageId: "trade" }, { messageId: "self" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(\\p{L}+)-(?i:\\1)-(?:(?i:\\1)|\\p{L})+$", "u");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(\\p{L}+)-(?i:\\1)-(?:(?i:\\1)|\\p{L})+$", "u");
+`,
 			errors: [{ messageId: "self" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(a+)-(?:(?i:\\1)|[\\q{aa}])+$", "v");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(a+)-(?:(?i:\\1)|[\\q{aa}])+$", "v");
+`,
 			errors: [{ messageId: "self" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("(?i:(\\w+)=(?:\\1|\\w)+;)");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?i:(\\w+)=(?:\\1|\\w)+;)");
+`,
 			errors: [{ messageId: "self" }],
 		},
 		// whatever case or local flags they have
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^([a-z]+)=(?:(?i:\\1)?[A-Z])*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^([a-z]+)=(?:(?i:\\1)?[A-Z])*$");
+`,
 			errors: [{ messageId: "self" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(\\w+)(?:\\n(?i:\\1)|(?s:.)(?i:\\1))*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(\\w+)(?:\\n(?i:\\1)|(?s:.)(?i:\\1))*$");
+`,
 			errors: [{ messageId: "trade" }, { messageId: "self" }],
 		},
 		// unless what they start with tells the ways apart
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(\\S+)(?:,(?i:\\1)|;(?i:\\1))*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(\\S+)(?:,(?i:\\1)|;(?i:\\1))*$");
+`,
 			errors: [{ messageId: "trade" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(.+)(?:,\\s*(?i:\\1)|;\\s*(?i:\\1))*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(.+)(?:,\\s*(?i:\\1)|;\\s*(?i:\\1))*$");
+`,
 			errors: [{ messageId: "trade" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(.+)(?:,(?i:\\1)(?:;(?i:\\1))?)*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(.+)(?:,(?i:\\1)(?:;(?i:\\1))?)*$");
+`,
 			errors: [{ messageId: "trade" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(\\w+)(?:_(?i:\\1)?)*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(\\w+)(?:_(?i:\\1)?)*$");
+`,
 			errors: [{ messageId: "trade" }, { messageId: "self" }],
 		},
 		// Copies that can be skipped or swapped move what's around them
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(\\w+)=(?:(?i:\\1)?\\w)*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(\\w+)=(?:(?i:\\1)?\\w)*$");
+`,
 			errors: [{ messageId: "self" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(\\w+)=(?:(?:(?i:\\1)|)\\w)*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(\\w+)=(?:(?:(?i:\\1)|)\\w)*$");
+`,
 			errors: [{ messageId: "self" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(\\w+)=(?:(?i:\\1)\\w|(?i:\\1))*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(\\w+)=(?:(?i:\\1)\\w|(?i:\\1))*$");
+`,
 			errors: [{ messageId: "self" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(\\w+)=(?:(?i:\\1)|\\w(?i:\\1))*$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(\\w+)=(?:(?i:\\1)|\\w(?i:\\1))*$");
+`,
 			errors: [{ messageId: "self" }],
 		},
 		// Loops with other ways to match what a copy does
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(?i:(\\w+):(?:\\1|.)*)$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(?i:(\\w+):(?:\\1|.)*)$");
+`,
 			errors: [{ messageId: "self" }],
 		},
 	],
 	valid: [
 		// Backreferences match fixed text, which doesn't trade
 		// Copies that can't be skipped or swapped ambiguously
-		String.raw`import { regex } from "arkregex"; regex("^(\\S+)\\s(\\d+)(?:,(?i:\\1)(?:-(?i:\\2))?)*$");`,
-		String.raw`import { regex } from "arkregex"; regex("^([^;]+)=(\\w+);(?:,(?i:\\1)|;(?i:\\2))*$");`,
-		String.raw`import { regex } from "arkregex"; regex("^([a-z]+)=(\\d+);(?:(?i:\\1)(?i:\\2)?a)*$");`,
-		String.raw`import { regex } from "arkregex"; regex("^(\\w+)=(?:(?i:\\1){2}\\w)*$");`,
-		String.raw`import { regex } from "arkregex"; regex("^(\\w+)=(?:(?i:\\1)a|;)*$");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^(\\S+)\\s(\\d+)(?:,(?i:\\1)(?:-(?i:\\2))?)*$");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^([^;]+)=(\\w+);(?:,(?i:\\1)|;(?i:\\2))*$");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^([a-z]+)=(\\d+);(?:(?i:\\1)(?i:\\2)?a)*$");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^(\\w+)=(?:(?i:\\1){2}\\w)*$");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^(\\w+)=(?:(?i:\\1)a|;)*$");
+`,
 		// Loops in copies match fixed text too
-		String.raw`import { regex } from "arkregex"; regex("^([a-z]+)=((?:\\1|[A-Z])+);(?i:\\2)$");`,
-		String.raw`import { regex } from "arkregex"; regex("^(?i:(\\s*)[a-z]+(?:\\n\\1\\s*[a-z]+)*)$");`,
-		String.raw`import { regex } from "arkregex"; regex("^(\\w+)(?:\\s(?i:\\1)\\w*)*$");`,
-		String.raw`import { regex } from "arkregex"; regex("^(\\w+)\\s+(?i:\\1)\\w*$");`,
-		String.raw`import { regex } from "arkregex"; regex("^([a-z]+)_(?i:\\1)[a-z0-9]*$");`,
-		String.raw`import { regex } from "arkregex"; regex("^(?:(\\w+)\\s(?i:\\1)\\s?)+$");`,
-		String.raw`import { regex } from "arkregex"; regex("\\b(\\w+)\\s+(?i:\\1)\\b");`,
-		String.raw`import { regex } from "arkregex"; regex("^(\\w+)(?:,(?i:\\1))*$");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^([a-z]+)=((?:\\1|[A-Z])+);(?i:\\2)$");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^(?i:(\\s*)[a-z]+(?:\\n\\1\\s*[a-z]+)*)$");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^(\\w+)(?:\\s(?i:\\1)\\w*)*$");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^(\\w+)\\s+(?i:\\1)\\w*$");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^([a-z]+)_(?i:\\1)[a-z0-9]*$");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^(?:(\\w+)\\s(?i:\\1)\\s?)+$");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\\b(\\w+)\\s+(?i:\\1)\\b");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^(\\w+)(?:,(?i:\\1))*$");
+`,
 	],
 });
 
@@ -1210,51 +1947,72 @@ ruleTester.run("backreference copies", noSuperLinearBacktracking, {
 ruleTester.run("empty ranges in strings", noDupeDisjunctions, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("a||");`,
+			code: `
+import { regex } from "arkregex";
+regex("a||");
+`,
 			errors: [
 				{
-					column: 45,
-					endColumn: 45,
+					column: 11,
+					endColumn: 11,
 					messageId: "duplicate",
 					suggestions: [
 						{
 							messageId: "remove",
-							output: `import { regex } from "arkregex"; regex("a|");`,
+							output: `
+import { regex } from "arkregex";
+regex("a|");
+`,
 						},
 					],
 				},
 			],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("a|" + "|");`,
-			errors: [{ column: 50, endColumn: 50, messageId: "duplicate" }],
+			code: `
+import { regex } from "arkregex";
+regex("a|" + "|");
+`,
+			errors: [{ column: 16, endColumn: 16, messageId: "duplicate" }],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex(\`a|\${"|"}\`);`,
-			errors: [{ column: 48, endColumn: 48, messageId: "duplicate" }],
+			code: `
+import { regex } from "arkregex";
+regex(\`a|\${"|"}\`);
+`,
+			errors: [{ column: 14, endColumn: 14, messageId: "duplicate" }],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("a|||b");`,
+			code: `
+import { regex } from "arkregex";
+regex("a|||b");
+`,
 			errors: [
 				{
-					column: 45,
-					endColumn: 45,
+					column: 11,
+					endColumn: 11,
 					messageId: "duplicate",
 					suggestions: [
 						{
 							messageId: "remove",
-							output: `import { regex } from "arkregex"; regex("a||b");`,
+							output: `
+import { regex } from "arkregex";
+regex("a||b");
+`,
 						},
 					],
 				},
 				{
-					column: 46,
-					endColumn: 47,
+					column: 12,
+					endColumn: 13,
 					messageId: "prefixSubset",
 					suggestions: [
 						{
 							messageId: "remove",
-							output: `import { regex } from "arkregex"; regex("a||");`,
+							output: `
+import { regex } from "arkregex";
+regex("a||");
+`,
 						},
 					],
 				},
@@ -1270,14 +2028,17 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex(String.raw\`a\r
-b\`);`,
+				code: `
+import { regex } from "arkregex";
+regex(String.raw\`a\r
+b\`);
+`,
 				errors: [
 					{
-						column: 53,
+						column: 19,
 						endColumn: 1,
-						endLine: 2,
-						line: 1,
+						endLine: 4,
+						line: 3,
 						messageId: "unexpected",
 					},
 				],
@@ -1293,11 +2054,26 @@ b\`);`,
 ruleTester.run("assertions next to assertions", preferPredefinedAssertion, {
 	invalid: [],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("(?<=\\w)(?=\\w)", "g");`,
-		String.raw`import { regex } from "arkregex"; regex("\\b(?!\\w)");`,
-		String.raw`import { regex } from "arkregex"; regex("(?<!\\w)\\b");`,
-		String.raw`import { regex } from "arkregex"; regex("\\B(?=\\w)");`,
-		String.raw`import { regex } from "arkregex"; regex("(?<=\\w)\\B");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?<=\\w)(?=\\w)", "g");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\\b(?!\\w)");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?<!\\w)\\b");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\\B(?=\\w)");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?<=\\w)\\B");
+`,
 	],
 });
 
@@ -1307,14 +2083,38 @@ ruleTester.run(
 	{
 		invalid: [],
 		valid: [
-			`import { regex } from "arkregex"; regex("(?:(a)?){2}");`,
-			String.raw`import { regex } from "arkregex"; regex("(?:(a)?){2}b\\1");`,
-			`import { regex } from "arkregex"; regex("(?:(a)*|b){2,}");`,
-			`import { regex } from "arkregex"; regex("(?:(?:|a){1,2})?");`,
-			String.raw`import { regex } from "arkregex"; regex("(?:(?:a??){1,2}){2}\\b");`,
-			`import { regex } from "arkregex"; regex("(?:(?:a??){0,2}|b)?");`,
-			`import { regex } from "arkregex"; regex("(?:(a?)+|b){2,}");`,
-			String.raw`import { regex } from "arkregex"; regex("(?:(?:ab|a)+|(b)){2,}\\1");`,
+			`
+import { regex } from "arkregex";
+regex("(?:(a)?){2}");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("(?:(a)?){2}b\\1");
+`,
+			`
+import { regex } from "arkregex";
+regex("(?:(a)*|b){2,}");
+`,
+			`
+import { regex } from "arkregex";
+regex("(?:(?:|a){1,2})?");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("(?:(?:a??){1,2}){2}\\b");
+`,
+			`
+import { regex } from "arkregex";
+regex("(?:(?:a??){0,2}|b)?");
+`,
+			`
+import { regex } from "arkregex";
+regex("(?:(a?)+|b){2,}");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("(?:(?:ab|a)+|(b)){2,}\\1");
+`,
 		],
 	},
 );
@@ -1322,8 +2122,14 @@ ruleTester.run(
 ruleTester.run("empty backreferences", preferQuestionQuantifier, {
 	invalid: [],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("(a?)(?:\\1|b|)");`,
-		String.raw`import { regex } from "arkregex"; regex("(?:(a)|b)(?:\\1|c|)");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(a?)(?:\\1|b|)");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("(?:(a)|b)(?:\\1|c|)");
+`,
 	],
 });
 
@@ -1331,12 +2137,18 @@ ruleTester.run("empty backreferences", preferQuestionQuantifier, {
 ruleTester.run("empty matches", requireUnicodeRegexp, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("a*", "g");`,
+			code: `
+import { regex } from "arkregex";
+regex("a*", "g");
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("\\B");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\B");
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
@@ -1348,92 +2160,194 @@ ruleTester.run("empty matches", requireUnicodeRegexp, {
 ruleTester.run("checked types", noUselessFlag, {
 	invalid: [
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; const f: () => T = () => regex("0", "i");`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+const f: () => T = () => regex("0", "i");
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; const o: { f(): T } = { f() { return regex("0", "i"); } };`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+const o: { f(): T } = {
+	f() {
+		return regex("0", "i");
+	},
+};
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; const o: { f: () => T } = { f: () => regex("0", "i") };`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+const o: { f: () => T } = { f: () => regex("0", "i") };
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; async function f(): Promise<T> { return await regex("0", "i"); }`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+async function f(): Promise<T> {
+	return await regex("0", "i");
+}
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; function* g(): Generator<T> { yield regex("0", "i"); }`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+function* g(): Generator<T> {
+	yield regex("0", "i");
+}
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; const a: T[] = [...[regex("0", "i")]];`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+const a: T[] = [...[regex("0", "i")]];
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; let r: T; r = (0, regex("0", "i"));`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+let r: T;
+r = (0, regex("0", "i"));
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; const xs: T[] = ["a"].map(() => regex("0", "i"));`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+const xs: T[] = ["a"].map(() => regex("0", "i"));
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; declare const f: "i"; switch (f) { case regex("0", "i").flags: }`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+declare const f: "i";
+switch (f) {
+	case regex("0", "i").flags:
+}
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; const o = { i: 1 }; o[regex("0", "i").flags];`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+const o = { i: 1 };
+o[regex("0", "i").flags];
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; const x: "i" = \`\${regex("0", "i").flags}\` as const;`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+const x: "i" = \`\${regex("0", "i").flags}\` as const;
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; const C: new () => { m(): T } = class { m() { return regex("0", "i"); } };`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+const C: new () => { m(): T } = class {
+	m() {
+		return regex("0", "i");
+	}
+};
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; switch (0) { case 0: function g(): T; function g() { return regex("0", "i"); } }`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+switch (0) {
+	case 0:
+		function g(): T;
+		function g() {
+			return regex("0", "i");
+		}
+}
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; declare const t: { i: 1 }; const { [regex("0", "i").flags]: v } = t;`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+declare const t: { i: 1 };
+const { [regex("0", "i").flags]: v } = t;
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; const o: { i: 1 } = { [regex("0", "i").flags]: 1 };`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+const o: { i: 1 } = { [regex("0", "i").flags]: 1 };
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; declare const o: { i: 1 } | { u: 1 }; if (regex("0", "i").flags in o) {}`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+declare const o: { i: 1 } | { u: 1 };
+if (regex("0", "i").flags in o) {
+}
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; class C { [regex("0", "i").flags]() {} }`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+class C {
+	[regex("0", "i").flags]() {}
+}
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<"0", { flags: "i" }>; function f() { return regex("0", "i"); }`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<"0", { flags: "i" }>;
+function f() {
+	return regex("0", "i");
+}
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
@@ -1450,10 +2364,22 @@ ruleTester.run(
 	{
 		invalid: [],
 		valid: [
-			`import { regex } from "arkregex"; regex("(?:\\\\d{2,3})+");`,
-			`import { regex } from "arkregex"; regex("(?:a{2,3}){1,3}");`,
-			`import { regex } from "arkregex"; regex("(?:(a{1,2})+){2}");`,
-			`import { regex } from "arkregex"; regex("^(?:(?:a|b){2,}?){1,2}?(?!a)");`,
+			String.raw`
+import { regex } from "arkregex";
+regex("(?:\\d{2,3})+");
+`,
+			`
+import { regex } from "arkregex";
+regex("(?:a{2,3}){1,3}");
+`,
+			`
+import { regex } from "arkregex";
+regex("(?:(a{1,2})+){2}");
+`,
+			`
+import { regex } from "arkregex";
+regex("^(?:(?:a|b){2,}?){1,2}?(?!a)");
+`,
 		],
 	},
 );
@@ -1462,21 +2388,33 @@ ruleTester.run(
 ruleTester.run("escapes that would make new ones", noUselessEscape, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("[\\\\x\\\\a1]");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[\\x\\a1]");
+`,
 			errors: [{ messageId: "unnecessary" }],
 			output: null,
 		},
 	],
 	valid: [
-		`import { regex } from "arkregex"; regex("[\\\\c\\\\a]");`,
-		`import { regex } from "arkregex"; regex("[\\\\c\\\\_]");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\\c\\a]");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\\c\\_]");
+`,
 	],
 });
 
 ruleTester.run("identity escapes that would make new ones", strict, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex.as("\\\\c\\\\a");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex.as("\\c\\a");
+`,
 			errors: [
 				{ messageId: "invalidControlEscape" },
 				{ messageId: "uselessEscape" },
@@ -1484,12 +2422,18 @@ ruleTester.run("identity escapes that would make new ones", strict, {
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex.as("(a)\\\\1\\\\8");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex.as("(a)\\1\\8");
+`,
 			errors: [{ messageId: "uselessEscape" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex.as("\\\\x\\\\a1");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex.as("\\x\\a1");
+`,
 			errors: [
 				{ messageId: "incompleteEscapeSequence" },
 				{ messageId: "uselessEscape" },
@@ -1503,7 +2447,10 @@ ruleTester.run("identity escapes that would make new ones", strict, {
 ruleTester.run("quantifiers between escapes", noUselessQuantifier, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex.as("\\\\c{1}A");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex.as("\\c{1}A");
+`,
 			errors: [{ messageId: "constOne" }],
 			output: null,
 		},
@@ -1514,14 +2461,22 @@ ruleTester.run("quantifiers between escapes", noUselessQuantifier, {
 // \c0 is a control character only in a class
 ruleTester.run("class-only escapes", noUselessCharacterClass, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex.as("[\\\\c0]*\\\\c{0}");`],
+	valid: [
+		String.raw`
+import { regex } from "arkregex";
+regex.as("[\\c0]*\\c{0}");
+`,
+	],
 });
 
 // These fold together with u since Unicode 15.1, which refa doesn't know
 ruleTester.run("new case folding", requireUnicodeRegexp, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("ΐ", "i");`,
+			code: `
+import { regex } from "arkregex";
+regex("ΐ", "i");
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
@@ -1532,42 +2487,134 @@ ruleTester.run("new case folding", requireUnicodeRegexp, {
 ruleTester.run("more checked types", noUselessFlag, {
 	invalid: [
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>; interface I { r(): T } interface J { r: T } class C implements I { r() { return regex("0", "i"); } }`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>;
+interface I {
+	r(): T;
+}
+interface J {
+	r: T;
+}
+class C implements I {
+	r() {
+		return regex("0", "i");
+	}
+}
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>; interface I { r(): T } interface J { r: T } class C implements J { r = regex("0", "i"); }`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>;
+interface I {
+	r(): T;
+}
+interface J {
+	r: T;
+}
+class C implements J {
+	r = regex("0", "i");
+}
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>; interface I { r(): T } interface J { r: T } const r: T = (() => regex("0", "i"))();`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>;
+interface I {
+	r(): T;
+}
+interface J {
+	r: T;
+}
+const r: T = (() => regex("0", "i"))();
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		// Without types, callbacks' parameters may check their results
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>; interface I { r(): T } interface J { r: T } setTimeout(() => regex("0", "i"));`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>;
+interface I {
+	r(): T;
+}
+interface J {
+	r: T;
+}
+setTimeout(() => regex("0", "i"));
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>; interface I { r(): T } interface J { r: T } [1].forEach(() => regex("0", "i"));`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>;
+interface I {
+	r(): T;
+}
+interface J {
+	r: T;
+}
+[1].forEach(() => regex("0", "i"));
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		// Other code can use TypeScript's private fields, as in new C()["r"]
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>; interface I { r(): T } interface J { r: T } class C { private readonly r = regex("0", "i"); }`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>;
+interface I {
+	r(): T;
+}
+interface J {
+	r: T;
+}
+class C {
+	private readonly r = regex("0", "i");
+}
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		// Nothing checks these
 		{
-			code: `import { regex, type Regex } from "arkregex"; type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>; interface I { r(): T } interface J { r: T } class C { readonly #r = regex("0", "i"); }`,
+			code: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>;
+interface I {
+	r(): T;
+}
+interface J {
+	r: T;
+}
+class C {
+	readonly #r = regex("0", "i");
+}
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: `import { regex, type Regex } from "arkregex"; type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>; interface I { r(): T } interface J { r: T } class C { readonly #r = regex("0"); }`,
+			output: `
+import { regex, type Regex } from "arkregex";
+type T = Regex<\`\${string}0\${string}\`, { flags: "i" }>;
+interface I {
+	r(): T;
+}
+interface J {
+	r: T;
+}
+class C {
+	readonly #r = regex("0");
+}
+`,
 		},
 	],
 	valid: [],
@@ -1579,7 +2626,10 @@ ruleTester.run("more checked types", noUselessFlag, {
 ruleTester.run("unwrapping surrogate halves", noUselessNonCapturingGroup, {
 	invalid: [],
 	valid: [
-		`import { regex } from "arkregex"; regex("\\uD83D(?:\\uDE00)", "u");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\uD83D(?:\uDE00)", "u");
+`,
 	],
 });
 
@@ -1589,9 +2639,18 @@ ruleTester.run(
 	{
 		invalid: [],
 		valid: [
-			`import { regex } from "arkregex"; regex.as("\\\\uD83D[\\\\uDE00]", "u");`,
-			`import { regex } from "arkregex"; regex.as("\\\\uD83D[\\\\uDE00-\\\\uDE00]", "u");`,
-			`import { regex } from "arkregex"; regex("[\\uD83D[\\uDE00]]", "v");`,
+			String.raw`
+import { regex } from "arkregex";
+regex.as("\\uD83D[\\uDE00]", "u");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex.as("\\uD83D[\\uDE00-\\uDE00]", "u");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("[\uD83D[\uDE00]]", "v");
+`,
 		],
 	},
 );
@@ -1599,7 +2658,10 @@ ruleTester.run(
 ruleTester.run("quantified surrogate halves", noUselessQuantifier, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("\\uD83D{1}\\uDE00", "u");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\uD83D{1}\uDE00", "u");
+`,
 			errors: [{ messageId: "constOne" }],
 			output: null,
 		},
@@ -1610,7 +2672,10 @@ ruleTester.run("quantified surrogate halves", noUselessQuantifier, {
 ruleTester.run("string literals of surrogate halves", noUselessStringLiteral, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("[\\\\uD83D\\\\q{\\\\uDE00}]", "v");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[\\uD83D\\q{\\uDE00}]", "v");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
@@ -1622,23 +2687,38 @@ ruleTester.run("string literals of surrogate halves", noUselessStringLiteral, {
 ruleTester.run("i flags with newer case variants", noUselessFlag, {
 	invalid: [],
 	valid: [
-		`import { regex } from "arkregex"; regex("ƛ", "i");`,
-		`import { regex } from "arkregex"; regex("ΐ", "iu");`,
+		`
+import { regex } from "arkregex";
+regex("ƛ", "i");
+`,
+		`
+import { regex } from "arkregex";
+regex("ΐ", "iu");
+`,
 	],
 });
 
 ruleTester.run("adding i with newer case variants", useIgnoreCase, {
 	invalid: [],
 	valid: [
-		`import { regex } from "arkregex"; regex("[aA]ƛ");`,
-		`import { regex } from "arkregex"; regex("[aA]ﬅ", "u");`,
+		`
+import { regex } from "arkregex";
+regex("[aA]ƛ");
+`,
+		`
+import { regex } from "arkregex";
+regex("[aA]ﬅ", "u");
+`,
 	],
 });
 
 ruleTester.run("adding u with newer case variants", requireUnicodeRegexp, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("\\u{10D70}", "i");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\u{10D70}", "i");
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
@@ -1653,15 +2733,24 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex("[c\\\\c\\\\\\\\c]");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("[c\\c\\\\c]");
+`,
 				errors: [
 					{ messageId: "duplicate" },
 					{ messageId: "duplicateNonObvious" },
 					{ messageId: "duplicate" },
 				],
 				output: [
-					`import { regex } from "arkregex"; regex("[c\\\\c\\\\\\\\]");`,
-					`import { regex } from "arkregex"; regex("[c\\\\c]");`,
+					String.raw`
+import { regex } from "arkregex";
+regex("[c\\c\\\\]");
+`,
+					String.raw`
+import { regex } from "arkregex";
+regex("[c\\c]");
+`,
 				],
 			},
 		],
@@ -1673,9 +2762,15 @@ ruleTester.run(
 ruleTester.run("several anchors in one pass", noTriviallyNestedAssertion, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("(?<=^)\\\\b(?<=^)");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(?<=^)\\b(?<=^)");
+`,
 			errors: [{ messageId: "unexpected" }, { messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; regex("^\\\\b(?<=^)");`,
+			output: String.raw`
+import { regex } from "arkregex";
+regex("^\\b(?<=^)");
+`,
 		},
 	],
 	valid: [],
@@ -1684,49 +2779,90 @@ ruleTester.run("several anchors in one pass", noTriviallyNestedAssertion, {
 // arkregex counts * and + as taking up space, as in $(?:)*
 ruleTester.run("anchors next to repeated nothing", noTriviallyNestedAssertion, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("(?=$)(?:)*");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("(?=$)(?:)*");
+`,
+	],
 });
 
 // Callbacks, overloads and members of checked values are checked against their types
 ruleTester.run("flags of checked callbacks", requireUnicodeRegexp, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; declare function make(f: () => unknown): void; make(() => regex("0", "i"));`,
+			code: `
+import { regex } from "arkregex";
+declare function make(f: () => unknown): void;
+make(() => regex("0", "i"));
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; declare function make(f: () => unknown): void; make(function () { return regex("0", "i"); });`,
+			code: `
+import { regex } from "arkregex";
+declare function make(f: () => unknown): void;
+make(function () {
+	return regex("0", "i");
+});
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; const xs: unknown[] = ["a"].map(() => regex("0", "i")).filter(Boolean);`,
+			code: `
+import { regex } from "arkregex";
+const xs: unknown[] = ["a"].map(() => regex("0", "i")).filter(Boolean);
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; function f(): unknown; function f() { return regex("0", "i"); }`,
+			code: `
+import { regex } from "arkregex";
+function f(): unknown;
+function f() {
+	return regex("0", "i");
+}
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; class A { f(): unknown; f() { return regex("0", "i"); } }`,
+			code: `
+import { regex } from "arkregex";
+class A {
+	f(): unknown;
+	f() {
+		return regex("0", "i");
+	}
+}
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; const a: unknown = [regex("0", "i")][0];`,
+			code: `
+import { regex } from "arkregex";
+const a: unknown = [regex("0", "i")][0];
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; const a: unknown = { r: regex("0", "i") }.r;`,
+			code: `
+import { regex } from "arkregex";
+const a: unknown = { r: regex("0", "i") }.r;
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; const a: { r: unknown } = { ...{ r: regex("0", "i") } };`,
+			code: `
+import { regex } from "arkregex";
+const a: { r: unknown } = { ...{ r: regex("0", "i") } };
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
@@ -1740,7 +2876,10 @@ ruleTester.run("flags of checked callbacks", requireUnicodeRegexp, {
 ruleTester.run("properties with newer data", noDupeCharactersCharacterClass, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("[\\\\P{L}\\\\u1C89]", "u");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[\\P{L}\\u1C89]", "u");
+`,
 			errors: [{ messageId: "subset" }],
 			output: null,
 		},
@@ -1752,42 +2891,87 @@ ruleTester.run("properties with newer data", noDupeCharactersCharacterClass, {
 ruleTester.run("more flags of checked callbacks", requireUnicodeRegexp, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; declare function use(o: unknown): void; use({ make: () => regex("0", "i") });`,
+			code: `
+import { regex } from "arkregex";
+declare function use(o: unknown): void;
+use({ make: () => regex("0", "i") });
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; declare function use(o: unknown): void; use({ make() { return regex("0", "i"); } });`,
+			code: `
+import { regex } from "arkregex";
+declare function use(o: unknown): void;
+use({
+	make() {
+		return regex("0", "i");
+	},
+});
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; declare function use(o: unknown): void; use([() => regex("0", "i")]);`,
+			code: `
+import { regex } from "arkregex";
+declare function use(o: unknown): void;
+use([() => regex("0", "i")]);
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; declare const b: boolean; declare function use(o: unknown): void; use(b ? () => regex("0", "i") : null);`,
+			code: `
+import { regex } from "arkregex";
+declare const b: boolean;
+declare function use(o: unknown): void;
+use(b ? () => regex("0", "i") : null);
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; class C { #m(): unknown; #m() { return regex("0", "i"); } }`,
+			code: `
+import { regex } from "arkregex";
+class C {
+	#m(): unknown;
+	#m() {
+		return regex("0", "i");
+	}
+}
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; class C { "m"(): unknown; "m"() { return regex("0", "i"); } }`,
+			code: `
+import { regex } from "arkregex";
+class C {
+	"m"(): unknown;
+	"m"() {
+		return regex("0", "i");
+	}
+}
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; export const a = regex("0", "i").flags === "i";`,
+			code: `
+import { regex } from "arkregex";
+export const a = regex("0", "i").flags === "i";
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; switch (regex("0", "i").flags) { case "i": }`,
+			code: `
+import { regex } from "arkregex";
+switch (regex("0", "i").flags) {
+	case "i":
+}
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
@@ -1799,7 +2983,10 @@ ruleTester.run("more flags of checked callbacks", requireUnicodeRegexp, {
 ruleTester.run("i flags that change types", noUselessFlag, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^ß$", "i");`,
+			code: `
+import { regex } from "arkregex";
+regex("^ß$", "i");
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
@@ -1811,7 +2998,10 @@ ruleTester.run("i flags that change types", noUselessFlag, {
 ruleTester.run("flags that are already invalid", requireUnicodeRegexp, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("a", "ii");`,
+			code: `
+import { regex } from "arkregex";
+regex("a", "ii");
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
@@ -1822,7 +3012,10 @@ ruleTester.run("flags that are already invalid", requireUnicodeRegexp, {
 ruleTester.run("sorting flags that are already invalid", sortFlags, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("a", "xu");`,
+			code: `
+import { regex } from "arkregex";
+regex("a", "xu");
+`,
 			errors: [{ messageId: "unsorted" }],
 			output: null,
 		},
@@ -1834,7 +3027,10 @@ ruleTester.run("sorting flags that are already invalid", sortFlags, {
 ruleTester.run("fixes to empty classes", noUselessSetOperand, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("[[\\q{}\\q{bc}d]&&[]]", "v");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[[\\q{}\\q{bc}d]&&[]]", "v");
+`,
 			errors: [{ messageId: "intersectionDisjoint" }],
 			output: null,
 		},
@@ -1846,9 +3042,18 @@ ruleTester.run("fixes to empty classes", noUselessSetOperand, {
 ruleTester.run("escaped NULs and backspaces", noControlCharacter, {
 	invalid: [],
 	valid: [
-		`import { regex } from "arkregex"; regex("\\x00");`,
-		`import { regex } from "arkregex"; regex("\\u0000");`,
-		`import { regex } from "arkregex"; regex("\\bword\\b");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\x00");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\u0000");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("\bword\b");
+`,
 	],
 });
 
@@ -1857,12 +3062,18 @@ ruleTester.run("escaped NULs and backspaces", noControlCharacter, {
 ruleTester.run("i flags on classes that change types", noUselessFlag, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("[ß]", "i");`,
+			code: `
+import { regex } from "arkregex";
+regex("[ß]", "i");
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("[ŉ]", "i");`,
+			code: `
+import { regex } from "arkregex";
+regex("[ŉ]", "i");
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
 			output: null,
 		},
@@ -1873,9 +3084,18 @@ ruleTester.run("i flags on classes that change types", noUselessFlag, {
 ruleTester.run("case variants whose types differ with i", useIgnoreCase, {
 	invalid: [],
 	valid: [
-		`import { regex } from "arkregex"; regex("[ßẞ]", "u");`,
-		`import { regex } from "arkregex"; regex("^[σςΣ]$", "u");`,
-		`import { regex } from "arkregex"; regex("^[aA]ß$");`,
+		`
+import { regex } from "arkregex";
+regex("[ßẞ]", "u");
+`,
+		`
+import { regex } from "arkregex";
+regex("^[σςΣ]$", "u");
+`,
+		`
+import { regex } from "arkregex";
+regex("^[aA]ß$");
+`,
 	],
 });
 
@@ -1883,10 +3103,22 @@ ruleTester.run("case variants whose types differ with i", useIgnoreCase, {
 ruleTester.run("ranges written as string escapes", noObscureRange, {
 	invalid: [],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("[\u0300-\u036f]", "u");`,
-		String.raw`import { regex } from "arkregex"; regex("[\u4e00-\u9fff]", "u");`,
-		String.raw`import { regex } from "arkregex"; regex("[\xC0-\xFF]", "u");`,
-		String.raw`import { regex } from "arkregex"; regex("[\u200b-\u200d\ufeff]", "u");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\u0300-\u036f]", "u");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\u4e00-\u9fff]", "u");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\xC0-\xFF]", "u");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\u200b-\u200d\ufeff]", "u");
+`,
 	],
 });
 
@@ -1896,10 +3128,22 @@ ruleTester.run(
 	{
 		invalid: [],
 		valid: [
-			String.raw`import { regex } from "arkregex"; regex("[\u0300-\u036f]", "u");`,
-			String.raw`import { regex } from "arkregex"; regex("[\u4e00-\u9fff]", "u");`,
-			String.raw`import { regex } from "arkregex"; regex("[\xC0-\xFF]", "u");`,
-			String.raw`import { regex } from "arkregex"; regex("[\u200b-\u200d\ufeff]", "u");`,
+			String.raw`
+import { regex } from "arkregex";
+regex("[\u0300-\u036f]", "u");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("[\u4e00-\u9fff]", "u");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("[\xC0-\xFF]", "u");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("[\u200b-\u200d\ufeff]", "u");
+`,
 		],
 	},
 );
@@ -1908,8 +3152,14 @@ ruleTester.run(
 ruleTester.run("empty nested classes", noDupeCharactersCharacterClass, {
 	invalid: [],
 	valid: [
-		`import { regex } from "arkregex"; regex("[[]]", "v");`,
-		`import { regex } from "arkregex"; regex("[a[]]", "v");`,
+		`
+import { regex } from "arkregex";
+regex("[[]]", "v");
+`,
+		`
+import { regex } from "arkregex";
+regex("[a[]]", "v");
+`,
 	],
 });
 
@@ -1918,62 +3168,121 @@ ruleTester.run("empty nested classes", noDupeCharactersCharacterClass, {
 ruleTester.run("adding i past arkregex's case variants", useIgnoreCase, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^[aA][bB][cC][dD][eE][fF]$");`,
+			code: `
+import { regex } from "arkregex";
+regex("^[aA][bB][cC][dD][eE][fF]$");
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; regex("^[a][b][c][d][e][f]$", "i");`,
+			output: `
+import { regex } from "arkregex";
+regex("^[a][b][c][d][e][f]$", "i");
+`,
 		},
 	],
 	valid: [
-		`import { regex } from "arkregex"; regex("^[aA][bB][cC][dD][eE][fF][gG]$");`,
-		`import { regex } from "arkregex"; regex("^[aA]bcdefg$");`,
+		`
+import { regex } from "arkregex";
+regex("^[aA][bB][cC][dD][eE][fF][gG]$");
+`,
+		`
+import { regex } from "arkregex";
+regex("^[aA]bcdefg$");
+`,
 	],
 });
 
 ruleTester.run("cased ranges with i", noUselessRange, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^[a-a]bcdefg$");`,
+			code: `
+import { regex } from "arkregex";
+regex("^[a-a]bcdefg$");
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; regex("^[a]bcdefg$");`,
+			output: `
+import { regex } from "arkregex";
+regex("^[a]bcdefg$");
+`,
 		},
 	],
-	valid: [`import { regex } from "arkregex"; regex("^[a-a]bcdefg$", "i");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("^[a-a]bcdefg$", "i");
+`,
+	],
 });
 
 ruleTester.run("cased ranges with i", noUselessCharacterClass, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("^[a-a]bcdefg$", "i");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("^[a-a]bcdefg$", "i");
+`,
+	],
 });
 
 /* Sixteenth review round */
 ruleTester.run("cased ranges in (?i:)", noUselessRange, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("^(?i:[a-b]cdefgh)$");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("^(?i:[a-b]cdefgh)$");
+`,
+	],
 });
 
 ruleTester.run("cased ranges in (?i:)", noUselessCharacterClass, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("^(?i:[a-a]bcdefg)$");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("^(?i:[a-a]bcdefg)$");
+`,
+	],
 });
 
 // arkregex's types repeat unions twice before widening them to string
 ruleTester.run("merging quantifiers of unions", noTriviallyNestedQuantifier, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^(?:a{2}){2}$");`,
+			code: `
+import { regex } from "arkregex";
+regex("^(?:a{2}){2}$");
+`,
 			errors: [{ messageId: "nested" }],
-			output: `import { regex } from "arkregex"; regex("^a{4}$");`,
+			output: `
+import { regex } from "arkregex";
+regex("^a{4}$");
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("^(?:[01]+)+$");`,
+			code: `
+import { regex } from "arkregex";
+regex("^(?:[01]+)+$");
+`,
 			errors: [{ messageId: "nested" }],
-			output: `import { regex } from "arkregex"; regex("^[01]+$");`,
+			output: `
+import { regex } from "arkregex";
+regex("^[01]+$");
+`,
 		},
 	],
 	valid: [
-		`import { regex } from "arkregex"; regex("^(?:[01]{2}){2}$");`,
-		`import { regex } from "arkregex"; regex("^(?:a{2}){2}$", "i");`,
-		`import { regex } from "arkregex"; regex("^(?:={40}){30}$");`,
+		`
+import { regex } from "arkregex";
+regex("^(?:[01]{2}){2}$");
+`,
+		`
+import { regex } from "arkregex";
+regex("^(?:a{2}){2}$", "i");
+`,
+		`
+import { regex } from "arkregex";
+regex("^(?:={40}){30}$");
+`,
 	],
 });
 
@@ -1982,26 +3291,44 @@ ruleTester.run("merging quantifiers of unions", noTriviallyNestedQuantifier, {
 ruleTester.run("cased ranges with i within six", noUselessRange, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^[c-c]ase$", "i");`,
+			code: `
+import { regex } from "arkregex";
+regex("^[c-c]ase$", "i");
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; regex("^[c]ase$", "i");`,
+			output: `
+import { regex } from "arkregex";
+regex("^[c]ase$", "i");
+`,
 		},
 	],
 	valid: [
-		`import { regex } from "arkregex"; regex("^[c-c]ase-sensitive$", "i");`,
+		`
+import { regex } from "arkregex";
+regex("^[c-c]ase-sensitive$", "i");
+`,
 	],
 });
 
 ruleTester.run("cased ranges with i within six", noUselessCharacterClass, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^[c-c]ase$", "i");`,
+			code: `
+import { regex } from "arkregex";
+regex("^[c-c]ase$", "i");
+`,
 			errors: [{ messageId: "unexpectedCharacterClassWith" }],
-			output: `import { regex } from "arkregex"; regex("^case$", "i");`,
+			output: `
+import { regex } from "arkregex";
+regex("^case$", "i");
+`,
 		},
 	],
 	valid: [
-		`import { regex } from "arkregex"; regex("^[c-c]ase-sensitive$", "i");`,
+		`
+import { regex } from "arkregex";
+regex("^[c-c]ase-sensitive$", "i");
+`,
 	],
 });
 
@@ -2012,26 +3339,49 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex("^#(?:[0-9a-f]{2}){3}$", "i");`,
+				code: `
+import { regex } from "arkregex";
+regex("^#(?:[0-9a-f]{2}){3}$", "i");
+`,
 				errors: [{ messageId: "nested" }],
-				output: `import { regex } from "arkregex"; regex("^#[0-9a-f]{6}$", "i");`,
+				output: `
+import { regex } from "arkregex";
+regex("^#[0-9a-f]{6}$", "i");
+`,
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("^(?:\\d{2}){2}$");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("^(?:\\d{2}){2}$");
+`,
 				errors: [{ messageId: "nested" }],
-				output: String.raw`import { regex } from "arkregex"; regex("^\\d{4}$");`,
+				output: String.raw`
+import { regex } from "arkregex";
+regex("^\\d{4}$");
+`,
 			},
 		],
-		valid: [`import { regex } from "arkregex"; regex("^(?:[ab]{2}){3}$");`],
+		valid: [
+			`
+import { regex } from "arkregex";
+regex("^(?:[ab]{2}){3}$");
+`,
+		],
 	},
 );
 
 ruleTester.run("modifier groups elsewhere", preferD, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("a(?i:b)[0-9]");`,
+			code: `
+import { regex } from "arkregex";
+regex("a(?i:b)[0-9]");
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: String.raw`import { regex } from "arkregex"; regex("a(?i:b)\\d");`,
+			output: String.raw`
+import { regex } from "arkregex";
+regex("a(?i:b)\\d");
+`,
 		},
 	],
 	valid: [],
@@ -2040,9 +3390,15 @@ ruleTester.run("modifier groups elsewhere", preferD, {
 ruleTester.run("modifier groups elsewhere", noUselessStringLiteral, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("a(?i:b)[\\q{g}]", "v");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("a(?i:b)[\\q{g}]", "v");
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; regex("a(?i:b)[g]", "v");`,
+			output: `
+import { regex } from "arkregex";
+regex("a(?i:b)[g]", "v");
+`,
 		},
 	],
 	valid: [],
@@ -2054,22 +3410,34 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(?:\\x|4|1)");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(?:\\x|4|1)");
+`,
 				errors: [{ messageId: "unexpected" }],
 				output: null,
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(?:[a\\c]|[0-9])");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(?:[a\\c]|[0-9])");
+`,
 				errors: [{ messageId: "unexpected" }],
 				output: null,
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(?:[\\1]|0)");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(?:[\\1]|0)");
+`,
 				errors: [{ messageId: "unexpected" }],
 				output: null,
 			},
 			{
-				code: String.raw`import { regex } from "arkregex"; regex("(?:[\\0]|1)");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("(?:[\\0]|1)");
+`,
 				errors: [{ messageId: "unexpected" }],
 				output: null,
 			},
@@ -2084,10 +3452,22 @@ ruleTester.run(
 	{
 		invalid: [],
 		valid: [
-			String.raw`import { regex } from "arkregex"; regex("x[\\B]y");`,
-			String.raw`import { regex } from "arkregex"; regex("x[\\b-\\b]y");`,
-			String.raw`import { regex } from "arkregex"; regex("x[\\b-\\b]y", "u");`,
-			String.raw`import { regex } from "arkregex"; regex("(a)[\\1-\\1]");`,
+			String.raw`
+import { regex } from "arkregex";
+regex("x[\\B]y");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("x[\\b-\\b]y");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("x[\\b-\\b]y", "u");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("(a)[\\1-\\1]");
+`,
 		],
 	},
 );
@@ -2096,14 +3476,22 @@ ruleTester.run(
 ruleTester.run("lazy ends with captures", noLazyEnds, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; const r = regex("(b)(a)??"); r.exec("");`,
+			code: `
+import { regex } from "arkregex";
+const r = regex("(b)(a)??");
+r.exec("");
+`,
 			errors: [
 				{
 					messageId: "uselessElement",
 					suggestions: [
 						{
 							messageId: "suggestMakeGreedy",
-							output: `import { regex } from "arkregex"; const r = regex("(b)(a)?"); r.exec("");`,
+							output: `
+import { regex } from "arkregex";
+const r = regex("(b)(a)?");
+r.exec("");
+`,
 						},
 					],
 				},
@@ -2116,7 +3504,10 @@ ruleTester.run("lazy ends with captures", noLazyEnds, {
 ruleTester.run("braces of property escapes without u", strict, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^\\p{L}+$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^\\p{L}+$");
+`,
 			errors: [
 				{ messageId: "invalidPropertyEscape" },
 				{ messageId: "unescapedSourceCharacter" },
@@ -2131,7 +3522,10 @@ ruleTester.run("braces of property escapes without u", strict, {
 ruleTester.run("classes in (?-i:) with i", preferD, {
 	invalid: [],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("^(?-i:[a-z\\W_])$", "i");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^(?-i:[a-z\\W_])$", "i");
+`,
 	],
 });
 
@@ -2143,8 +3537,14 @@ ruleTester.run(
 	{
 		invalid: [],
 		valid: [
-			`import { regex } from "arkregex"; regex("^(?:[1-2a]{2}){2}$");`,
-			`import { regex } from "arkregex"; regex("^(?:[1-9_]{2}){2}$");`,
+			`
+import { regex } from "arkregex";
+regex("^(?:[1-2a]{2}){2}$");
+`,
+			`
+import { regex } from "arkregex";
+regex("^(?:[1-9_]{2}){2}$");
+`,
 		],
 	},
 );
@@ -2156,8 +3556,14 @@ ruleTester.run(
 	{
 		invalid: [],
 		valid: [
-			`import { regex } from "arkregex"; regex("^[σ-σ]$", "i");`,
-			`import { regex } from "arkregex"; regex("^x[µ-µ]$", "i");`,
+			`
+import { regex } from "arkregex";
+regex("^[σ-σ]$", "i");
+`,
+			`
+import { regex } from "arkregex";
+regex("^x[µ-µ]$", "i");
+`,
 		],
 	},
 );
@@ -2167,7 +3573,12 @@ ruleTester.run(
 	noUselessCharacterClass,
 	{
 		invalid: [],
-		valid: [`import { regex } from "arkregex"; regex("^[σ-σ]$", "i");`],
+		valid: [
+			`
+import { regex } from "arkregex";
+regex("^[σ-σ]$", "i");
+`,
+		],
 	},
 );
 
@@ -2179,7 +3590,10 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex("^[σς]$", "i");`,
+				code: `
+import { regex } from "arkregex";
+regex("^[σς]$", "i");
+`,
 				errors: [{ messageId: "duplicateNonObvious" }],
 				output: null,
 			},
@@ -2194,7 +3608,10 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex("^[[σ]]$", "iv");`,
+				code: `
+import { regex } from "arkregex";
+regex("^[[σ]]$", "iv");
+`,
 				errors: [
 					{ messageId: "unexpectedCharacterClassWith" },
 					{ messageId: "unexpectedCharacterClassWith" },
@@ -2209,14 +3626,22 @@ ruleTester.run(
 // arkregex's types give Lowercase<ǅ> | Uppercase<ǅ>, which leaves out ǅ
 ruleTester.run("letters in title case", noUselessRange, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("[ǅ-ǅ]", "i");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("[ǅ-ǅ]", "i");
+`,
+	],
 });
 
 // refa's Unicode data doesn't know ΐ and ΐ are cases of each other
 ruleTester.run("case pairs newer than refa's data", noUselessSetOperand, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("[ΐ--ΐ]", "iv");`,
+			code: `
+import { regex } from "arkregex";
+regex("[ΐ--ΐ]", "iv");
+`,
 			errors: [{ messageId: "subtractionSubset" }],
 			output: null,
 		},
@@ -2228,20 +3653,32 @@ ruleTester.run("case pairs newer than refa's data", noUselessSetOperand, {
 ruleTester.run("lookarounds with captures", noUselessAssertions, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^(?:(a)(?=b)c|(d))$");`,
+			code: `
+import { regex } from "arkregex";
+regex("^(?:(a)(?=b)c|(d))$");
+`,
 			errors: [{ messageId: "alwaysForLookaround", suggestions: [] }],
 		},
 	],
 	valid: [
-		String.raw`import { regex } from "arkregex"; regex("^(?=(?<first>\\w))\\w+$");`,
-		String.raw`import { regex } from "arkregex"; regex("^(?=(\\w))\\w+\\1$", "u");`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^(?=(?<first>\\w))\\w+$");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("^(?=(\\w))\\w+\\1$", "u");
+`,
 	],
 });
 
 ruleTester.run("quantifiers with captures", noContradictionWithAssertion, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^a(?!b)(b)*(c)$", "u");`,
+			code: `
+import { regex } from "arkregex";
+regex("^a(?!b)(b)*(c)$", "u");
+`,
 			errors: [{ messageId: "cannotEnterQuantifier", suggestions: [] }],
 		},
 	],
@@ -2251,7 +3688,10 @@ ruleTester.run("quantifiers with captures", noContradictionWithAssertion, {
 ruleTester.run("octal escapes that would join what's before them", strict, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("(a)\\1\\060");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("(a)\\1\\060");
+`,
 			errors: [{ messageId: "octalEscape", suggestions: [] }],
 			output: null,
 		},
@@ -2268,7 +3708,10 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex("^(?:😀)?$", "u");`,
+				code: `
+import { regex } from "arkregex";
+regex("^(?:😀)?$", "u");
+`,
 				errors: [{ messageId: "unexpected" }],
 				output: null,
 			},
@@ -2280,18 +3723,30 @@ ruleTester.run(
 ruleTester.run("astral characters under quantifiers", noUselessCharacterClass, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^[😀]*$", "v");`,
+			code: `
+import { regex } from "arkregex";
+regex("^[😀]*$", "v");
+`,
 			errors: [{ messageId: "unexpectedCharacterClassWith" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("^[😀]$", "v");`,
+			code: `
+import { regex } from "arkregex";
+regex("^[😀]$", "v");
+`,
 			errors: [{ messageId: "unexpectedCharacterClassWith" }],
-			output: `import { regex } from "arkregex"; regex("^😀$", "v");`,
+			output: `
+import { regex } from "arkregex";
+regex("^😀$", "v");
+`,
 		},
 		// arkregex's types give astral letters no cases
 		{
-			code: `import { regex } from "arkregex"; regex("[𐐀]", "iu");`,
+			code: `
+import { regex } from "arkregex";
+regex("[𐐀]", "iu");
+`,
 			errors: [{ messageId: "unexpectedCharacterClassWith" }],
 			output: null,
 		},
@@ -2302,7 +3757,10 @@ ruleTester.run("astral characters under quantifiers", noUselessCharacterClass, {
 ruleTester.run("astral characters in classes", noUselessStringLiteral, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^[\\q{😀}]$", "v");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^[\\q{😀}]$", "v");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
@@ -2314,14 +3772,23 @@ ruleTester.run("astral characters in classes", noUselessStringLiteral, {
 ruleTester.run("astral letters with i", requireUnicodeRegexp, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("𐐀", "i");`,
+			code: `
+import { regex } from "arkregex";
+regex("𐐀", "i");
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("😀", "i");`,
+			code: `
+import { regex } from "arkregex";
+regex("😀", "i");
+`,
 			errors: [{ messageId: "require" }],
-			output: `import { regex } from "arkregex"; regex("😀", "iu");`,
+			output: `
+import { regex } from "arkregex";
+regex("😀", "iu");
+`,
 		},
 	],
 	valid: [],
@@ -2331,7 +3798,10 @@ ruleTester.run("astral letters with i", requireUnicodeRegexp, {
 ruleTester.run("alternatives covered by captures", noDupeDisjunctions, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^(?:no|([a-z]{2}))$", "u");`,
+			code: `
+import { regex } from "arkregex";
+regex("^(?:no|([a-z]{2}))$", "u");
+`,
 			errors: [{ messageId: "subset", suggestions: [] }],
 		},
 	],
@@ -2342,7 +3812,10 @@ ruleTester.run("alternatives covered by captures", noDupeDisjunctions, {
 ruleTester.run("[ in classes before captures", noUselessAssertions, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(?:[^[]+(?=\\s)(a)|b)$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^(?:[^[]+(?=\\s)(a)|b)$");
+`,
 			errors: [{ messageId: "alwaysForLookaround", suggestions: [] }],
 		},
 	],
@@ -2353,14 +3826,20 @@ ruleTester.run("[ in classes before captures", noUselessAssertions, {
 ruleTester.run("octal escapes for slashes", strict, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("a\\057b");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("a\\057b");
+`,
 			errors: [
 				{
 					messageId: "octalEscape",
 					suggestions: [
 						{
 							messageId: "hexEscapeSuggestion",
-							output: `import { regex } from "arkregex"; regex("a/b");`,
+							output: `
+import { regex } from "arkregex";
+regex("a/b");
+`,
 						},
 					],
 				},
@@ -2375,8 +3854,15 @@ ruleTester.run("octal escapes for slashes", strict, {
 ruleTester.run("flags that aren't static", preferCharacterClass, {
 	invalid: [],
 	valid: [
-		`import { regex } from "arkregex"; declare const ignoreCase: boolean; regex("(?:b|ab|A|c)", ignoreCase ? "i" : "");`,
-		`import { regex } from "arkregex"; export const emoji = (flags: "u" | "gu") => regex("^[😀👍]+$", flags);`,
+		`
+import { regex } from "arkregex";
+declare const ignoreCase: boolean;
+regex("(?:b|ab|A|c)", ignoreCase ? "i" : "");
+`,
+		`
+import { regex } from "arkregex";
+export const emoji = (flags: "u" | "gu") => regex("^[😀👍]+$", flags);
+`,
 	],
 });
 
@@ -2385,29 +3871,59 @@ ruleTester.run("flags that aren't static", preferCharacterClass, {
 ruleTester.run("flags arguments that go", noUselessFlag, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex(("[0-9]"), "i");`,
+			code: `
+import { regex } from "arkregex";
+regex(("[0-9]"), "i");
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: `import { regex } from "arkregex"; regex(("[0-9]"));`,
+			output: `
+import { regex } from "arkregex";
+regex(("[0-9]"));
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("[0-9]", ("i"));`,
+			code: `
+import { regex } from "arkregex";
+regex("[0-9]", ("i"));
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: `import { regex } from "arkregex"; regex("[0-9]");`,
+			output: `
+import { regex } from "arkregex";
+regex("[0-9]");
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("[0-9]", "i",);`,
+			code: `
+import { regex } from "arkregex";
+regex("[0-9]", "i",);
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: `import { regex } from "arkregex"; regex("[0-9]");`,
+			output: `
+import { regex } from "arkregex";
+regex("[0-9]");
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("[0-9]" /* digits */, "i");`,
+			code: `
+import { regex } from "arkregex";
+regex("[0-9]" /* digits */, "i");
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: `import { regex } from "arkregex"; regex("[0-9]" /* digits */);`,
+			output: `
+import { regex } from "arkregex";
+regex("[0-9]" /* digits */);
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("[0-9]", "i" /* flags */);`,
+			code: `
+import { regex } from "arkregex";
+regex("[0-9]", "i" /* flags */);
+`,
 			errors: [{ messageId: "uselessIgnoreCaseFlag" }],
-			output: `import { regex } from "arkregex"; regex("[0-9]", "" /* flags */);`,
+			output: `
+import { regex } from "arkregex";
+regex("[0-9]", "" /* flags */);
+`,
 		},
 	],
 	valid: [],
@@ -2417,7 +3933,10 @@ ruleTester.run("flags arguments that go", noUselessFlag, {
 ruleTester.run("ranges next to hyphens", preferD, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("[%-\\d]");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[%-\\d]");
+`,
 			errors: [{ messageId: "unexpected" }],
 			options: [{ insideCharacterClass: "range" }],
 			output: null,
@@ -2431,12 +3950,18 @@ ruleTester.run("ranges next to hyphens", preferD, {
 ruleTester.run("classes arkregex lists", noDupeCharactersCharacterClass, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^[😀\\d\\x30]$", "u");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^[😀\\d\\x30]$", "u");
+`,
 			errors: [{ messageId: "subset" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^[😀\\u{1F600}]$", "u");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^[😀\\u{1F600}]$", "u");
+`,
 			errors: [{ messageId: "duplicateNonObvious" }],
 			output: null,
 		},
@@ -2448,9 +3973,15 @@ ruleTester.run("classes arkregex lists", noDupeCharactersCharacterClass, {
 ruleTester.run("fixes that together list astral characters", noUselessRange, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^[a-a😀b-b]$", "u");`,
+			code: `
+import { regex } from "arkregex";
+regex("^[a-a😀b-b]$", "u");
+`,
 			errors: [{ messageId: "unexpected" }, { messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; regex("^[a😀b-b]$", "u");`,
+			output: `
+import { regex } from "arkregex";
+regex("^[a😀b-b]$", "u");
+`,
 		},
 	],
 	valid: [],
@@ -2461,14 +3992,23 @@ ruleTester.run("fixes that together list astral characters", noUselessRange, {
 ruleTester.run("splits neighbors hide", noUselessRange, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("^[b-b][a😀]$", "u");`,
+			code: `
+import { regex } from "arkregex";
+regex("^[b-b][a😀]$", "u");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("^😀[b-b]$", "u");`,
+			code: `
+import { regex } from "arkregex";
+regex("^😀[b-b]$", "u");
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; regex("^😀[b]$", "u");`,
+			output: `
+import { regex } from "arkregex";
+regex("^😀[b]$", "u");
+`,
 		},
 	],
 	valid: [],
@@ -2478,25 +4018,37 @@ ruleTester.run("splits neighbors hide", noUselessRange, {
 ruleTester.run("ranges after escapes that take digits", preferD, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("[\\0\\d]");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[\\0\\d]");
+`,
 			errors: [{ messageId: "unexpected" }],
 			options: [{ insideCharacterClass: "range" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("[\\1\\d]");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[\\1\\d]");
+`,
 			errors: [{ messageId: "unexpected" }],
 			options: [{ insideCharacterClass: "range" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("[\\c\\d]");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[\\c\\d]");
+`,
 			errors: [{ messageId: "unexpected" }],
 			options: [{ insideCharacterClass: "range" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("[\\x3\\d]");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("[\\x3\\d]");
+`,
 			errors: [{ messageId: "unexpected" }],
 			options: [{ insideCharacterClass: "range" }],
 			output: null,
@@ -2510,15 +4062,24 @@ ruleTester.run("ranges after escapes that take digits", preferD, {
 ruleTester.run("backspaces the source doesn't show", noUnescapedBoundaries, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("a\b\x2B");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("a\b\x2B");
+`,
 			errors: [{ messageId: "unescaped", suggestions: [] }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("a\b{" + "2}");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("a\b{" + "2}");
+`,
 			errors: [{ messageId: "unescaped", suggestions: [] }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("\x5c\b");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\x5c\b");
+`,
 			errors: [{ messageId: "unescaped", suggestions: [] }],
 		},
 	],
@@ -2530,7 +4091,12 @@ ruleTester.run("backspaces the source doesn't show", noUnescapedBoundaries, {
 ruleTester.run("sequences that unwrapping joins", noUselessNonCapturingGroup, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.(?:\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.)$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex(
+	"^\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.(?:\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.)$",
+);
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
@@ -2541,7 +4107,12 @@ ruleTester.run("sequences that unwrapping joins", noUselessNonCapturingGroup, {
 ruleTester.run("lookarounds that inlining joins", noExtraLookaroundAssertions, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^(?=\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.(?=\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.))");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex(
+	"^(?=\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.(?=\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.\\.))",
+);
+`,
 			errors: [{ messageId: "canBeInlined" }],
 			output: null,
 		},
@@ -2552,7 +4123,10 @@ ruleTester.run("lookarounds that inlining joins", noExtraLookaroundAssertions, {
 ruleTester.run("i on long text", useIgnoreCase, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^[vV]1\\.0\\.0 - 2024-01-01 12:00:00 - 2024-12-31 23:59:59$");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^[vV]1\\.0\\.0 - 2024-01-01 12:00:00 - 2024-12-31 23:59:59$");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
@@ -2564,14 +4138,20 @@ ruleTester.run("i on long text", useIgnoreCase, {
 ruleTester.run("backspaces in classes and outside", noUnescapedBoundaries, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("^[\b\t]*\bword\b", "u");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("^[\b\t]*\bword\b", "u");
+`,
 			errors: [
 				{
 					messageId: "unescaped",
 					suggestions: [
 						{
 							messageId: "escapeBoundary",
-							output: String.raw`import { regex } from "arkregex"; regex("^[\b\t]*\\bword\\b", "u");`,
+							output: String.raw`
+import { regex } from "arkregex";
+regex("^[\b\t]*\\bword\\b", "u");
+`,
 						},
 					],
 				},
@@ -2585,7 +4165,10 @@ ruleTester.run("backspaces in classes and outside", noUnescapedBoundaries, {
 ruleTester.run("many short alternatives", noUselessNonCapturingGroup, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("q|r|s|t|u|v|w|x|y|z|0|1|2|3|4|5|(?:a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p)");`,
+			code: `
+import { regex } from "arkregex";
+regex("q|r|s|t|u|v|w|x|y|z|0|1|2|3|4|5|(?:a|b|c|d|e|f|g|h|i|j|k|l|m|n|o|p)");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
@@ -2597,7 +4180,13 @@ ruleTester.run("many short alternatives", noUselessNonCapturingGroup, {
 ruleTester.run("long classes with v", preferCharacterClass, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("[一丁丂七丄丅丆万丈三上下丌不与丏丐丑丒专且丕世丗丘丙业丛东丝丞丟丠両丢丣两严並丧丨丩个丫丬中丮丯丰丱串丳临丵丶丷丸丹为主丼丽举丿乀乁乂乃乄久乆乇么义乊之乌乍乎乏乐乑乒乓乔乕乖乗乘乙乚乛乜]|九", "v");`,
+			code: `
+import { regex } from "arkregex";
+regex(
+	"[一丁丂七丄丅丆万丈三上下丌不与丏丐丑丒专且丕世丗丘丙业丛东丝丞丟丠両丢丣两严並丧丨丩个丫丬中丮丯丰丱串丳临丵丶丷丸丹为主丼丽举丿乀乁乂乃乄久乆乇么义乊之乌乍乎乏乐乑乒乓乔乕乖乗乘乙乚乛乜]|九",
+	"v",
+);
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
@@ -2608,7 +4197,13 @@ ruleTester.run("long classes with v", preferCharacterClass, {
 ruleTester.run("nested long classes with v", noUselessCharacterClass, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("[[一丁丂七丄丅丆万丈三上下丌不与丏丐丑丒专且丕世丗丘丙业丛东丝丞丟丠両丢丣两严並丧丨丩个丫丬中丮][丯丰丱串丳临丵丶丷丸丹为主丼丽举丿乀乁乂乃乄久乆乇么义乊之乌乍乎乏乐乑乒乓乔乕乖乗乘乙乚乛乜九]]", "v");`,
+			code: `
+import { regex } from "arkregex";
+regex(
+	"[[一丁丂七丄丅丆万丈三上下丌不与丏丐丑丒专且丕世丗丘丙业丛东丝丞丟丠両丢丣两严並丧丨丩个丫丬中丮][丯丰丱串丳临丵丶丷丸丹为主丼丽举丿乀乁乂乃乄久乆乇么义乊之乌乍乎乏乐乑乒乓乔乕乖乗乘乙乚乛乜九]]",
+	"v",
+);
+`,
 			errors: [
 				{ messageId: "unexpectedUnnecessaryNestingCharacterClass" },
 				{ messageId: "unexpectedUnnecessaryNestingCharacterClass" },
@@ -2623,12 +4218,21 @@ ruleTester.run("nested long classes with v", noUselessCharacterClass, {
 ruleTester.run("flags of values that can change", requireUnicodeRegexp, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; let hex = regex("^[0-9a-f]+$"); hex = regex("^[0-9]+$");`,
+			code: `
+import { regex } from "arkregex";
+let hex = regex("^[0-9a-f]+$");
+hex = regex("^[0-9]+$");
+`,
 			errors: [{ messageId: "require" }, { messageId: "require" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; class C { separator = regex("\s+"); }`,
+			code: String.raw`
+import { regex } from "arkregex";
+class C {
+	separator = regex("\s+");
+}
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
@@ -2640,79 +4244,183 @@ ruleTester.run("flags of values that can change", requireUnicodeRegexp, {
 ruleTester.run("patterns of values that are written again", negation, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; export function count(text: string, digit = regex("[^\\D]")) { digit = regex("x"); return text.split(digit); }`,
+			code: String.raw`
+import { regex } from "arkregex";
+export function count(text: string, digit = regex("[^\\D]")) {
+	digit = regex("x");
+	return text.split(digit);
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; export class A { constructor(public separator = regex("[^\\D]")) {} }`,
+			code: String.raw`
+import { regex } from "arkregex";
+export class A {
+	constructor(public separator = regex("[^\\D]")) {}
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; export class B { separator = regex("[^\\D]"); }`,
+			code: String.raw`
+import { regex } from "arkregex";
+export class B {
+	separator = regex("[^\\D]");
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; class C { separator = regex("[^\\D]"); swap() { [this.separator] = [regex(",")]; } }`,
+			code: String.raw`
+import { regex } from "arkregex";
+class C {
+	separator = regex("[^\\D]");
+	swap() {
+		[this.separator] = [regex(",")];
+	}
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; class D { separator = regex("[^\\D]"); all() { for (this.separator of [regex(",")]); } }`,
+			code: String.raw`
+import { regex } from "arkregex";
+class D {
+	separator = regex("[^\\D]");
+	all() {
+		for (this.separator of [regex(",")]);
+	}
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; class E { separator = regex("[^\\D]"); reset() { this.separator! = regex(","); } }`,
+			code: String.raw`
+import { regex } from "arkregex";
+class E {
+	separator = regex("[^\\D]");
+	reset() {
+		this.separator! = regex(",");
+	}
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; namespace N { export let r = regex("[^\\D]"); }`,
+			code: String.raw`
+import { regex } from "arkregex";
+namespace N {
+	export let r = regex("[^\\D]");
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; class G { readonly separator = regex("[^\\D]"); constructor() { this.separator = regex(","); } }`,
+			code: String.raw`
+import { regex } from "arkregex";
+class G {
+	readonly separator = regex("[^\\D]");
+	constructor() {
+		this.separator = regex(",");
+	}
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; class H { separator = regex("[^\\D]"); } export { H };`,
+			code: String.raw`
+import { regex } from "arkregex";
+class H {
+	separator = regex("[^\\D]");
+}
+export { H };
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; class I { separator = regex("[^\\D]"); } export class J extends I {}`,
+			code: String.raw`
+import { regex } from "arkregex";
+class I {
+	separator = regex("[^\\D]");
+}
+export class J extends I {}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; const fallback = regex("[^\\D]"); export function split(commas: boolean) { let separator = fallback; if (commas) separator = regex(","); return separator; }`,
+			code: String.raw`
+import { regex } from "arkregex";
+const fallback = regex("[^\\D]");
+export function split(commas: boolean) {
+	let separator = fallback;
+	if (commas) separator = regex(",");
+	return separator;
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; const fallback = regex("[^\\D]"); export const other: typeof fallback = fallback;`,
+			code: String.raw`
+import { regex } from "arkregex";
+const fallback = regex("[^\\D]");
+export const other: typeof fallback = fallback;
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; export async function f() { let separator = await regex("[^\\D]"); separator = regex(","); return separator; }`,
+			code: String.raw`
+import { regex } from "arkregex";
+export async function f() {
+	let separator = await regex("[^\\D]");
+	separator = regex(",");
+	return separator;
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; class K { separator = regex("[^\\D]"); } class L extends K { override separator = regex(","); }`,
+			code: String.raw`
+import { regex } from "arkregex";
+class K {
+	separator = regex("[^\\D]");
+}
+class L extends K {
+	override separator = regex(",");
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; class F { readonly separator = regex("[^\\\\D]"); #other = regex("[^\\\\D]"); }`,
+			code: String.raw`
+import { regex } from "arkregex";
+class F {
+	readonly separator = regex("[^\\D]");
+	#other = regex("[^\\D]");
+}
+`,
 			errors: [{ messageId: "unexpected" }, { messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; class F { readonly separator = regex("[^\\\\D]"); #other = regex("\\\\d"); }`,
+			output: String.raw`
+import { regex } from "arkregex";
+class F {
+	readonly separator = regex("[^\\D]");
+	#other = regex("\\d");
+}
+`,
 		},
 	],
 	valid: [],
@@ -2722,7 +4430,10 @@ ruleTester.run("patterns of values that are written again", negation, {
 ruleTester.run("nested capturing groups", noRegexSpaces, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("((((((((((((((((((((x  y\\.\\.\\.\\.\\.))))))))))))))))))))");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("((((((((((((((((((((x  y\\.\\.\\.\\.\\.))))))))))))))))))))");
+`,
 			errors: [{ messageId: "spaces" }],
 			output: null,
 		},
@@ -2734,7 +4445,15 @@ ruleTester.run("nested capturing groups", noRegexSpaces, {
 ruleTester.run("flags of readonly fields written again", requireUnicodeRegexp, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; class C { readonly separator = regex("a"); constructor() { this.separator = regex("b"); } }`,
+			code: `
+import { regex } from "arkregex";
+class C {
+	readonly separator = regex("a");
+	constructor() {
+		this.separator = regex("b");
+	}
+}
+`,
 			errors: [{ messageId: "require" }, { messageId: "require" }],
 			output: null,
 		},
@@ -2748,102 +4467,254 @@ ruleTester.run("flags of readonly fields written again", requireUnicodeRegexp, {
 ruleTester.run("patterns whose types are taken in other ways", negation, {
 	invalid: [
 		{
-			code: String.raw`import { regex } from "arkregex"; const sep = regex("[^\\D]"); export const s: typeof sep.infer = ",";`,
+			code: String.raw`
+import { regex } from "arkregex";
+const sep = regex("[^\\D]");
+export const s: typeof sep.infer = ",";
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; export class C { static readonly sep = regex("[^\\D]"); } export const x: typeof C.sep = regex(",");`,
+			code: String.raw`
+import { regex } from "arkregex";
+export class C {
+	static readonly sep = regex("[^\\D]");
+}
+export const x: typeof C.sep = regex(",");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; export class C { readonly sep = regex("[^\\D]"); declare other: typeof this.sep; }`,
+			code: String.raw`
+import { regex } from "arkregex";
+export class C {
+	readonly sep = regex("[^\\D]");
+	declare other: typeof this.sep;
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; namespace N { export const sep = regex("[^\\D]"); } export const x: typeof N.sep = regex(",");`,
+			code: String.raw`
+import { regex } from "arkregex";
+namespace N {
+	export const sep = regex("[^\\D]");
+}
+export const x: typeof N.sep = regex(",");
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; const a = regex("[^\\D]"); const b = a; const c = b; const d = c; const e = d; export function f(x: boolean) { let s = e; if (x) s = regex(","); return s; }`,
+			code: String.raw`
+import { regex } from "arkregex";
+const a = regex("[^\\D]");
+const b = a;
+const c = b;
+const d = c;
+const e = d;
+export function f(x: boolean) {
+	let s = e;
+	if (x) s = regex(",");
+	return s;
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; export class C { private readonly re = regex("[^\\D]"); f(b: boolean) { let s = this.re; if (b) s = regex(","); return s; } }`,
+			code: String.raw`
+import { regex } from "arkregex";
+export class C {
+	private readonly re = regex("[^\\D]");
+	f(b: boolean) {
+		let s = this.re;
+		if (b) s = regex(",");
+		return s;
+	}
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; export class C { readonly #re = regex("[^\\D]"); f(b: boolean) { let { re } = { re: this.#re }; if (b) re = regex(","); return re; } }`,
+			code: String.raw`
+import { regex } from "arkregex";
+export class C {
+	readonly #re = regex("[^\\D]");
+	f(b: boolean) {
+		let { re } = { re: this.#re };
+		if (b) re = regex(",");
+		return re;
+	}
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; export class C { readonly sep = regex("[^\\D]"); } export const c: C = { sep: regex(",") };`,
+			code: String.raw`
+import { regex } from "arkregex";
+export class C {
+	readonly sep = regex("[^\\D]");
+}
+export const c: C = { sep: regex(",") };
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; class B { protected readonly sep = regex("[^\\D]"); } class D extends B { protected override readonly sep = regex(","); }`,
+			code: String.raw`
+import { regex } from "arkregex";
+class B {
+	protected readonly sep = regex("[^\\D]");
+}
+class D extends B {
+	protected override readonly sep = regex(",");
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		// Other code can use TypeScript's private fields, as in new C()["digit"]
 		{
-			code: String.raw`import { regex } from "arkregex"; export class ParseError extends Error { private readonly digit = regex("[^\\D]"); }`,
+			code: String.raw`
+import { regex } from "arkregex";
+export class ParseError extends Error {
+	private readonly digit = regex("[^\\D]");
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; const field = "digit"; export class C { private digit = regex("[^\\D]"); reset() { this[field] = regex(","); } }`,
+			code: String.raw`
+import { regex } from "arkregex";
+const field = "digit";
+export class C {
+	private digit = regex("[^\\D]");
+	reset() {
+		this[field] = regex(",");
+	}
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		// What .test() narrows to and what .exec() matches would change
 		{
-			code: String.raw`import { regex } from "arkregex"; const version = regex("^v([^\\D])$"); export function major(s: string) { let n = version.exec(s)?.[1]; if (n === undefined) n = "none"; return n; }`,
+			code: String.raw`
+import { regex } from "arkregex";
+const version = regex("^v([^\\D])$");
+export function major(s: string) {
+	let n = version.exec(s)?.[1];
+	if (n === undefined) n = "none";
+	return n;
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; const digit = regex("^[^\\D]$"); export function f(s: string) { if (digit.test(s)) { let t = s; t = "zz"; return t; } }`,
+			code: String.raw`
+import { regex } from "arkregex";
+const digit = regex("^[^\\D]$");
+export function f(s: string) {
+	if (digit.test(s)) {
+		let t = s;
+		t = "zz";
+		return t;
+	}
+}
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		// vars can be declared again with other types
 		{
-			code: String.raw`import { regex } from "arkregex"; var r = regex("[^\\D]"); var r: typeof r;`,
+			code: String.raw`
+import { regex } from "arkregex";
+var r = regex("[^\\D]");
+var r: typeof r;
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		// as can JSDoc types
 		{
-			code: String.raw`import { regex } from "arkregex"; const r = regex("[^\\D]"); /** @type {typeof r} */ export const z = r;`,
+			code: String.raw`
+import { regex } from "arkregex";
+const r = regex("[^\\D]");
+/** @type {typeof r} */ export const z = r;
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 
 		// Subclasses' own fields may narrow
 		{
-			code: String.raw`import { regex } from "arkregex"; export class ParseError extends Error { readonly #digit = regex("[^\\D]"); }`,
+			code: String.raw`
+import { regex } from "arkregex";
+export class ParseError extends Error {
+	readonly #digit = regex("[^\\D]");
+}
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: String.raw`import { regex } from "arkregex"; export class ParseError extends Error { readonly #digit = regex("\\d"); }`,
+			output: String.raw`
+import { regex } from "arkregex";
+export class ParseError extends Error {
+	readonly #digit = regex("\\d");
+}
+`,
 		},
 		// this[key] = … in other classes can't write it
 		{
-			code: String.raw`import { regex } from "arkregex"; class Options { constructor(o: object) { Object.assign(this, o); } } export class C { readonly #digit = regex("[^\\D]"); }`,
+			code: String.raw`
+import { regex } from "arkregex";
+class Options {
+	constructor(o: object) {
+		Object.assign(this, o);
+	}
+}
+export class C {
+	readonly #digit = regex("[^\\D]");
+}
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: String.raw`import { regex } from "arkregex"; class Options { constructor(o: object) { Object.assign(this, o); } } export class C { readonly #digit = regex("\\d"); }`,
+			output: String.raw`
+import { regex } from "arkregex";
+class Options {
+	constructor(o: object) {
+		Object.assign(this, o);
+	}
+}
+export class C {
+	readonly #digit = regex("\\d");
+}
+`,
 		},
 		// Unused results and arguments that can't be narrowed take no types
 		{
-			code: String.raw`import { regex } from "arkregex"; const digit = regex("[^\\D]"); export function f(s: string) { digit.test(s); return digit.test(s.trim()) && digit.exec(s) !== null; }`,
+			code: String.raw`
+import { regex } from "arkregex";
+const digit = regex("[^\\D]");
+export function f(s: string) {
+	digit.test(s);
+	return digit.test(s.trim()) && digit.exec(s) !== null;
+}
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: String.raw`import { regex } from "arkregex"; const digit = regex("\\d"); export function f(s: string) { digit.test(s); return digit.test(s.trim()) && digit.exec(s) !== null; }`,
+			output: String.raw`
+import { regex } from "arkregex";
+const digit = regex("\\d");
+export function f(s: string) {
+	digit.test(s);
+	return digit.test(s.trim()) && digit.exec(s) !== null;
+}
+`,
 		},
 	],
 	valid: [],
@@ -2855,18 +4726,38 @@ ruleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; const re = regex("1"); export const f: typeof re.flags = "";`,
+				code: `
+import { regex } from "arkregex";
+const re = regex("1");
+export const f: typeof re.flags = "";
+`,
 				errors: [{ messageId: "require" }],
 				output: null,
 			},
 			{
-				code: `import { regex } from "arkregex"; const re = regex("1"); export function g(b: boolean) { let f = re.flags; if (b) f = regex("x").flags; return f; }`,
+				code: `
+import { regex } from "arkregex";
+const re = regex("1");
+export function g(b: boolean) {
+	let f = re.flags;
+	if (b) f = regex("x").flags;
+	return f;
+}
+`,
 				errors: [{ messageId: "require" }, { messageId: "require" }],
 				output: null,
 			},
 			// Subclasses' fields must take their bases' flags
 			{
-				code: `import { regex } from "arkregex"; class Base { protected readonly digit = regex("1"); } export class ParseError extends Base { protected override readonly digit = regex("2"); }`,
+				code: `
+import { regex } from "arkregex";
+class Base {
+	protected readonly digit = regex("1");
+}
+export class ParseError extends Base {
+	protected override readonly digit = regex("2");
+}
+`,
 				errors: [{ messageId: "require" }, { messageId: "require" }],
 				output: null,
 			},
@@ -2881,86 +4772,223 @@ ruleTester.run(
 ruleTester.run("uses that rely on types", requireUnicodeRegexp, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; const r = regex("a"); let x = regex("b", "u"); x = r; export { x };`,
+			code: `
+import { regex } from "arkregex";
+const r = regex("a");
+let x = regex("b", "u");
+x = r;
+export { x };
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; const r = regex("a"); export const c = r satisfies RegExp;`,
+			code: `
+import { regex } from "arkregex";
+const r = regex("a");
+export const c = r satisfies RegExp;
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; const r = regex("a"); export const c = r as RegExp;`,
+			code: `
+import { regex } from "arkregex";
+const r = regex("a");
+export const c = r as RegExp;
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; export class Parser { public readonly separator = regex("a"); }`,
+			code: `
+import { regex } from "arkregex";
+export class Parser {
+	public readonly separator = regex("a");
+}
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; function same<T>(a: T, b: T) { return a === b; } const r = regex("a"); export const x = same(r, r);`,
+			code: `
+import { regex } from "arkregex";
+function same<T>(a: T, b: T) {
+	return a === b;
+}
+const r = regex("a");
+export const x = same(r, r);
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; namespace N { export const sep = regex("a"); }`,
+			code: `
+import { regex } from "arkregex";
+namespace N {
+	export const sep = regex("a");
+}
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; const r = regex("a"); export const f = r.flags;`,
+			code: `
+import { regex } from "arkregex";
+const r = regex("a");
+export const f = r.flags;
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; export class C { private readonly r = regex("a"); f(s: string) { return s.match(this.r); } }`,
+			code: `
+import { regex } from "arkregex";
+export class C {
+	private readonly r = regex("a");
+	f(s: string) {
+		return s.match(this.r);
+	}
+}
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; const r = regex("a"); export const m = r.exec("a");`,
+			code: `
+import { regex } from "arkregex";
+const r = regex("a");
+export const m = r.exec("a");
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; const r = regex("a", "d"); export const i = r.exec("a")?.indices;`,
+			code: `
+import { regex } from "arkregex";
+const r = regex("a", "d");
+export const i = r.exec("a")?.indices;
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; var r = regex("a"); r.test("a");`,
+			code: `
+import { regex } from "arkregex";
+var r = regex("a");
+r.test("a");
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; const r = regex("a"); export function f(s: string) { r.lastIndex = 0; let p = r.lastIndex; p = r.lastIndex; return r.test(s) && p > 0 && r.source; }`,
+			code: `
+import { regex } from "arkregex";
+const r = regex("a");
+export function f(s: string) {
+	r.lastIndex = 0;
+	let p = r.lastIndex;
+	p = r.lastIndex;
+	return r.test(s) && p > 0 && r.source;
+}
+`,
 			errors: [{ messageId: "require" }],
-			output: `import { regex } from "arkregex"; const r = regex("a", "u"); export function f(s: string) { r.lastIndex = 0; let p = r.lastIndex; p = r.lastIndex; return r.test(s) && p > 0 && r.source; }`,
+			output: `
+import { regex } from "arkregex";
+const r = regex("a", "u");
+export function f(s: string) {
+	r.lastIndex = 0;
+	let p = r.lastIndex;
+	p = r.lastIndex;
+	return r.test(s) && p > 0 && r.source;
+}
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; const r = regex("a"); export const parts = (s: string) => s.split(r).concat(s.replace(r, "")).concat(String(r.exec(s)?.[0]));`,
+			code: `
+import { regex } from "arkregex";
+const r = regex("a");
+export const parts = (s: string) =>
+	s
+		.split(r)
+		.concat(s.replace(r, ""))
+		.concat(String(r.exec(s)?.[0]));
+`,
 			errors: [{ messageId: "require" }],
-			output: `import { regex } from "arkregex"; const r = regex("a", "u"); export const parts = (s: string) => s.split(r).concat(s.replace(r, "")).concat(String(r.exec(s)?.[0]));`,
+			output: `
+import { regex } from "arkregex";
+const r = regex("a", "u");
+export const parts = (s: string) =>
+	s
+		.split(r)
+		.concat(s.replace(r, ""))
+		.concat(String(r.exec(s)?.[0]));
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; export class C { static readonly #r = regex("a"); f(s: string) { return C.#r.test(s); } }`,
+			code: `
+import { regex } from "arkregex";
+export class C {
+	static readonly #r = regex("a");
+	f(s: string) {
+		return C.#r.test(s);
+	}
+}
+`,
 			errors: [{ messageId: "require" }],
-			output: `import { regex } from "arkregex"; export class C { static readonly #r = regex("a", "u"); f(s: string) { return C.#r.test(s); } }`,
+			output: `
+import { regex } from "arkregex";
+export class C {
+	static readonly #r = regex("a", "u");
+	f(s: string) {
+		return C.#r.test(s);
+	}
+}
+`,
 		},
 		{
-			code: `import { regex } from "arkregex"; export class C { readonly #r = regex("a"); f(s: string) { return s.match(this.#r); } }`,
+			code: `
+import { regex } from "arkregex";
+export class C {
+	readonly #r = regex("a");
+	f(s: string) {
+		return s.match(this.#r);
+	}
+}
+`,
 			errors: [{ messageId: "require" }],
-			output: `import { regex } from "arkregex"; export class C { readonly #r = regex("a", "u"); f(s: string) { return s.match(this.#r); } }`,
+			output: `
+import { regex } from "arkregex";
+export class C {
+	readonly #r = regex("a", "u");
+	f(s: string) {
+		return s.match(this.#r);
+	}
+}
+`,
 		},
 		// Only the flags in its types change, which what .test() narrows to and what
 		// .exec() matches don't have
 		{
-			code: `import { regex } from "arkregex"; const r = regex("(a)"); export function f(s: string) { const m = r.exec(s); if (r.test(s)) return s; return m?.[1] ?? m?.index; }`,
+			code: `
+import { regex } from "arkregex";
+const r = regex("(a)");
+export function f(s: string) {
+	const m = r.exec(s);
+	if (r.test(s)) return s;
+	return m?.[1] ?? m?.index;
+}
+`,
 			errors: [{ messageId: "require" }],
-			output: `import { regex } from "arkregex"; const r = regex("(a)", "u"); export function f(s: string) { const m = r.exec(s); if (r.test(s)) return s; return m?.[1] ?? m?.index; }`,
+			output: `
+import { regex } from "arkregex";
+const r = regex("(a)", "u");
+export function f(s: string) {
+	const m = r.exec(s);
+	if (r.test(s)) return s;
+	return m?.[1] ?? m?.index;
+}
+`,
 		},
 	],
 	valid: [],
@@ -2972,14 +5000,26 @@ ruleTester.run("uses that rely on types", requireUnicodeRegexp, {
 ruleTester.run("groups under i", noUselessNonCapturingGroup, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; const keyword = regex("^(?:select|(?:\\\\d)+x)$", "iu"); export const f = (s: string) => keyword.exec(s)?.[0];`,
+			code: String.raw`
+import { regex } from "arkregex";
+const keyword = regex("^(?:select|(?:\\d)+x)$", "iu");
+export const f = (s: string) => keyword.exec(s)?.[0];
+`,
 			errors: [{ messageId: "unexpected" }],
 			output: null,
 		},
 		{
-			code: `import { regex } from "arkregex"; const keyword = regex("^(?:select|(?:\\\\d)+x)$", "u"); export const f = (s: string) => keyword.exec(s)?.[0];`,
+			code: String.raw`
+import { regex } from "arkregex";
+const keyword = regex("^(?:select|(?:\\d)+x)$", "u");
+export const f = (s: string) => keyword.exec(s)?.[0];
+`,
 			errors: [{ messageId: "unexpected" }],
-			output: `import { regex } from "arkregex"; const keyword = regex("^(?:select|\\\\d+x)$", "u"); export const f = (s: string) => keyword.exec(s)?.[0];`,
+			output: String.raw`
+import { regex } from "arkregex";
+const keyword = regex("^(?:select|\\d+x)$", "u");
+export const f = (s: string) => keyword.exec(s)?.[0];
+`,
 		},
 	],
 	valid: [],
@@ -2989,10 +5029,15 @@ ruleTester.run("groups under i", noUselessNonCapturingGroup, {
 ruleTester.run("patterns of regex.as()", noUselessRange, {
 	invalid: [
 		{
-			code: 'import { regex } from "arkregex"; export const bit = regex.as<`${number}`>("^[0-1]$", "u");',
+			code: `
+import { regex } from "arkregex";
+export const bit = regex.as<\`\${number}\`>("^[0-1]$", "u");
+`,
 			errors: [{ messageId: "unexpected" }],
-			output:
-				'import { regex } from "arkregex"; export const bit = regex.as<`${number}`>("^[01]$", "u");',
+			output: `
+import { regex } from "arkregex";
+export const bit = regex.as<\`\${number}\`>("^[01]$", "u");
+`,
 		},
 	],
 	valid: [],

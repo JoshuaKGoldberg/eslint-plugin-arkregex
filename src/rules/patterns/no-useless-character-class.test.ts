@@ -8,7 +8,7 @@ ruleTester.run("no-useless-character-class", rule, {
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a]")
+regex("[a]");
 `,
 			errors: [
 				{
@@ -20,13 +20,13 @@ regex("[a]")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("a")
+regex("a");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a-a]")
+regex("[a-a]");
 `,
 			errors: [
 				{
@@ -38,13 +38,13 @@ regex("[a-a]")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("a")
+regex("a");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\d]")
+regex("[\\d]");
 `,
 			errors: [
 				{
@@ -56,13 +56,13 @@ regex("[\\d]")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\d")
+regex("\\d");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[[\\^]A]", "v")
+regex("[[\\^]A]", "v");
 `,
 			errors: [
 				{
@@ -74,13 +74,13 @@ regex("[[\\^]A]", "v")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\^A]", "v")
+regex("[\\^A]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[A]--[B]]", "v")
+regex("[[A]--[B]]", "v");
 `,
 			errors: [
 				{
@@ -98,13 +98,14 @@ regex("[[A]--[B]]", "v")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[A--B]", "v")
+regex("[A--B]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[A[&]&B]", "v"); regex("[A&&[&]]", "v")
+regex("[A[&]&B]", "v");
+regex("[A&&[&]]", "v");
 `,
 			errors: [
 				{
@@ -114,21 +115,22 @@ regex("[A[&]&B]", "v"); regex("[A&&[&]]", "v")
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 36,
-					endColumn: 39,
-					line: 3,
+					column: 12,
+					endColumn: 15,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[A\\&&B]", "v"); regex("[A&&\\&]", "v")
+regex("[A\\&&B]", "v");
+regex("[A&&\\&]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[A[&-&]&B]", "v")
+regex("[A[&-&]&B]", "v");
 `,
 			errors: [
 				{
@@ -140,13 +142,13 @@ regex("[A[&-&]&B]", "v")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[A\\&&B]", "v")
+regex("[A\\&&B]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[&]&&[&]]", "v")
+regex("[[&]&&[&]]", "v");
 `,
 			errors: [
 				{
@@ -164,13 +166,13 @@ regex("[[&]&&[&]]", "v")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\&&&\\&]", "v")
+regex("[\\&&&\\&]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[abc]]", "v")
+regex("[[abc]]", "v");
 `,
 			errors: [
 				{
@@ -188,13 +190,13 @@ regex("[[abc]]", "v")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[abc]", "v")
+regex("[abc]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[A&&B]]", "v")
+regex("[[A&&B]]", "v");
 `,
 			errors: [
 				{
@@ -206,13 +208,13 @@ regex("[[A&&B]]", "v")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[A&&B]", "v")
+regex("[A&&B]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[[\\q{abc}]]", "v")
+regex("[[\\q{abc}]]", "v");
 `,
 			errors: [
 				{
@@ -230,13 +232,13 @@ regex("[[\\q{abc}]]", "v")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{abc}]", "v")
+regex("[\\q{abc}]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[[^\\w&&\\d]]", "v")
+regex("[[^\\w&&\\d]]", "v");
 `,
 			errors: [
 				{
@@ -248,13 +250,13 @@ regex("[[^\\w&&\\d]]", "v")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[^\\w&&\\d]", "v")
+regex("[^\\w&&\\d]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[^[abc]]", "v")
+regex("[^[abc]]", "v");
 `,
 			errors: [
 				{
@@ -266,13 +268,13 @@ regex("[^[abc]]", "v")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[^abc]", "v")
+regex("[^abc]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[^[abc]d]", "v")
+regex("[^[abc]d]", "v");
 `,
 			errors: [
 				{
@@ -284,13 +286,13 @@ regex("[^[abc]d]", "v")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[^abcd]", "v")
+regex("[^abcd]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[abc][def]ghi]", "v")
+regex("[[abc][def]ghi]", "v");
 `,
 			errors: [
 				{
@@ -309,18 +311,18 @@ regex("[[abc][def]ghi]", "v")
 			output: [
 				`
 import { regex } from "arkregex";
-regex("[abc[def]ghi]", "v")
+regex("[abc[def]ghi]", "v");
 `,
 				`
 import { regex } from "arkregex";
-regex("[abcdefghi]", "v")
+regex("[abcdefghi]", "v");
 `,
 			],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[abc[def]ghi]", "v")
+regex("[abc[def]ghi]", "v");
 `,
 			errors: [
 				{
@@ -332,13 +334,13 @@ regex("[abc[def]ghi]", "v")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[abcdefghi]", "v")
+regex("[abcdefghi]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[abc&]&[&bd]]", "v")
+regex("[[abc&]&[&bd]]", "v");
 `,
 			errors: [
 				{
@@ -356,13 +358,13 @@ regex("[[abc&]&[&bd]]", "v")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[abc\\&&\\&bd]", "v")
+regex("[abc\\&&\\&bd]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[abc!-&]&[&-1bd]]", "v")
+regex("[[abc!-&]&[&-1bd]]", "v");
 `,
 			errors: [
 				{
@@ -380,13 +382,13 @@ regex("[[abc!-&]&[&-1bd]]", "v")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[abc!-\\&&\\&-1bd]", "v")
+regex("[abc!-\\&&\\&-1bd]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[]^]", "v")
+regex("[[]^]", "v");
 `,
 			errors: [
 				{
@@ -399,18 +401,18 @@ regex("[[]^]", "v")
 			output: [
 				String.raw`
 import { regex } from "arkregex";
-regex("[\\^]", "v")
+regex("[\\^]", "v");
 `,
 				String.raw`
 import { regex } from "arkregex";
-regex("\\^", "v")
+regex("\\^", "v");
 `,
 			],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[&[]&]", "v")
+regex("[&[]&]", "v");
 `,
 			errors: [
 				{
@@ -422,13 +424,13 @@ regex("[&[]&]", "v")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[&\\&]", "v")
+regex("[&\\&]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[=]")
+regex("[=]");
 `,
 			errors: [
 				{
@@ -441,13 +443,13 @@ regex("[=]")
 			options: [{ ignores: [] }],
 			output: `
 import { regex } from "arkregex";
-regex("=")
+regex("=");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\D]")
+regex("[\\D]");
 `,
 			errors: [
 				{
@@ -460,345 +462,358 @@ regex("[\\D]")
 			options: [{ ignores: ["\\d"] }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\D")
+regex("\\D");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[.] [*] [+] [?] [\\^] [=] [!] [:] [$] [{] [}] [(] [)] [|] [[] [\\]] [/] [\\\\]")
+regex(
+	"[.] [*] [+] [?] [\\^] [=] [!] [:] [$] [{] [}] [(] [)] [|] [[] [\\]] [/] [\\\\]",
+);
 `,
 			errors: [
 				{
-					column: 8,
-					endColumn: 11,
-					line: 3,
+					column: 3,
+					endColumn: 6,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 12,
-					endColumn: 15,
-					line: 3,
+					column: 7,
+					endColumn: 10,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 16,
-					endColumn: 19,
-					line: 3,
+					column: 11,
+					endColumn: 14,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 20,
-					endColumn: 23,
-					line: 3,
+					column: 15,
+					endColumn: 18,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 24,
-					endColumn: 29,
-					line: 3,
+					column: 19,
+					endColumn: 24,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 30,
-					endColumn: 33,
-					line: 3,
+					column: 25,
+					endColumn: 28,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 34,
-					endColumn: 37,
-					line: 3,
+					column: 29,
+					endColumn: 32,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 38,
-					endColumn: 41,
-					line: 3,
+					column: 33,
+					endColumn: 36,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 42,
-					endColumn: 45,
-					line: 3,
+					column: 37,
+					endColumn: 40,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 46,
-					endColumn: 49,
-					line: 3,
+					column: 41,
+					endColumn: 44,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 50,
-					endColumn: 53,
-					line: 3,
+					column: 45,
+					endColumn: 48,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 54,
-					endColumn: 57,
-					line: 3,
+					column: 49,
+					endColumn: 52,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 58,
-					endColumn: 61,
-					line: 3,
+					column: 53,
+					endColumn: 56,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 62,
-					endColumn: 65,
-					line: 3,
+					column: 57,
+					endColumn: 60,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 66,
-					endColumn: 69,
-					line: 3,
+					column: 61,
+					endColumn: 64,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 70,
-					endColumn: 75,
-					line: 3,
+					column: 65,
+					endColumn: 70,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 80,
-					endColumn: 86,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-			],
-			options: [{ ignores: [] }],
-			output: String.raw`
-import { regex } from "arkregex";
-regex("\\. \\* \\+ \\? \\^ = ! : \\$ \\{ } \\( \\) \\| \\[ \\] [/] \\\\")
-`,
-		},
-		{
-			code: String.raw`
-import { regex } from "arkregex";
-regex("[.] [*] [+] [?] [\\^] [=] [!] [:] [$] [{] [}] [(] [)] [|] [[] [\\]] [/] [\\\\]", "u")
-`,
-			errors: [
-				{
-					column: 8,
-					endColumn: 11,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 12,
-					endColumn: 15,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 16,
-					endColumn: 19,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 20,
-					endColumn: 23,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 24,
-					endColumn: 29,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 30,
-					endColumn: 33,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 34,
-					endColumn: 37,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 38,
-					endColumn: 41,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 42,
-					endColumn: 45,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 46,
-					endColumn: 49,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 50,
-					endColumn: 53,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 54,
-					endColumn: 57,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 58,
-					endColumn: 61,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 62,
-					endColumn: 65,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 66,
-					endColumn: 69,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 70,
-					endColumn: 75,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 80,
-					endColumn: 86,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-			],
-			options: [{ ignores: [] }],
-			output: String.raw`
-import { regex } from "arkregex";
-regex("\\. \\* \\+ \\? \\^ = ! : \\$ \\{ \\} \\( \\) \\| \\[ \\] [/] \\\\", "u")
-`,
-		},
-		{
-			code: String.raw`
-import { regex } from "arkregex";
-regex("[.] [*] [+] [?] [\\^] [=] [!] [:] [$] [\\{] [\\}] [\\(] [\\)] [\\|] [\\[] [\\]] [\\/] [\\\\]", "v")
-`,
-			errors: [
-				{
-					column: 8,
-					endColumn: 11,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 12,
-					endColumn: 15,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 16,
-					endColumn: 19,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 20,
-					endColumn: 23,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 24,
-					endColumn: 29,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 30,
-					endColumn: 33,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 34,
-					endColumn: 37,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 38,
-					endColumn: 41,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 42,
-					endColumn: 45,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 46,
-					endColumn: 51,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 52,
-					endColumn: 57,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 58,
-					endColumn: 63,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 64,
-					endColumn: 69,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 70,
-					endColumn: 75,
-					line: 3,
-					messageId: "unexpectedCharacterClassWith",
-				},
-				{
-					column: 76,
+					column: 75,
 					endColumn: 81,
-					line: 3,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+			],
+			options: [{ ignores: [] }],
+			output: String.raw`
+import { regex } from "arkregex";
+regex(
+	"\\. \\* \\+ \\? \\^ = ! : \\$ \\{ } \\( \\) \\| \\[ \\] [/] \\\\",
+);
+`,
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex(
+	"[.] [*] [+] [?] [\\^] [=] [!] [:] [$] [{] [}] [(] [)] [|] [[] [\\]] [/] [\\\\]",
+	"u",
+);
+`,
+			errors: [
+				{
+					column: 3,
+					endColumn: 6,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 82,
-					endColumn: 87,
-					line: 3,
+					column: 7,
+					endColumn: 10,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 94,
-					endColumn: 100,
-					line: 3,
+					column: 11,
+					endColumn: 14,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 15,
+					endColumn: 18,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 19,
+					endColumn: 24,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 25,
+					endColumn: 28,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 29,
+					endColumn: 32,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 33,
+					endColumn: 36,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 37,
+					endColumn: 40,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 41,
+					endColumn: 44,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 45,
+					endColumn: 48,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 49,
+					endColumn: 52,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 53,
+					endColumn: 56,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 57,
+					endColumn: 60,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 61,
+					endColumn: 64,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 65,
+					endColumn: 70,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 75,
+					endColumn: 81,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+			],
+			options: [{ ignores: [] }],
+			output: String.raw`
+import { regex } from "arkregex";
+regex(
+	"\\. \\* \\+ \\? \\^ = ! : \\$ \\{ \\} \\( \\) \\| \\[ \\] [/] \\\\",
+	"u",
+);
+`,
+		},
+		{
+			code: String.raw`
+import { regex } from "arkregex";
+regex(
+	"[.] [*] [+] [?] [\\^] [=] [!] [:] [$] [\\{] [\\}] [\\(] [\\)] [\\|] [\\[] [\\]] [\\/] [\\\\]",
+	"v",
+);
+`,
+			errors: [
+				{
+					column: 3,
+					endColumn: 6,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 7,
+					endColumn: 10,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 11,
+					endColumn: 14,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 15,
+					endColumn: 18,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 19,
+					endColumn: 24,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 25,
+					endColumn: 28,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 29,
+					endColumn: 32,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 33,
+					endColumn: 36,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 37,
+					endColumn: 40,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 41,
+					endColumn: 46,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 47,
+					endColumn: 52,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 53,
+					endColumn: 58,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 59,
+					endColumn: 64,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 65,
+					endColumn: 70,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 71,
+					endColumn: 76,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 77,
+					endColumn: 82,
+					line: 4,
+					messageId: "unexpectedCharacterClassWith",
+				},
+				{
+					column: 89,
+					endColumn: 95,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 			],
@@ -809,7 +824,7 @@ regex("[.] [*] [+] [?] [\\^] [=] [!] [:] [$] [\\{] [\\}] [\\(] [\\)] [\\|] [\\[]
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[.-.]", "u")
+regex("[.-.]", "u");
 `,
 			errors: [
 				{
@@ -822,128 +837,134 @@ regex("[.-.]", "u")
 			options: [{ ignores: [] }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\.", "u")
+regex("\\.", "u");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[.] [*] [+] [?] [\\^] [=] [!] [:]" + " [$] [{] [}] [(] [)] [|] [[] [\\]] [/] [\\\\]")
+regex(
+	"[.] [*] [+] [?] [\\^] [=] [!] [:]" +
+		" [$] [{] [}] [(] [)] [|] [[] [\\]] [/] [\\\\]",
+);
 `,
 			errors: [
 				{
-					column: 8,
-					endColumn: 11,
-					line: 3,
+					column: 3,
+					endColumn: 6,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 12,
-					endColumn: 15,
-					line: 3,
+					column: 7,
+					endColumn: 10,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 16,
-					endColumn: 19,
-					line: 3,
+					column: 11,
+					endColumn: 14,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 20,
-					endColumn: 23,
-					line: 3,
+					column: 15,
+					endColumn: 18,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 24,
-					endColumn: 29,
-					line: 3,
+					column: 19,
+					endColumn: 24,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 30,
-					endColumn: 33,
-					line: 3,
+					column: 25,
+					endColumn: 28,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 34,
-					endColumn: 37,
-					line: 3,
+					column: 29,
+					endColumn: 32,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 38,
-					endColumn: 41,
-					line: 3,
+					column: 33,
+					endColumn: 36,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 47,
-					endColumn: 50,
-					line: 3,
+					column: 5,
+					endColumn: 8,
+					line: 5,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 51,
-					endColumn: 54,
-					line: 3,
+					column: 9,
+					endColumn: 12,
+					line: 5,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 55,
-					endColumn: 58,
-					line: 3,
+					column: 13,
+					endColumn: 16,
+					line: 5,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 59,
-					endColumn: 62,
-					line: 3,
+					column: 17,
+					endColumn: 20,
+					line: 5,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 63,
-					endColumn: 66,
-					line: 3,
+					column: 21,
+					endColumn: 24,
+					line: 5,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 67,
-					endColumn: 70,
-					line: 3,
+					column: 25,
+					endColumn: 28,
+					line: 5,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 71,
-					endColumn: 74,
-					line: 3,
+					column: 29,
+					endColumn: 32,
+					line: 5,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 75,
-					endColumn: 80,
-					line: 3,
+					column: 33,
+					endColumn: 38,
+					line: 5,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 85,
-					endColumn: 91,
-					line: 3,
+					column: 43,
+					endColumn: 49,
+					line: 5,
 					messageId: "unexpectedCharacterClassWith",
 				},
 			],
 			options: [{ ignores: [] }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\. \\* \\+ \\? \\^ = ! :" + " \\$ \\{ } \\( \\) \\| \\[ \\] [/] \\\\")
+regex(
+	"\\. \\* \\+ \\? \\^ = ! :" +
+		" \\$ \\{ } \\( \\) \\| \\[ \\] [/] \\\\",
+);
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\"]" + '[\']')
+regex("[\"]" + '[\']');
 `,
 			errors: [
 				{
@@ -962,121 +983,124 @@ regex("[\"]" + '[\']')
 			options: [{ ignores: [] }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\"" + '\'')
+regex("\"" + '\'');
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[ [.] [*] [+] [?] [\\^] [=] [!] [:] [$] [\\{] [\\}] [\\(] [\\)] [\\|] [\\[] [\\]] [\\/] [\\\\] ]", "v")
+regex(
+	"[ [.] [*] [+] [?] [\\^] [=] [!] [:] [$] [\\{] [\\}] [\\(] [\\)] [\\|] [\\[] [\\]] [\\/] [\\\\] ]",
+	"v",
+);
 `,
 			errors: [
 				{
-					column: 10,
-					endColumn: 13,
-					line: 3,
+					column: 5,
+					endColumn: 8,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 14,
-					endColumn: 17,
-					line: 3,
+					column: 9,
+					endColumn: 12,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 18,
-					endColumn: 21,
-					line: 3,
+					column: 13,
+					endColumn: 16,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 22,
-					endColumn: 25,
-					line: 3,
+					column: 17,
+					endColumn: 20,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 26,
-					endColumn: 31,
-					line: 3,
+					column: 21,
+					endColumn: 26,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 32,
-					endColumn: 35,
-					line: 3,
+					column: 27,
+					endColumn: 30,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 36,
-					endColumn: 39,
-					line: 3,
+					column: 31,
+					endColumn: 34,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 40,
-					endColumn: 43,
-					line: 3,
+					column: 35,
+					endColumn: 38,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 44,
-					endColumn: 47,
-					line: 3,
+					column: 39,
+					endColumn: 42,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 48,
-					endColumn: 53,
-					line: 3,
+					column: 43,
+					endColumn: 48,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 54,
-					endColumn: 59,
-					line: 3,
+					column: 49,
+					endColumn: 54,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 60,
-					endColumn: 65,
-					line: 3,
+					column: 55,
+					endColumn: 60,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 66,
-					endColumn: 71,
-					line: 3,
+					column: 61,
+					endColumn: 66,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 72,
-					endColumn: 77,
-					line: 3,
+					column: 67,
+					endColumn: 72,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 78,
-					endColumn: 83,
-					line: 3,
+					column: 73,
+					endColumn: 78,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 84,
-					endColumn: 89,
-					line: 3,
+					column: 79,
+					endColumn: 84,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 90,
-					endColumn: 95,
-					line: 3,
+					column: 85,
+					endColumn: 90,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 				{
-					column: 96,
-					endColumn: 102,
-					line: 3,
+					column: 91,
+					endColumn: 97,
+					line: 4,
 					messageId: "unexpectedCharacterClassWith",
 				},
 			],
@@ -1088,136 +1112,136 @@ regex("[ [.] [*] [+] [?] [\\^] [=] [!] [:] [$] [\\{] [\\}] [\\(] [\\)] [\\|] [\\
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("regexp")
+regex("regexp");
 `,
 		`
 import { regex } from "arkregex";
-regex("[^a]")
+regex("[^a]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\d]")
+regex("[^\\d]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]")
+regex("[\\s\\S]");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a-z]")
+regex("[a-z]");
 `,
 		`
 import { regex } from "arkregex";
-regex("[=]") // ignore
+regex("[=]"); // ignore
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\b]") // backspace
+regex("[\\b]"); // backspace
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(,)[\\1]") // back reference escape
+regex("(,)[\\1]"); // back reference escape
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(,)(,)(,)(,)(,) (,)(,)(,)(,)(,) (,)[\\7]") // back reference escape
+regex("(,)(,)(,)(,)(,) (,)(,)(,)(,)(,) (,)[\\7]"); // back reference escape
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(,)(,)(,)(,)(,) (,)(,)(,)(,)(,) (,)[\\11]") // back reference escape
+regex("(,)(,)(,)(,)(,) (,)(,)(,)(,)(,) (,)[\\11]"); // back reference escape
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\0")
+regex("\\0");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\1[0]")
+regex("\\1[0]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\0[1]")
+regex("\\0[1]");
 `,
 		`
 import { regex } from "arkregex";
-regex("a{[0]}")
+regex("a{[0]}");
 `,
 		`
 import { regex } from "arkregex";
-regex("a{123[0]}")
+regex("a{123[0]}");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\xF[F]")
+regex("\\xF[F]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\xf[f]")
+regex("\\xf[f]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\x4[4]")
+regex("\\x4[4]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\uF[F]FF")
+regex("\\uF[F]FF");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\uf[f]ff")
+regex("\\uf[f]ff");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\u4[4]44")
+regex("\\u4[4]44");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\c[M]")
+regex("\\c[M]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\c[A]")
+regex("\\c[A]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\c[Z]")
+regex("\\c[Z]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\c[m]")
+regex("\\c[m]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{abc}]", "v")
+regex("[\\q{abc}]", "v");
 `,
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a]")
+regex("[a]");
 `,
 			options: [{ ignores: ["a"] }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\d]")
+regex("[\\d]");
 `,
 			options: [{ ignores: ["\\d"] }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\u0061]")
+regex("[\\u0061]");
 `,
 			options: [{ ignores: ["a"] }],
 		},
 		String.raw`
 import { regex } from "arkregex";
-regex("(,)[\\0]")
+regex("(,)[\\0]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(,)[\\01]")
+regex("(,)[\\01]");
 `,
 	],
 });

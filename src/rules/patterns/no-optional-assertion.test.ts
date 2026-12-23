@@ -8,7 +8,7 @@ ruleTester.run("no-optional-assertion", rule, {
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:\\b|(?=a))?")
+regex("(?:\\b|(?=a))?");
 `,
 			errors: [
 				{ column: 11, endColumn: 14, line: 3, messageId: "optionalAssertion" },
@@ -18,7 +18,7 @@ regex("(?:\\b|(?=a))?")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:\\b|a)?")
+regex("(?:\\b|a)?");
 `,
 			errors: [
 				{ column: 11, endColumn: 14, line: 3, messageId: "optionalAssertion" },
@@ -27,7 +27,7 @@ regex("(?:\\b|a)?")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:^|a)*")
+regex("(?:^|a)*");
 `,
 			errors: [
 				{ column: 11, endColumn: 12, line: 3, messageId: "optionalAssertion" },
@@ -36,7 +36,7 @@ regex("(?:^|a)*")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:((?:(\\b|a)))|b)?")
+regex("(?:((?:(\\b|a)))|b)?");
 `,
 			errors: [
 				{ column: 16, endColumn: 19, line: 3, messageId: "optionalAssertion" },
@@ -45,7 +45,7 @@ regex("(?:((?:(\\b|a)))|b)?")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:((?:(\\b|a)))|b)*")
+regex("(?:((?:(\\b|a)))|b)*");
 `,
 			errors: [
 				{ column: 16, endColumn: 19, line: 3, messageId: "optionalAssertion" },
@@ -54,7 +54,7 @@ regex("(?:((?:(\\b|a)))|b)*")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("((\\b)+){0,}")
+regex("((\\b)+){0,}");
 `,
 			errors: [
 				{ column: 10, endColumn: 13, line: 3, messageId: "optionalAssertion" },
@@ -63,7 +63,7 @@ regex("((\\b)+){0,}")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:(?=[\\q{a}]))?", "v")
+regex("(?:(?=[\\q{a}]))?", "v");
 `,
 			errors: [
 				{ column: 11, endColumn: 23, line: 3, messageId: "optionalAssertion" },
@@ -73,27 +73,27 @@ regex("(?:(?=[\\q{a}]))?", "v")
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("fo(?:o\\b)?")
+regex("fo(?:o\\b)?");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?:a|(\\b|-){2})?")
+regex("(?:a|(\\b|-){2})?");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?:a|(?:\\b|a)+)?")
+regex("(?:a|(?:\\b|a)+)?");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("fo(?:o\\b)")
+regex("fo(?:o\\b)");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("fo(?:o\\b){1}")
+regex("fo(?:o\\b){1}");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?:(?=[\\q{a}]))", "v")
+regex("(?:(?=[\\q{a}]))", "v");
 `,
 	],
 });

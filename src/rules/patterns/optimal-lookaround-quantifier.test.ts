@@ -8,7 +8,7 @@ ruleTester.run("optimal-lookaround-quantifier", rule, {
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=ba*)")
+regex("(?=ba*)");
 `,
 			errors: [
 				{
@@ -21,7 +21,7 @@ regex("(?=ba*)")
 							messageId: "suggestRemove",
 							output: `
 import { regex } from "arkregex";
-regex("(?=b)")
+regex("(?=b)");
 `,
 						},
 					],
@@ -31,7 +31,7 @@ regex("(?=b)")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=ba*)", "v")
+regex("(?=ba*)", "v");
 `,
 			errors: [
 				{
@@ -44,7 +44,7 @@ regex("(?=ba*)", "v")
 							messageId: "suggestRemove",
 							output: `
 import { regex } from "arkregex";
-regex("(?=b)", "v")
+regex("(?=b)", "v");
 `,
 						},
 					],
@@ -54,7 +54,7 @@ regex("(?=b)", "v")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=(?:a|b|abc*))")
+regex("(?=(?:a|b|abc*))");
 `,
 			errors: [
 				{
@@ -67,7 +67,7 @@ regex("(?=(?:a|b|abc*))")
 							messageId: "suggestRemove",
 							output: `
 import { regex } from "arkregex";
-regex("(?=(?:a|b|ab))")
+regex("(?=(?:a|b|ab))");
 `,
 						},
 					],
@@ -77,7 +77,7 @@ regex("(?=(?:a|b|ab))")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=(?:a|b|abc+))")
+regex("(?=(?:a|b|abc+))");
 `,
 			errors: [
 				{
@@ -90,7 +90,7 @@ regex("(?=(?:a|b|abc+))")
 							messageId: "suggestReplace",
 							output: `
 import { regex } from "arkregex";
-regex("(?=(?:a|b|abc))")
+regex("(?=(?:a|b|abc))");
 `,
 						},
 					],
@@ -100,7 +100,7 @@ regex("(?=(?:a|b|abc))")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=(?:a|b|abc{4,9}))")
+regex("(?=(?:a|b|abc{4,9}))");
 `,
 			errors: [
 				{
@@ -113,7 +113,7 @@ regex("(?=(?:a|b|abc{4,9}))")
 							messageId: "suggestReplace",
 							output: `
 import { regex } from "arkregex";
-regex("(?=(?:a|b|abc{4}))")
+regex("(?=(?:a|b|abc{4}))");
 `,
 						},
 					],
@@ -123,7 +123,7 @@ regex("(?=(?:a|b|abc{4}))")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<=[a-c]*)")
+regex("(?<=[a-c]*)");
 `,
 			errors: [
 				{
@@ -136,7 +136,7 @@ regex("(?<=[a-c]*)")
 							messageId: "suggestRemove",
 							output: `
 import { regex } from "arkregex";
-regex("(?<=)")
+regex("(?<=)");
 `,
 						},
 					],
@@ -146,7 +146,7 @@ regex("(?<=)")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<=(?:d|c)*ab)")
+regex("(?<=(?:d|c)*ab)");
 `,
 			errors: [
 				{
@@ -159,7 +159,7 @@ regex("(?<=(?:d|c)*ab)")
 							messageId: "suggestRemove",
 							output: `
 import { regex } from "arkregex";
-regex("(?<=ab)")
+regex("(?<=ab)");
 `,
 						},
 					],
@@ -170,15 +170,15 @@ regex("(?<=ab)")
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("(?=(a*))\\w+\\1")
+regex("(?=(a*))\\w+\\1");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?<=a{4})")
+regex("(?<=a{4})");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?=a(?:(a)|b)*)")
+regex("(?=a(?:(a)|b)*)");
 `,
 	],
 });

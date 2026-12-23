@@ -8,7 +8,7 @@ ruleTester.run("no-escape-backspace", rule, {
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\b]")
+regex("[\\b]");
 `,
 			errors: [
 				{
@@ -21,7 +21,7 @@ regex("[\\b]")
 							messageId: "suggest",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[\x08]")
+regex("[\x08]");
 `,
 						},
 					],
@@ -31,7 +31,7 @@ regex("[\x08]")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{\\b}]", "v")
+regex("[\\q{\\b}]", "v");
 `,
 			errors: [
 				{
@@ -44,7 +44,7 @@ regex("[\\q{\\b}]", "v")
 							messageId: "suggest",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{\x08}]", "v")
+regex("[\\q{\x08}]", "v");
 `,
 						},
 					],
@@ -55,27 +55,27 @@ regex("[\\q{\x08}]", "v")
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("\\b")
+regex("\\b");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\x08")
+regex("\\x08");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\x08")
+regex("\x08");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\ch")
+regex("\\ch");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\cH")
+regex("\\cH");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{\\x08}]", "v")
+regex("[\\q{\\x08}]", "v");
 `,
 	],
 });

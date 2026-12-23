@@ -8,296 +8,296 @@ ruleTester.run("no-trivially-nested-assertion", rule, {
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=$)")
+regex("(?=$)");
 `,
 			errors: [{ column: 8, endColumn: 13, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("$")
+regex("$");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=^)")
+regex("(?=^)");
 `,
 			errors: [{ column: 8, endColumn: 13, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("^")
+regex("^");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<=$)")
+regex("(?<=$)");
 `,
 			errors: [{ column: 8, endColumn: 14, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("$")
+regex("$");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<=^)")
+regex("(?<=^)");
 `,
 			errors: [{ column: 8, endColumn: 14, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("^")
+regex("^");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?=\\b)")
+regex("(?=\\b)");
 `,
 			errors: [{ column: 8, endColumn: 15, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\b")
+regex("\\b");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?!\\b)")
+regex("(?!\\b)");
 `,
 			errors: [{ column: 8, endColumn: 15, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\B")
+regex("\\B");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?<=\\b)")
+regex("(?<=\\b)");
 `,
 			errors: [{ column: 8, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\b")
+regex("\\b");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?<!\\b)")
+regex("(?<!\\b)");
 `,
 			errors: [{ column: 8, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\B")
+regex("\\B");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=(?=a))")
+regex("(?=(?=a))");
 `,
 			errors: [{ column: 8, endColumn: 17, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?=a)")
+regex("(?=a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=(?!a))")
+regex("(?=(?!a))");
 `,
 			errors: [{ column: 8, endColumn: 17, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?!a)")
+regex("(?!a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=(?<=a))")
+regex("(?=(?<=a))");
 `,
 			errors: [{ column: 8, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<=a)")
+regex("(?<=a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=(?<!a))")
+regex("(?=(?<!a))");
 `,
 			errors: [{ column: 8, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<!a)")
+regex("(?<!a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?!(?=a))")
+regex("(?!(?=a))");
 `,
 			errors: [{ column: 8, endColumn: 17, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?!a)")
+regex("(?!a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?!(?!a))")
+regex("(?!(?!a))");
 `,
 			errors: [{ column: 8, endColumn: 17, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?=a)")
+regex("(?=a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?!(?<=a))")
+regex("(?!(?<=a))");
 `,
 			errors: [{ column: 8, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<!a)")
+regex("(?<!a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?!(?<!a))")
+regex("(?!(?<!a))");
 `,
 			errors: [{ column: 8, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<=a)")
+regex("(?<=a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<=(?=a))")
+regex("(?<=(?=a))");
 `,
 			errors: [{ column: 8, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?=a)")
+regex("(?=a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<=(?!a))")
+regex("(?<=(?!a))");
 `,
 			errors: [{ column: 8, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?!a)")
+regex("(?!a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<=(?<=a))")
+regex("(?<=(?<=a))");
 `,
 			errors: [{ column: 8, endColumn: 19, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<=a)")
+regex("(?<=a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<=(?<!a))")
+regex("(?<=(?<!a))");
 `,
 			errors: [{ column: 8, endColumn: 19, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<!a)")
+regex("(?<!a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<!(?=a))")
+regex("(?<!(?=a))");
 `,
 			errors: [{ column: 8, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?!a)")
+regex("(?!a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<!(?!a))")
+regex("(?<!(?!a))");
 `,
 			errors: [{ column: 8, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?=a)")
+regex("(?=a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<!(?<=a))")
+regex("(?<!(?<=a))");
 `,
 			errors: [{ column: 8, endColumn: 19, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<!a)")
+regex("(?<!a)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<!(?<!a))")
+regex("(?<!(?<!a))");
 `,
 			errors: [{ column: 8, endColumn: 19, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<=a)")
+regex("(?<=a)");
 `,
 		},
 	],
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("(?=(?=a)b)")
+regex("(?=(?=a)b)");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?!$)")
+regex("(?!$)");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?<!$)")
+regex("(?<!$)");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?!^)")
+regex("(?!^)");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?<!^)")
+regex("(?<!^)");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?!(?!(a)))")
+regex("(?!(?!(a)))");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?=[\\q{$}])", "v")
+regex("(?=[\\q{$}])", "v");
 `,
 	],
 });

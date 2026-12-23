@@ -7,228 +7,280 @@ ruleTester.run("require-unicode-regexp", rule, {
 	invalid: [
 		// u would make regex() reject these
 		{
-			code: `import { regex } from "arkregex"; regex("^[^\\\\s\u200b]+$");`,
+			code: `
+import { regex } from "arkregex";
+regex("^[^\\\\s\u200b]+$");
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		// The result's type would have to change too
 		{
-			code: `import { regex, type Regex } from "arkregex"; const r: Regex<string, { flags: "y" }> = regex("a", "y");`,
+			code: `
+import { regex, type Regex } from "arkregex";
+const r: Regex<string, { flags: "y" }> = regex("a", "y");
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; const r = regex("a", "y") satisfies Regex<string, { flags: "y" }>;`,
+			code: `
+import { regex, type Regex } from "arkregex";
+const r = regex("a", "y") satisfies Regex<string, { flags: "y" }>;
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; function f(): Regex<string, { flags: "y" }> { return regex("a", "y"); }`,
+			code: `
+import { regex, type Regex } from "arkregex";
+function f(): Regex<string, { flags: "y" }> {
+	return regex("a", "y");
+}
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; const f = (): Regex<string, { flags: "y" }> => regex("a", "y");`,
+			code: `
+import { regex, type Regex } from "arkregex";
+const f = (): Regex<string, { flags: "y" }> => regex("a", "y");
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; class C { r: Regex<string, { flags: "y" }> = regex("a", "y"); }`,
+			code: `
+import { regex, type Regex } from "arkregex";
+class C {
+	r: Regex<string, { flags: "y" }> = regex("a", "y");
+}
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; const o: { r: Regex<string, { flags: "y" }> } = { r: regex("a", "y") };`,
+			code: `
+import { regex, type Regex } from "arkregex";
+const o: { r: Regex<string, { flags: "y" }> } = { r: regex("a", "y") };
+`,
 			errors: [{ messageId: "require" }],
 			output: null,
 		},
 		{
-			code: `import { regex, type Regex } from "arkregex"; const r: Regex = regex.as("a", "y");`,
+			code: `
+import { regex, type Regex } from "arkregex";
+const r: Regex = regex.as("a", "y");
+`,
 			errors: [{ messageId: "require" }],
-			output: `import { regex, type Regex } from "arkregex"; const r: Regex = regex.as("a", "uy");`,
+			output: `
+import { regex, type Regex } from "arkregex";
+const r: Regex = regex.as("a", "uy");
+`,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-function f(RegExp) { return regex('foo') }
+function f(RegExp) {
+	return regex("foo");
+}
 `,
-			errors: [{ column: 29, endColumn: 41, line: 3, messageId: "require" }],
+			errors: [{ column: 9, endColumn: 21, line: 4, messageId: "require" }],
 			// What functions return may be relied on
 			output: null,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("foo")
+regex("foo");
 `,
 			errors: [{ column: 1, endColumn: 13, line: 3, messageId: "require" }],
 			output: `
 import { regex } from "arkregex";
-regex("foo", "u")
+regex("foo", "u");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("foo", "gimy")
+regex("foo", "gimy");
 `,
 			errors: [{ column: 15, endColumn: 19, line: 3, messageId: "require" }],
 			output: `
 import { regex } from "arkregex";
-regex("foo", "gimuy")
+regex("foo", "gimuy");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex('foo')
+regex('foo');
 `,
 			errors: [{ column: 1, endColumn: 13, line: 3, messageId: "require" }],
 			output: `
 import { regex } from "arkregex";
-regex('foo', "u")
+regex('foo', "u");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex('foo', '')
+regex("foo", "");
 `,
 			errors: [{ column: 14, endColumn: 16, line: 3, messageId: "require" }],
 			output: `
 import { regex } from "arkregex";
-regex('foo', 'u')
+regex("foo", "u");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex('foo', 'gimy')
+regex('foo', 'gimy');
 `,
 			errors: [{ column: 15, endColumn: 19, line: 3, messageId: "require" }],
 			output: `
 import { regex } from "arkregex";
-regex('foo', 'gimuy')
+regex('foo', 'gimuy');
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-const flags = 'gi'; regex('foo', flags)
+const flags = "gi";
+regex("foo", flags);
 `,
 			errors: [{ column: 16, endColumn: 18, line: 3, messageId: "require" }],
 			output: `
 import { regex } from "arkregex";
-const flags = 'giu'; regex('foo', flags)
+const flags = "giu";
+regex("foo", flags);
 `,
 		},
 		// regex.as() types need flags in order
 		{
-			code: `import { regex } from "arkregex"; regex.as("foo", "y");`,
+			code: `
+import { regex } from "arkregex";
+regex.as("foo", "y");
+`,
 			errors: [{ messageId: "require" }],
-			output: `import { regex } from "arkregex"; regex.as("foo", "uy");`,
-		},
-		{
-			code: `import { regex } from "arkregex"; regex.as("foo", "gimy");`,
-			errors: [{ messageId: "require" }],
-			output: `import { regex } from "arkregex"; regex.as("foo", "gimuy");`,
-		},
-		{
-			code: '\nimport { regex } from "arkregex";\nregex("\u2764\ufe0f")\n',
-			errors: [{ column: 1, endColumn: 12, line: 3, messageId: "require" }],
-			output:
-				'\nimport { regex } from "arkregex";\nregex("\u2764\ufe0f", "u")\n',
+			output: `
+import { regex } from "arkregex";
+regex.as("foo", "uy");
+`,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("foo", "i")
+regex.as("foo", "gimy");
+`,
+			errors: [{ messageId: "require" }],
+			output: `
+import { regex } from "arkregex";
+regex.as("foo", "gimuy");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("\u2764\ufe0f");
+`,
+			errors: [{ column: 1, endColumn: 12, line: 3, messageId: "require" }],
+			output: `
+import { regex } from "arkregex";
+regex("\u2764\ufe0f", "u");
+`,
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("foo", "i");
 `,
 			errors: [{ column: 15, endColumn: 16, line: 3, messageId: "require" }],
 			output: `
 import { regex } from "arkregex";
-regex("foo", "iu")
+regex("foo", "iu");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("ab+c")
+regex("ab+c");
 `,
 			errors: [{ column: 1, endColumn: 14, line: 3, messageId: "require" }],
 			output: `
 import { regex } from "arkregex";
-regex("ab+c", "u")
+regex("ab+c", "u");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a.*b")
+regex("a.*b");
 `,
 			errors: [{ column: 1, endColumn: 14, line: 3, messageId: "require" }],
 			output: `
 import { regex } from "arkregex";
-regex("a.*b", "u")
+regex("a.*b", "u");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("<[^<>]+>")
+regex("<[^<>]+>");
 `,
 			errors: [{ column: 1, endColumn: 18, line: 3, messageId: "require" }],
 			output: `
 import { regex } from "arkregex";
-regex("<[^<>]+>", "u")
+regex("<[^<>]+>", "u");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("k", "i")
+regex("k", "i");
 `,
 			errors: [{ column: 13, endColumn: 14, line: 3, messageId: "require" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w", "i")
+regex("\\w", "i");
 `,
 			errors: [{ column: 15, endColumn: 16, line: 3, messageId: "require" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\bfoo", "i")
+regex("\\bfoo", "i");
 `,
 			errors: [{ column: 18, endColumn: 19, line: 3, messageId: "require" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[😃]")
+regex("[😃]");
 `,
 			errors: [{ column: 1, endColumn: 14, line: 3, messageId: "require" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("😃+")
+regex("😃+");
 `,
 			errors: [{ column: 1, endColumn: 13, line: 3, messageId: "require" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\p{Ll}")
+regex("\\p{Ll}");
 `,
 			errors: [{ column: 1, endColumn: 17, line: 3, messageId: "require" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("<[^<>]>")
+regex("<[^<>]>");
 `,
 			errors: [{ column: 1, endColumn: 17, line: 3, messageId: "require" }],
 		},
@@ -236,51 +288,57 @@ regex("<[^<>]>")
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("foo", "u")
+regex("foo", "u");
 `,
 		`
 import { regex } from "arkregex";
-regex("foo", "gimuy")
+regex("foo", "gimuy");
 `,
 		`
 import { regex } from "arkregex";
-regex('', 'u')
+regex("", "u");
 `,
 		`
 import { regex } from "arkregex";
-regex('', 'gimuy')
+regex("", "gimuy");
 `,
 		`
 import { regex } from "arkregex";
-const flags = 'u'; regex('', flags)
+const flags = "u";
+regex("", flags);
 `,
 		`
 import { regex } from "arkregex";
-const flags = 'g'; regex('', flags + 'u')
+const flags = "g";
+regex("", flags + "u");
 `,
 		`
 import { regex } from "arkregex";
-const flags = 'gimu'; regex('foo', flags[3])
+const flags = "gimu";
+regex("foo", flags[3]);
 `,
 		`
 import { regex } from "arkregex";
-regex('', flags)
+regex("", flags);
 `,
 		`
 import { regex } from "arkregex";
-function f(flags) { return regex('', flags) }
+function f(flags) {
+	return regex("", flags);
+}
 `,
 		`
 import { regex } from "arkregex";
-regex("foo", "v")
+regex("foo", "v");
 `,
 		`
 import { regex } from "arkregex";
-regex('foo', 'v')
+regex('foo', 'v');
 `,
 		`
 import { regex } from "arkregex";
-const flags = 'gimu'; regex('foo', flags[0])
+const flags = "gimu";
+regex("foo", flags[0]);
 `,
 	],
 });

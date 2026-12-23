@@ -8,20 +8,20 @@ ruleTester.run("no-useless-set-operand", rule, {
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\w&&\\d]", "v")
+regex("[\\w&&\\d]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 17, line: 3, messageId: "intersectionSubset" },
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\d]", "v")
+regex("[\\d]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\w&&\\s]", "v")
+regex("[\\w&&\\s]", "v");
 `,
 			errors: [
 				{
@@ -35,7 +35,7 @@ regex("[\\w&&\\s]", "v")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[^\\w&&\\s]", "v")
+regex("[^\\w&&\\s]", "v");
 `,
 			errors: [
 				{
@@ -47,13 +47,13 @@ regex("[^\\w&&\\s]", "v")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[^]", "v")
+regex("[^]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\w&&[\\d\\s]]", "v")
+regex("[\\w&&[\\d\\s]]", "v");
 `,
 			errors: [
 				{ column: 18, endColumn: 21, line: 3, messageId: "subtractionRemove" },
@@ -61,44 +61,44 @@ regex("[\\w&&[\\d\\s]]", "v")
 			output: [
 				String.raw`
 import { regex } from "arkregex";
-regex("[\\w&&[\\d]]", "v")
+regex("[\\w&&[\\d]]", "v");
 `,
 				String.raw`
 import { regex } from "arkregex";
-regex("[[\\d]]", "v")
+regex("[[\\d]]", "v");
 `,
 			],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\w&&[^\\d\\s]]", "v")
+regex("[\\w&&[^\\d\\s]]", "v");
 `,
 			errors: [
 				{ column: 19, endColumn: 22, line: 3, messageId: "subtractionRemove" },
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\w&&[^\\d]]", "v")
+regex("[\\w&&[^\\d]]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\w--\\s]", "v")
+regex("[\\w--\\s]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 17, line: 3, messageId: "subtractionDisjoint" },
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\w]", "v")
+regex("[\\w]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\d--\\w]", "v")
+regex("[\\d--\\w]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 17, line: 3, messageId: "subtractionSubset" },
@@ -107,86 +107,86 @@ regex("[\\d--\\w]", "v")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[^\\d--\\w]", "v")
+regex("[^\\d--\\w]", "v");
 `,
 			errors: [
 				{ column: 10, endColumn: 18, line: 3, messageId: "subtractionSubset" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[^]", "v")
+regex("[^]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\w--[\\d\\s]]", "v")
+regex("[\\w--[\\d\\s]]", "v");
 `,
 			errors: [
 				{ column: 18, endColumn: 21, line: 3, messageId: "subtractionRemove" },
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\w--[\\d]]", "v")
+regex("[\\w--[\\d]]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\w--[^\\d\\s]]", "v")
+regex("[\\w--[^\\d\\s]]", "v");
 `,
 			errors: [
 				{ column: 19, endColumn: 22, line: 3, messageId: "subtractionRemove" },
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\w--[^\\d]]", "v")
+regex("[\\w--[^\\d]]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\w--[a\\q{aa|b}]]", "v")
+regex("[\\w--[a\\q{aa|b}]]", "v");
 `,
 			errors: [
 				{ column: 20, endColumn: 22, line: 3, messageId: "subtractionRemove" },
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\w--[a\\q{b}]]", "v")
+regex("[\\w--[a\\q{b}]]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\w--[a\\q{aa}]]", "v")
+regex("[\\w--[a\\q{aa}]]", "v");
 `,
 			errors: [
 				{ column: 20, endColumn: 22, line: 3, messageId: "subtractionRemove" },
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\w--[a]]", "v")
+regex("[\\w--[a]]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\w--\\q{a|aa}]", "v")
+regex("[\\w--\\q{a|aa}]", "v");
 `,
 			errors: [
 				{ column: 20, endColumn: 22, line: 3, messageId: "subtractionRemove" },
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\w--\\q{a}]", "v")
+regex("[\\w--\\q{a}]", "v");
 `,
 		},
 	],
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\w--\\d]", "v")
+regex("[\\w--\\d]", "v");
 `,
 	],
 });

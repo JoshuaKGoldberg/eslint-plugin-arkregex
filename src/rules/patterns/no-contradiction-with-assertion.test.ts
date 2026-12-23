@@ -8,7 +8,7 @@ ruleTester.run("no-contradiction-with-assertion", rule, {
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a\\b-?a")
+regex("a\\b-?a");
 `,
 			errors: [
 				{
@@ -21,7 +21,7 @@ regex("a\\b-?a")
 							messageId: "changeQuantifier",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("a\\b-{1}a")
+regex("a\\b-{1}a");
 `,
 						},
 					],
@@ -31,7 +31,7 @@ regex("a\\b-{1}a")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a\\b(a|-)")
+regex("a\\b(a|-)");
 `,
 			errors: [
 				{ column: 13, endColumn: 14, line: 3, messageId: "alternative" },
@@ -40,7 +40,7 @@ regex("a\\b(a|-)")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a\\ba*-")
+regex("a\\ba*-");
 `,
 			errors: [
 				{
@@ -53,7 +53,7 @@ regex("a\\ba*-")
 							messageId: "removeQuantifier",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("a\\b-")
+regex("a\\b-");
 `,
 						},
 					],
@@ -63,7 +63,7 @@ regex("a\\b-")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a\\b[a\\q{foo|bar}]*-", "v")
+regex("a\\b[a\\q{foo|bar}]*-", "v");
 `,
 			errors: [
 				{
@@ -76,7 +76,7 @@ regex("a\\b[a\\q{foo|bar}]*-", "v")
 							messageId: "removeQuantifier",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("a\\b-", "v")
+regex("a\\b-", "v");
 `,
 						},
 					],
@@ -86,20 +86,26 @@ regex("a\\b-", "v")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(^[\\t ]*)#(?:comments-start|cs)[\\s\\S]*?^[ \\t]*#(?:comments-end|ce)", "m")
+regex(
+	"(^[\\t ]*)#(?:comments-start|cs)[\\s\\S]*?^[ \\t]*#(?:comments-end|ce)",
+	"m",
+);
 `,
 			errors: [
 				{
-					column: 40,
-					endColumn: 50,
-					line: 3,
+					column: 35,
+					endColumn: 45,
+					line: 4,
 					messageId: "alwaysEnterQuantifier",
 					suggestions: [
 						{
 							messageId: "changeQuantifier",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("(^[\\t ]*)#(?:comments-start|cs)[\\s\\S]+?^[ \\t]*#(?:comments-end|ce)", "m")
+regex(
+	"(^[\\t ]*)#(?:comments-start|cs)[\\s\\S]+?^[ \\t]*#(?:comments-end|ce)",
+	"m",
+);
 `,
 						},
 					],
@@ -110,35 +116,35 @@ regex("(^[\\t ]*)#(?:comments-start|cs)[\\s\\S]+?^[ \\t]*#(?:comments-end|ce)", 
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("a\\ba")
+regex("a\\ba");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?!)a")
+regex("(?!)a");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?=)a")
+regex("(?=)a");
 `,
 		`
 import { regex } from "arkregex";
-regex("$a")
+regex("$a");
 `,
 		`
 import { regex } from "arkregex";
-regex("$a", "v")
+regex("$a", "v");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(^|[\\s\\S])\\bfoo")
+regex("(^|[\\s\\S])\\bfoo");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?:aa|a\\b)-?a")
+regex("(?:aa|a\\b)-?a");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?:aa|a\\b)-?a", "v")
+regex("(?:aa|a\\b)-?a", "v");
 `,
 	],
 });

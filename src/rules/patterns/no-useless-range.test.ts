@@ -8,51 +8,51 @@ ruleTester.run("no-useless-range", rule, {
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a-a]")
+regex("[a-a]");
 `,
 			errors: [{ column: 9, endColumn: 12, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("[a]")
+regex("[a]");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a-a]", "v")
+regex("[a-a]", "v");
 `,
 			errors: [{ column: 9, endColumn: 12, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("[a]", "v")
+regex("[a]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a-b]")
+regex("[a-b]");
 `,
 			errors: [{ column: 9, endColumn: 12, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("[ab]")
+regex("[ab]");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a-b]", "v")
+regex("[a-b]", "v");
 `,
 			errors: [{ column: 9, endColumn: 12, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("[ab]", "v")
+regex("[ab]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a-a-c-c]")
+regex("[a-a-c-c]");
 `,
 			errors: [
 				{ column: 9, endColumn: 12, line: 3, messageId: "unexpected" },
@@ -60,40 +60,40 @@ regex("[a-a-c-c]")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[a\\-c]")
+regex("[a\\-c]");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a-abc]")
+regex("[a-abc]");
 `,
 			errors: [{ column: 9, endColumn: 12, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("[abc]")
+regex("[abc]");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-const s = "[a-a-c]"
-regex(s)
+const s = "[a-a-c]";
+regex(s);
 `,
 			errors: [{ column: 13, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-const s = "[a\\-c]"
-regex(s)
+const s = "[a\\-c]";
+regex(s);
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-const s = "[a-"+"a]"
-regex(s)
+const s = "[a-" + "a]";
+regex(s);
 `,
-			errors: [{ column: 11, endColumn: 21, line: 3, messageId: "unexpected" }],
+			errors: [{ column: 11, endColumn: 23, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: String.raw`
@@ -158,15 +158,15 @@ regex("[\\u 0023]");
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("[a]")
+regex("[a]");
 `,
 		`
 import { regex } from "arkregex";
-regex("[ab]")
+regex("[ab]");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a-c]")
+regex("[a-c]");
 `,
 	],
 });

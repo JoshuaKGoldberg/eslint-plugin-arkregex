@@ -8,144 +8,144 @@ ruleTester.run("prefer-predefined-assertion", rule, {
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a(?=\\w)")
+regex("a(?=\\w)");
 `,
 			errors: [{ column: 9, endColumn: 16, line: 3, messageId: "replace" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("a\\B")
+regex("a\\B");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a(?!\\w)")
+regex("a(?!\\w)");
 `,
 			errors: [{ column: 9, endColumn: 16, line: 3, messageId: "replace" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("a\\b")
+regex("a\\b");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?<=\\w)a")
+regex("(?<=\\w)a");
 `,
 			errors: [{ column: 8, endColumn: 16, line: 3, messageId: "replace" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\Ba")
+regex("\\Ba");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?<!\\w)a")
+regex("(?<!\\w)a");
 `,
 			errors: [{ column: 8, endColumn: 16, line: 3, messageId: "replace" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("\\ba")
+regex("\\ba");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a(?=\\W).")
+regex("a(?=\\W).");
 `,
 			errors: [{ column: 9, endColumn: 16, line: 3, messageId: "replace" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("a\\b.")
+regex("a\\b.");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a(?!\\W).")
+regex("a(?!\\W).");
 `,
 			errors: [{ column: 9, endColumn: 16, line: 3, messageId: "replace" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("a\\B.")
+regex("a\\B.");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex(".(?<=\\W)a")
+regex(".(?<=\\W)a");
 `,
 			errors: [{ column: 9, endColumn: 17, line: 3, messageId: "replace" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex(".\\ba")
+regex(".\\ba");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex(".(?<!\\W)a")
+regex(".(?<!\\W)a");
 `,
 			errors: [{ column: 9, endColumn: 17, line: 3, messageId: "replace" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex(".\\Ba")
+regex(".\\Ba");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex(".(?<!\\W)a", "v")
+regex(".(?<!\\W)a", "v");
 `,
 			errors: [{ column: 9, endColumn: 17, line: 3, messageId: "replace" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex(".\\Ba", "v")
+regex(".\\Ba", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a+(?!\\w)(?:\\s|bc+)+")
+regex("a+(?!\\w)(?:\\s|bc+)+");
 `,
 			errors: [{ column: 10, endColumn: 17, line: 3, messageId: "replace" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("a+\\b(?:\\s|bc+)+")
+regex("a+\\b(?:\\s|bc+)+");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?!.)(?![^])")
+regex("(?!.)(?![^])");
 `,
 			errors: [{ column: 13, endColumn: 20, line: 3, messageId: "replace" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?!.)$")
+regex("(?!.)$");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<!.)(?<![^])", "m")
+regex("(?<!.)(?<![^])", "m");
 `,
 			errors: [{ column: 8, endColumn: 14, line: 3, messageId: "replace" }],
 			output: `
 import { regex } from "arkregex";
-regex("^(?<![^])", "m")
+regex("^(?<![^])", "m");
 `,
 		},
 	],
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("a(?=\\W)")
+regex("a(?=\\W)");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("a(?=\\W)", "v")
+regex("a(?=\\W)", "v");
 `,
 	],
 });

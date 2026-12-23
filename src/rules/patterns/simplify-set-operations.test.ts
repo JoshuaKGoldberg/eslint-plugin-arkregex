@@ -8,150 +8,150 @@ ruleTester.run("simplify-set-operations", rule, {
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a&&[^b]]", "v")
+regex("[a&&[^b]]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 16, line: 3, messageId: "toSubtraction" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[a--[b]]", "v")
+regex("[a--[b]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a&&b&&[^c]]", "v")
+regex("[a&&b&&[^c]]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 19, line: 3, messageId: "toSubtraction" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[[a&&b]--[c]]", "v")
+regex("[[a&&b]--[c]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a&&[^b]&&c]", "v")
+regex("[a&&[^b]&&c]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 19, line: 3, messageId: "toSubtraction" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[[a&&c]--[b]]", "v")
+regex("[[a&&c]--[b]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a&&b&&[^c]&&d]", "v")
+regex("[a&&b&&[^c]&&d]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 22, line: 3, messageId: "toSubtraction" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[[a&&b&&d]--[c]]", "v")
+regex("[[a&&b&&d]--[c]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[^a]&&b&&c]", "v")
+regex("[[^a]&&b&&c]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 19, line: 3, messageId: "toSubtraction" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[[b&&c]--[a]]", "v")
+regex("[[b&&c]--[a]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[^b]&&a]", "v")
+regex("[[^b]&&a]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 16, line: 3, messageId: "toSubtraction" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[a--[b]]", "v")
+regex("[a--[b]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[abc]&&[^def]]", "v")
+regex("[[abc]&&[^def]]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 22, line: 3, messageId: "toSubtraction" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[[abc]--[def]]", "v")
+regex("[[abc]--[def]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a--[^b]]", "v")
+regex("[a--[^b]]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 16, line: 3, messageId: "toIntersection" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[a&&[b]]", "v")
+regex("[a&&[b]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a--[^b]--c]", "v")
+regex("[a--[^b]--c]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 16, line: 3, messageId: "toIntersection" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[[a&&[b]]--c]", "v")
+regex("[[a&&[b]]--c]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a--b--[^c]]", "v")
+regex("[a--b--[^c]]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 19, line: 3, messageId: "toIntersection" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[[a--b]&&[c]]", "v")
+regex("[[a--b]&&[c]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[abc]--[^def]]", "v")
+regex("[[abc]--[^def]]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 22, line: 3, messageId: "toIntersection" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[[abc]&&[def]]", "v")
+regex("[[abc]&&[def]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[^a]&&[^b]]", "v")
+regex("[[^a]&&[^b]]", "v");
 `,
 			errors: [
 				{
@@ -163,13 +163,13 @@ regex("[[^a]&&[^b]]", "v")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[^[a][b]]", "v")
+regex("[^[a][b]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[^[^a]&&[^b]]", "v")
+regex("[^[^a]&&[^b]]", "v");
 `,
 			errors: [
 				{
@@ -181,13 +181,13 @@ regex("[^[^a]&&[^b]]", "v")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[[a][b]]", "v")
+regex("[[a][b]]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[[^a]&&[^b]&&\\D]", "v")
+regex("[[^a]&&[^b]&&\\D]", "v");
 `,
 			errors: [
 				{
@@ -199,13 +199,13 @@ regex("[[^a]&&[^b]&&\\D]", "v")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[^[a][b]\\d]", "v")
+regex("[^[a][b]\\d]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[^[^a]&&[^b]&&\\D]", "v")
+regex("[^[^a]&&[^b]&&\\D]", "v");
 `,
 			errors: [
 				{
@@ -217,13 +217,13 @@ regex("[^[^a]&&[^b]&&\\D]", "v")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[[a][b]\\d]", "v")
+regex("[[a][b]\\d]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[[^a]&&\\D&&b]", "v")
+regex("[[^a]&&\\D&&b]", "v");
 `,
 			errors: [
 				{
@@ -236,18 +236,18 @@ regex("[[^a]&&\\D&&b]", "v")
 			output: [
 				String.raw`
 import { regex } from "arkregex";
-regex("[[^[a]\\d]&&b]", "v")
+regex("[[^[a]\\d]&&b]", "v");
 `,
 				String.raw`
 import { regex } from "arkregex";
-regex("[b--[[a]\\d]]", "v")
+regex("[b--[[a]\\d]]", "v");
 `,
 			],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[[^abc]&&[^def]&&\\D]", "v")
+regex("[[^abc]&&[^def]&&\\D]", "v");
 `,
 			errors: [
 				{
@@ -259,13 +259,13 @@ regex("[[^abc]&&[^def]&&\\D]", "v")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[^[abc][def]\\d]", "v")
+regex("[^[abc][def]\\d]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[^a]&&[b]&&[^c]]", "v")
+regex("[[^a]&&[b]&&[^c]]", "v");
 `,
 			errors: [
 				{
@@ -278,18 +278,18 @@ regex("[[^a]&&[b]&&[^c]]", "v")
 			output: [
 				`
 import { regex } from "arkregex";
-regex("[[^[a][c]]&&[b]]", "v")
+regex("[[^[a][c]]&&[b]]", "v");
 `,
 				`
 import { regex } from "arkregex";
-regex("[[b]--[[a][c]]]", "v")
+regex("[[b]--[[a][c]]]", "v");
 `,
 			],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[^a][^b]]", "v")
+regex("[[^a][^b]]", "v");
 `,
 			errors: [
 				{
@@ -301,13 +301,13 @@ regex("[[^a][^b]]", "v")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[^[a]&&[b]]", "v")
+regex("[^[a]&&[b]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[^abc][^def]]", "v")
+regex("[[^abc][^def]]", "v");
 `,
 			errors: [
 				{
@@ -319,13 +319,13 @@ regex("[[^abc][^def]]", "v")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[^[abc]&&[def]]", "v")
+regex("[^[abc]&&[def]]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[^[^a][^b]]", "v")
+regex("[^[^a][^b]]", "v");
 `,
 			errors: [
 				{
@@ -337,13 +337,13 @@ regex("[^[^a][^b]]", "v")
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[[a]&&[b]]", "v")
+regex("[[a]&&[b]]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[^\\S\\P{ASCII}]", "v")
+regex("[^\\S\\P{ASCII}]", "v");
 `,
 			errors: [
 				{
@@ -355,13 +355,13 @@ regex("[^\\S\\P{ASCII}]", "v")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s&&\\p{ASCII}]", "v")
+regex("[\\s&&\\p{ASCII}]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a&&[^b]&&[^c]&&d]", "v")
+regex("[a&&[^b]&&[^c]&&d]", "v");
 `,
 			errors: [
 				{
@@ -374,52 +374,52 @@ regex("[a&&[^b]&&[^c]&&d]", "v")
 			output: [
 				`
 import { regex } from "arkregex";
-regex("[[^[b][c]]&&a&&d]", "v")
+regex("[[^[b][c]]&&a&&d]", "v");
 `,
 				`
 import { regex } from "arkregex";
-regex("[[a&&d]--[[b][c]]]", "v")
+regex("[[a&&d]--[[b][c]]]", "v");
 `,
 			],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[^bc]&&a&&d]", "v")
+regex("[[^bc]&&a&&d]", "v");
 `,
 			errors: [
 				{ column: 9, endColumn: 20, line: 3, messageId: "toSubtraction" },
 			],
 			output: `
 import { regex } from "arkregex";
-regex("[[a&&d]--[bc]]", "v")
+regex("[[a&&d]--[bc]]", "v");
 `,
 		},
 	],
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("[[abc]]", "v")
+regex("[[abc]]", "v");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\d]", "u")
+regex("[\\d]", "u");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\d]", "v")
+regex("[^\\d]", "v");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a--b]", "v")
+regex("[a--b]", "v");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a&&b]", "v")
+regex("[a&&b]", "v");
 `,
 		`
 import { regex } from "arkregex";
-regex("[^ab]", "v")
+regex("[^ab]", "v");
 `,
 		`
 import { regex } from "arkregex";
@@ -427,23 +427,23 @@ regex("[^a&&b]", "v");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\p{ASCII}]", "u")
+regex("[\\s\\p{ASCII}]", "u");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\S\\P{ASCII}]", "u")
+regex("[^\\S\\P{ASCII}]", "u");
 `,
 		`
 import { regex } from "arkregex";
-regex("[^[]]", "v")
+regex("[^[]]", "v");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a&&b&&[c]]", "v")
+regex("[a&&b&&[c]]", "v");
 `,
 		`
 import { regex } from "arkregex";
-regex("[a--b--[c]]", "v")
+regex("[a--b--[c]]", "v");
 `,
 	],
 });

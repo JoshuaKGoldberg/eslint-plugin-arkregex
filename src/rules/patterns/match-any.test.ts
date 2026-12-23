@@ -8,84 +8,84 @@ ruleTester.run("match-any", rule, {
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\S\\s]")
+regex("[\\S\\s]");
 `,
 			errors: [{ column: 8, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]")
+regex("[\\s\\S]");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\S\\s]", "v")
+regex("[\\S\\s]", "v");
 `,
 			errors: [{ column: 8, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]", "v")
+regex("[\\s\\S]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\S\\s\\q{a|b|c}]", "v")
+regex("[\\S\\s\\q{a|b|c}]", "v");
 `,
 			errors: [{ column: 8, endColumn: 26, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]", "v")
+regex("[\\s\\S]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[[\\S\\s\\q{abc}]--\\q{abc}]", "v")
+regex("[[\\S\\s\\q{abc}]--\\q{abc}]", "v");
 `,
 			errors: [{ column: 8, endColumn: 36, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]", "v")
+regex("[\\s\\S]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[^]")
+regex("[^]");
 `,
 			errors: [{ column: 8, endColumn: 11, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]")
+regex("[\\s\\S]");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\d\\D]")
+regex("[\\d\\D]");
 `,
 			errors: [{ column: 8, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]")
+regex("[\\s\\S]");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\0-\\uFFFF]")
+regex("[\\0-\\uFFFF]");
 `,
 			errors: [{ column: 8, endColumn: 21, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]")
+regex("[\\s\\S]");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S][\\S\\s][^].", "s")
+regex("[\\s\\S][\\S\\s][^].", "s");
 `,
 			errors: [
 				{ column: 16, endColumn: 24, line: 3, messageId: "unexpected" },
@@ -93,68 +93,68 @@ regex("[\\s\\S][\\S\\s][^].", "s")
 			],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S][\\s\\S][\\s\\S].", "s")
+regex("[\\s\\S][\\s\\S][\\s\\S].", "s");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\p{ASCII}\\P{ASCII}]", "u")
+regex("[\\p{ASCII}\\P{ASCII}]", "u");
 `,
 			errors: [{ column: 8, endColumn: 30, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]", "u")
+regex("[\\s\\S]", "u");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\p{Script=Hiragana}\\P{Script=Hiragana}]", "u")
+regex("[\\p{Script=Hiragana}\\P{Script=Hiragana}]", "u");
 `,
 			errors: [{ column: 8, endColumn: 50, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]", "u")
+regex("[\\s\\S]", "u");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S\\0-\\uFFFF]")
+regex("[\\s\\S\\0-\\uFFFF]");
 `,
 			errors: [{ column: 8, endColumn: 27, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]")
+regex("[\\s\\S]");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\w\\D]")
+regex("[\\w\\D]");
 `,
 			errors: [{ column: 8, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]")
+regex("[\\s\\S]");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\P{ASCII}\\w\\0-AZ-\\xFF]", "u")
+regex("[\\P{ASCII}\\w\\0-AZ-\\xFF]", "u");
 `,
 			errors: [{ column: 8, endColumn: 35, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]", "u")
+regex("[\\s\\S]", "u");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S][\\S\\s][^].", "s")
+regex("[\\s\\S][\\S\\s][^].", "s");
 `,
 			errors: [
 				{ column: 8, endColumn: 16, line: 3, messageId: "unexpected" },
@@ -164,13 +164,13 @@ regex("[\\s\\S][\\S\\s][^].", "s")
 			options: [{ allows: ["[^]"] }],
 			output: `
 import { regex } from "arkregex";
-regex("[^][^][^][^]", "s")
+regex("[^][^][^][^]", "s");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S] [\\S\\s] [^] .", "s")
+regex("[\\s\\S] [\\S\\s] [^] .", "s");
 `,
 			errors: [
 				{ column: 8, endColumn: 16, line: 3, messageId: "unexpected" },
@@ -182,7 +182,7 @@ regex("[\\s\\S] [\\S\\s] [^] .", "s")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex(". [\\S\\s] [^] .", "s")
+regex(". [\\S\\s] [^] .", "s");
 `,
 			errors: [
 				{ column: 10, endColumn: 18, line: 3, messageId: "unexpected" },
@@ -193,7 +193,7 @@ regex(". [\\S\\s] [^] .", "s")
 		{
 			code: `
 import { regex } from "arkregex";
-regex(". . [^] .", "s")
+regex(". . [^] .", "s");
 `,
 			errors: [{ column: 12, endColumn: 15, line: 3, messageId: "unexpected" }],
 			options: [{ allows: ["dotAll"] }],
@@ -201,7 +201,7 @@ regex(". . [^] .", "s")
 		{
 			code: `
 import { regex } from "arkregex";
-regex('[^]', 's')
+regex('[^]', 's');
 `,
 			errors: [{ column: 8, endColumn: 11, line: 3, messageId: "unexpected" }],
 			options: [{ allows: ["dotAll"] }],
@@ -209,8 +209,8 @@ regex('[^]', 's')
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-const s = "[\\s\\S][\\S\\s][^]."
-regex(s, 's')
+const s = "[\\s\\S][\\S\\s][^].";
+regex(s, 's');
 `,
 			errors: [
 				{ column: 12, endColumn: 20, line: 3, messageId: "unexpected" },
@@ -220,119 +220,119 @@ regex(s, 's')
 			options: [{ allows: ["[^]"] }],
 			output: `
 import { regex } from "arkregex";
-const s = "[^][^][^][^]"
-regex(s, 's')
+const s = "[^][^][^][^]";
+regex(s, 's');
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-const s = "[\\s\\S]"+"[\\S\\s][^]."
-regex(s, 's')
+const s = "[\\s\\S]" + "[\\S\\s][^].";
+regex(s, 's');
 `,
 			errors: [
 				{ column: 12, endColumn: 20, line: 3, messageId: "unexpected" },
-				{ column: 23, endColumn: 31, line: 3, messageId: "unexpected" },
-				{ column: 34, endColumn: 35, line: 3, messageId: "unexpected" },
+				{ column: 25, endColumn: 33, line: 3, messageId: "unexpected" },
+				{ column: 36, endColumn: 37, line: 3, messageId: "unexpected" },
 			],
 			options: [{ allows: ["[^]"] }],
 			output: `
 import { regex } from "arkregex";
-const s = "[^]"+"[^][^][^]"
-regex(s, 's')
+const s = "[^]" + "[^][^][^]";
+regex(s, 's');
 `,
 		},
 	],
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S]")
+regex("[\\s\\S]");
 `,
 		`
 import { regex } from "arkregex";
-regex(".", "s")
+regex(".", "s");
 `,
 		`
 import { regex } from "arkregex";
-regex(".")
+regex(".");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\d]")
+regex("[\\s\\d]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\S\\s")
+regex("\\S\\s");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\1-\\uFFFF]")
+regex("[\\1-\\uFFFF]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\S\\s]")
+regex("[^\\S\\s]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\d\\D]")
+regex("[^\\d\\D]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\D\\d]")
+regex("[^\\D\\d]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\w\\W]")
+regex("[^\\w\\W]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\W\\w]")
+regex("[^\\W\\w]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\0-\\uFFFF]")
+regex("[^\\0-\\uFFFF]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\p{ASCII}\\P{ASCII}]", "u")
+regex("[^\\p{ASCII}\\P{ASCII}]", "u");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\P{ASCII}\\p{ASCII}]", "u")
+regex("[^\\P{ASCII}\\p{ASCII}]", "u");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[^\\s\\S\\0-\\uFFFF]")
+regex("[^\\s\\S\\0-\\uFFFF]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\S\\s\\q{abc}]", "v")
+regex("[\\S\\s\\q{abc}]", "v");
 `,
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\S\\s]")
+regex("[\\S\\s]");
 `,
 			options: [{ allows: ["[\\S\\s]"] }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[^]")
+regex("[^]");
 `,
 			options: [{ allows: ["[^]"] }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\s\\S][\\S\\s][^].", "s")
+regex("[\\s\\S][\\S\\s][^].", "s");
 `,
 			options: [{ allows: ["[\\s\\S]", "[\\S\\s]", "[^]", "dotAll"] }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[^\\s\\S]")
+regex("[^\\s\\S]");
 `,
 			options: [{ allows: ["[^]"] }],
 		},

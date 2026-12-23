@@ -8,7 +8,7 @@ ruleTester.run("no-misleading-unicode-character", rule, {
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[👍]")
+regex("[👍]");
 `,
 			errors: [
 				{
@@ -21,7 +21,7 @@ regex("[👍]")
 							messageId: "fixCharacterClass",
 							output: `
 import { regex } from "arkregex";
-regex("👍")
+regex("👍");
 `,
 						},
 					],
@@ -31,7 +31,7 @@ regex("👍")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[👍]foo")
+regex("[👍]foo");
 `,
 			errors: [
 				{
@@ -44,7 +44,7 @@ regex("[👍]foo")
 							messageId: "fixCharacterClass",
 							output: `
 import { regex } from "arkregex";
-regex("👍foo")
+regex("👍foo");
 `,
 						},
 					],
@@ -54,7 +54,7 @@ regex("👍foo")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[👍]|foo")
+regex("[👍]|foo");
 `,
 			errors: [
 				{
@@ -67,7 +67,7 @@ regex("[👍]|foo")
 							messageId: "fixCharacterClass",
 							output: `
 import { regex } from "arkregex";
-regex("👍|foo")
+regex("👍|foo");
 `,
 						},
 					],
@@ -77,7 +77,7 @@ regex("👍|foo")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[👍a]foo")
+regex("[👍a]foo");
 `,
 			errors: [
 				{
@@ -90,7 +90,7 @@ regex("[👍a]foo")
 							messageId: "fixCharacterClass",
 							output: `
 import { regex } from "arkregex";
-regex("(?:👍|[a])foo")
+regex("(?:👍|[a])foo");
 `,
 						},
 					],
@@ -100,7 +100,7 @@ regex("(?:👍|[a])foo")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[👍a]|foo")
+regex("[👍a]|foo");
 `,
 			errors: [
 				{
@@ -113,7 +113,7 @@ regex("[👍a]|foo")
 							messageId: "fixCharacterClass",
 							output: `
 import { regex } from "arkregex";
-regex("👍|[a]|foo")
+regex("👍|[a]|foo");
 `,
 						},
 					],
@@ -123,7 +123,7 @@ regex("👍|[a]|foo")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[fooo👍bar]baz")
+regex("[fooo👍bar]baz");
 `,
 			errors: [
 				{
@@ -136,7 +136,7 @@ regex("[fooo👍bar]baz")
 							messageId: "fixCharacterClass",
 							output: `
 import { regex } from "arkregex";
-regex("(?:👍|[fooobar])baz")
+regex("(?:👍|[fooobar])baz");
 `,
 						},
 					],
@@ -146,7 +146,7 @@ regex("(?:👍|[fooobar])baz")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("👍+")
+regex("👍+");
 `,
 			errors: [
 				{
@@ -159,7 +159,7 @@ regex("👍+")
 							messageId: "fixQuantifier",
 							output: `
 import { regex } from "arkregex";
-regex("(?:👍)+")
+regex("(?:👍)+");
 `,
 						},
 					],
@@ -167,7 +167,10 @@ regex("(?:👍)+")
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[A\u0301]")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[A\u0301]");
+`,
 			errors: [
 				{
 					column: 9,
@@ -177,14 +180,20 @@ regex("(?:👍)+")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output: '\nimport { regex } from "arkregex";\nregex("A\u0301")\n',
+							output: `
+import { regex } from "arkregex";
+regex("A\u0301");
+`,
 						},
 					],
 				},
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[A\u0301]", "u")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[A\u0301]", "u");
+`,
 			errors: [
 				{
 					column: 9,
@@ -194,15 +203,20 @@ regex("(?:👍)+")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("A\u0301", "u")\n',
+							output: `
+import { regex } from "arkregex";
+regex("A\u0301", "u");
+`,
 						},
 					],
 				},
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\u2747\ufe0f]")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[\u2747\ufe0f]");
+`,
 			errors: [
 				{
 					column: 9,
@@ -212,15 +226,20 @@ regex("(?:👍)+")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("\u2747\ufe0f")\n',
+							output: `
+import { regex } from "arkregex";
+regex("\u2747\ufe0f");
+`,
 						},
 					],
 				},
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\u2747\ufe0f]", "u")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[\u2747\ufe0f]", "u");
+`,
 			errors: [
 				{
 					column: 9,
@@ -230,15 +249,20 @@ regex("(?:👍)+")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("\u2747\ufe0f", "u")\n',
+							output: `
+import { regex } from "arkregex";
+regex("\u2747\ufe0f", "u");
+`,
 						},
 					],
 				},
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("\u2747\ufe0f+", "u")\n',
+			code: `
+import { regex } from "arkregex";
+regex("\u2747\ufe0f+", "u");
+`,
 			errors: [
 				{
 					column: 9,
@@ -248,8 +272,10 @@ regex("(?:👍)+")
 					suggestions: [
 						{
 							messageId: "fixQuantifier",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("(?:\u2747\ufe0f)+", "u")\n',
+							output: `
+import { regex } from "arkregex";
+regex("(?:\u2747\ufe0f)+", "u");
+`,
 						},
 					],
 				},
@@ -258,7 +284,7 @@ regex("(?:👍)+")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[🇯🇵]")
+regex("[🇯🇵]");
 `,
 			errors: [
 				{
@@ -271,7 +297,7 @@ regex("[🇯🇵]")
 							messageId: "fixCharacterClass",
 							output: `
 import { regex } from "arkregex";
-regex("🇯🇵")
+regex("🇯🇵");
 `,
 						},
 					],
@@ -281,7 +307,7 @@ regex("🇯🇵")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[🇯🇵]", "u")
+regex("[🇯🇵]", "u");
 `,
 			errors: [
 				{
@@ -294,7 +320,7 @@ regex("[🇯🇵]", "u")
 							messageId: "fixCharacterClass",
 							output: `
 import { regex } from "arkregex";
-regex("🇯🇵", "u")
+regex("🇯🇵", "u");
 `,
 						},
 					],
@@ -302,7 +328,10 @@ regex("🇯🇵", "u")
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]");
+`,
 			errors: [
 				{
 					column: 9,
@@ -314,7 +343,7 @@ regex("🇯🇵", "u")
 							messageId: "fixCharacterClass",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("👨\u200d👩\u200d👦")
+regex("👨\u200d👩\u200d👦");
 `,
 						},
 					],
@@ -322,7 +351,10 @@ regex("👨\u200d👩\u200d👦")
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "u")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "u");
+`,
 			errors: [
 				{
 					column: 9,
@@ -334,7 +366,7 @@ regex("👨\u200d👩\u200d👦")
 							messageId: "fixCharacterClass",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("👨\u200d👩\u200d👦", "u")
+regex("👨\u200d👩\u200d👦", "u");
 `,
 						},
 					],
@@ -342,7 +374,10 @@ regex("👨\u200d👩\u200d👦", "u")
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66+")\n',
+			code: `
+import { regex } from "arkregex";
+regex("\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66+");
+`,
 			errors: [
 				{
 					column: 14,
@@ -354,7 +389,7 @@ regex("👨\u200d👩\u200d👦", "u")
 							messageId: "fixQuantifier",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("(?:👨\u200d👩\u200d👦)+")
+regex("(?:👨\u200d👩\u200d👦)+");
 `,
 						},
 					],
@@ -362,7 +397,10 @@ regex("(?:👨\u200d👩\u200d👦)+")
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66+", "u")\n',
+			code: `
+import { regex } from "arkregex";
+regex("\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66+", "u");
+`,
 			errors: [
 				{
 					column: 14,
@@ -374,7 +412,7 @@ regex("(?:👨\u200d👩\u200d👦)+")
 							messageId: "fixQuantifier",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("(?:👨\u200d👩\u200d👦)+", "u")
+regex("(?:👨\u200d👩\u200d👦)+", "u");
 `,
 						},
 					],
@@ -382,7 +420,10 @@ regex("(?:👨\u200d👩\u200d👦)+", "u")
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\u7ac8\u9580\u79b0\udb40\udd00\u8c46\u5b50]|[\u7149\udb40\udd01\u7344\u674f\u5bff\u90ce]")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[\u7ac8\u9580\u79b0\udb40\udd00\u8c46\u5b50]|[\u7149\udb40\udd01\u7344\u674f\u5bff\u90ce]");
+`,
 			errors: [
 				{
 					column: 11,
@@ -392,8 +433,10 @@ regex("(?:👨\u200d👩\u200d👦)+", "u")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("\u79b0\\u{e0100}|[\u7ac8\u9580\u8c46\u5b50]|[\u7149\udb40\udd01\u7344\u674f\u5bff\u90ce]")\n',
+							output: `
+import { regex } from "arkregex";
+regex("\u79b0\\u{e0100}|[\u7ac8\u9580\u8c46\u5b50]|[\u7149\udb40\udd01\u7344\u674f\u5bff\u90ce]");
+`,
 						},
 					],
 				},
@@ -405,8 +448,10 @@ regex("(?:👨\u200d👩\u200d👦)+", "u")
 					suggestions: [
 						{
 							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("[\u7ac8\u9580\u79b0\udb40\udd00\u8c46\u5b50]|\u7149\\u{e0101}|[\u7344\u674f\u5bff\u90ce]")\n',
+							output: `
+import { regex } from "arkregex";
+regex("[\u7ac8\u9580\u79b0\udb40\udd00\u8c46\u5b50]|\u7149\\u{e0101}|[\u7344\u674f\u5bff\u90ce]");
+`,
 						},
 					],
 				},
@@ -415,7 +460,7 @@ regex("(?:👨\u200d👩\u200d👦)+", "u")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[👍]", "")
+regex("[👍]", "");
 `,
 			errors: [
 				{
@@ -428,44 +473,8 @@ regex("[👍]", "")
 							messageId: "fixCharacterClass",
 							output: `
 import { regex } from "arkregex";
-regex("👍", "")
+regex("👍", "");
 `,
-						},
-					],
-				},
-			],
-		},
-		{
-			code: '\nimport { regex } from "arkregex";\nregex("[A\u0301]", "")\n',
-			errors: [
-				{
-					column: 9,
-					endColumn: 11,
-					line: 3,
-					messageId: "characterClass",
-					suggestions: [
-						{
-							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("A\u0301", "")\n',
-						},
-					],
-				},
-			],
-		},
-		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\u2747\ufe0f]", "")\n',
-			errors: [
-				{
-					column: 9,
-					endColumn: 11,
-					line: 3,
-					messageId: "characterClass",
-					suggestions: [
-						{
-							messageId: "fixCharacterClass",
-							output:
-								'\nimport { regex } from "arkregex";\nregex("\u2747\ufe0f", "")\n',
 						},
 					],
 				},
@@ -474,7 +483,53 @@ regex("👍", "")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[🇯🇵]", "")
+regex("[A\u0301]", "");
+`,
+			errors: [
+				{
+					column: 9,
+					endColumn: 11,
+					line: 3,
+					messageId: "characterClass",
+					suggestions: [
+						{
+							messageId: "fixCharacterClass",
+							output: `
+import { regex } from "arkregex";
+regex("A\u0301", "");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[\u2747\ufe0f]", "");
+`,
+			errors: [
+				{
+					column: 9,
+					endColumn: 11,
+					line: 3,
+					messageId: "characterClass",
+					suggestions: [
+						{
+							messageId: "fixCharacterClass",
+							output: `
+import { regex } from "arkregex";
+regex("\u2747\ufe0f", "");
+`,
+						},
+					],
+				},
+			],
+		},
+		{
+			code: `
+import { regex } from "arkregex";
+regex("[🇯🇵]", "");
 `,
 			errors: [
 				{
@@ -487,7 +542,7 @@ regex("[🇯🇵]", "")
 							messageId: "fixCharacterClass",
 							output: `
 import { regex } from "arkregex";
-regex("🇯🇵", "")
+regex("🇯🇵", "");
 `,
 						},
 					],
@@ -495,7 +550,10 @@ regex("🇯🇵", "")
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "");
+`,
 			errors: [
 				{
 					column: 9,
@@ -507,7 +565,7 @@ regex("🇯🇵", "")
 							messageId: "fixCharacterClass",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("👨\u200d👩\u200d👦", "")
+regex("👨\u200d👩\u200d👦", "");
 `,
 						},
 					],
@@ -517,7 +575,7 @@ regex("👨\u200d👩\u200d👦", "")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[[👶🏻]]", "v")
+regex("[[👶🏻]]", "v");
 `,
 			errors: [
 				{
@@ -530,7 +588,7 @@ regex("[[👶🏻]]", "v")
 							messageId: "fixCharacterClass",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[[\\q{👶🏻}]]", "v")
+regex("[[\\q{👶🏻}]]", "v");
 `,
 						},
 					],
@@ -538,7 +596,10 @@ regex("[[\\q{👶🏻}]]", "v")
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\ud83d\udc76\ud83c\udffb[\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]]", "v")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[\ud83d\udc76\ud83c\udffb[\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]]", "v");
+`,
 			errors: [
 				{
 					column: 9,
@@ -550,7 +611,7 @@ regex("[[\\q{👶🏻}]]", "v")
 							messageId: "fixCharacterClass",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{👶🏻}[👨\u200d👩\u200d👦]]", "v")
+regex("[\\q{👶🏻}[👨\u200d👩\u200d👦]]", "v");
 `,
 						},
 					],
@@ -565,7 +626,7 @@ regex("[\\q{👶🏻}[👨\u200d👩\u200d👦]]", "v")
 							messageId: "fixCharacterClass",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[👶🏻[\\q{👨\u200d👩\u200d👦}]]", "v")
+regex("[👶🏻[\\q{👨\u200d👩\u200d👦}]]", "v");
 `,
 						},
 					],
@@ -573,7 +634,10 @@ regex("[👶🏻[\\q{👨\u200d👩\u200d👦}]]", "v")
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\ud83d\udc76\ud83c\udffb\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "v")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[\ud83d\udc76\ud83c\udffb\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "v");
+`,
 			errors: [
 				{
 					column: 9,
@@ -585,7 +649,7 @@ regex("[👶🏻[\\q{👨\u200d👩\u200d👦}]]", "v")
 							messageId: "fixCharacterClass",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{👶🏻|👨\u200d👩\u200d👦}]", "v")
+regex("[\\q{👶🏻|👨\u200d👩\u200d👦}]", "v");
 `,
 						},
 					],
@@ -593,7 +657,10 @@ regex("[\\q{👶🏻|👨\u200d👩\u200d👦}]", "v")
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\ud83d\udc76\ud83c\udffb&\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "v")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[\ud83d\udc76\ud83c\udffb&\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "v");
+`,
 			errors: [
 				{
 					column: 9,
@@ -605,7 +672,7 @@ regex("[\\q{👶🏻|👨\u200d👩\u200d👦}]", "v")
 							messageId: "fixCharacterClass",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{👶🏻|👨\u200d👩\u200d👦}&]", "v")
+regex("[\\q{👶🏻|👨\u200d👩\u200d👦}&]", "v");
 `,
 						},
 					],
@@ -613,19 +680,28 @@ regex("[\\q{👶🏻|👨\u200d👩\u200d👦}&]", "v")
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[^\ud83d\udc76\ud83c\udffb&\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "v")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[^\ud83d\udc76\ud83c\udffb&\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "v");
+`,
 			errors: [
 				{ column: 10, endColumn: 23, line: 3, messageId: "characterClass" },
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[^\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "v")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[^\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "v");
+`,
 			errors: [
 				{ column: 10, endColumn: 18, line: 3, messageId: "characterClass" },
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("[\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "v")\n',
+			code: `
+import { regex } from "arkregex";
+regex("[\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66]", "v");
+`,
 			errors: [
 				{
 					column: 9,
@@ -637,7 +713,7 @@ regex("[\\q{👶🏻|👨\u200d👩\u200d👦}&]", "v")
 							messageId: "fixCharacterClass",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{👨\u200d👩\u200d👦}]", "v")
+regex("[\\q{👨\u200d👩\u200d👦}]", "v");
 `,
 						},
 					],
@@ -645,7 +721,10 @@ regex("[\\q{👨\u200d👩\u200d👦}]", "v")
 			],
 		},
 		{
-			code: '\nimport { regex } from "arkregex";\nregex("\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66+", "v")\n',
+			code: `
+import { regex } from "arkregex";
+regex("\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66+", "v");
+`,
 			errors: [
 				{
 					column: 14,
@@ -657,7 +736,7 @@ regex("[\\q{👨\u200d👩\u200d👦}]", "v")
 							messageId: "fixQuantifier",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("(?:👨\u200d👩\u200d👦)+", "v")
+regex("(?:👨\u200d👩\u200d👦)+", "v");
 `,
 						},
 					],
@@ -667,97 +746,133 @@ regex("(?:👨\u200d👩\u200d👦)+", "v")
 	],
 	valid: [
 		// Characters written as escapes don't look like one grapheme, as with pattern escapes
-		String.raw`import { regex } from "arkregex"; regex("[\uD83D\uDC4D]", "");`,
-		String.raw`import { regex } from "arkregex"; regex("\r\n?|\n", "");`,
-		String.raw`import { regex } from "arkregex"; regex("e\u0301?");`,
-		`
+		String.raw`
 import { regex } from "arkregex";
-regex("[👍]", "u")
-`,
-		`
-import { regex } from "arkregex";
-regex("👍+", "u")
+regex("[\uD83D\uDC4D]", "");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\uD83D\\uDC4D]", "u")
+regex("\r\n?|\n", "");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\u{1F44D}]", "u")
-`,
-		'\nimport { regex } from "arkregex";\nregex("\u2747\ufe0f")\n',
-		'\nimport { regex } from "arkregex";\nregex("A\u0301")\n',
-		`
-import { regex } from "arkregex";
-regex("[❇]")
+regex("e\u0301?");
 `,
 		`
 import { regex } from "arkregex";
-regex("🇯🇵")
+regex("[👍]", "u");
 `,
 		`
 import { regex } from "arkregex";
-regex("[JP]")
-`,
-		'\nimport { regex } from "arkregex";\nregex("\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66")\n',
-		String.raw`
-import { regex } from "arkregex";
-regex("[\ud83d]")
+regex("👍+", "u");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\udc4d]")
+regex("[\\uD83D\\uDC4D]", "u");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\ud83d]", "u")
+regex("[\\u{1F44D}]", "u");
+`,
+		`
+import { regex } from "arkregex";
+regex("\u2747\ufe0f");
+`,
+		`
+import { regex } from "arkregex";
+regex("A\u0301");
+`,
+		`
+import { regex } from "arkregex";
+regex("[❇]");
+`,
+		`
+import { regex } from "arkregex";
+regex("🇯🇵");
+`,
+		`
+import { regex } from "arkregex";
+regex("[JP]");
+`,
+		`
+import { regex } from "arkregex";
+regex("\ud83d\udc68\u200d\ud83d\udc69\u200d\ud83d\udc66");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\udc4d]", "u")
-`,
-		'\nimport { regex } from "arkregex";\nregex("[\u0301]")\n',
-		'\nimport { regex } from "arkregex";\nregex("[\ufe0f]")\n',
-		'\nimport { regex } from "arkregex";\nregex("[\u0301]", "u")\n',
-		'\nimport { regex } from "arkregex";\nregex("[\ufe0f]", "u")\n',
-		`
-import { regex } from "arkregex";
-regex("[🏻]", "u")
-`,
-		`
-import { regex } from "arkregex";
-regex("[🇯]", "u")
-`,
-		`
-import { regex } from "arkregex";
-regex("[🇵]", "u")
-`,
-		'\nimport { regex } from "arkregex";\nregex("[\u200d]")\n',
-		'\nimport { regex } from "arkregex";\nregex("[\u200d]", "u")\n',
-		String.raw`
-import { regex } from "arkregex";
-regex("[\\uD83D\\uDC4D]")
-`,
-		`
-import { regex } from "arkregex";
-var r = regex("[👍]", "v")
+regex("[\ud83d]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-var r = regex("^[\\q{👶🏻}]$", "v")
+regex("[\udc4d]");
 `,
 		String.raw`
 import { regex } from "arkregex";
-var r = regex("[🇯\\q{abc}🇵]", "v")
+regex("[\ud83d]", "u");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\udc4d]", "u");
 `,
 		`
 import { regex } from "arkregex";
-var r = regex("[🇯[A]🇵]", "v")
+regex("[\u0301]");
 `,
 		`
 import { regex } from "arkregex";
-var r = regex("[🇯[A--B]🇵]", "v")
+regex("[\ufe0f]");
+`,
+		`
+import { regex } from "arkregex";
+regex("[\u0301]", "u");
+`,
+		`
+import { regex } from "arkregex";
+regex("[\ufe0f]", "u");
+`,
+		`
+import { regex } from "arkregex";
+regex("[🏻]", "u");
+`,
+		`
+import { regex } from "arkregex";
+regex("[🇯]", "u");
+`,
+		`
+import { regex } from "arkregex";
+regex("[🇵]", "u");
+`,
+		`
+import { regex } from "arkregex";
+regex("[\u200d]");
+`,
+		`
+import { regex } from "arkregex";
+regex("[\u200d]", "u");
+`,
+		String.raw`
+import { regex } from "arkregex";
+regex("[\\uD83D\\uDC4D]");
+`,
+		`
+import { regex } from "arkregex";
+var r = regex("[👍]", "v");
+`,
+		String.raw`
+import { regex } from "arkregex";
+var r = regex("^[\\q{👶🏻}]$", "v");
+`,
+		String.raw`
+import { regex } from "arkregex";
+var r = regex("[🇯\\q{abc}🇵]", "v");
+`,
+		`
+import { regex } from "arkregex";
+var r = regex("[🇯[A]🇵]", "v");
+`,
+		`
+import { regex } from "arkregex";
+var r = regex("[🇯[A--B]🇵]", "v");
 `,
 	],
 });

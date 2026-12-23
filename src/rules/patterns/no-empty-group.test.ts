@@ -8,28 +8,28 @@ ruleTester.run("no-empty-group", rule, {
 		{
 			code: `
 import { regex } from "arkregex";
-regex("()")
+regex("()");
 `,
 			errors: [{ column: 8, endColumn: 10, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:)")
+regex("(?:)");
 `,
 			errors: [{ column: 8, endColumn: 12, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(|)")
+regex("(|)");
 `,
 			errors: [{ column: 8, endColumn: 11, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:|)")
+regex("(?:|)");
 `,
 			errors: [{ column: 8, endColumn: 13, line: 3, messageId: "unexpected" }],
 		},
@@ -37,19 +37,19 @@ regex("(?:|)")
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("(a)")
+regex("(a)");
 `,
 		`
 import { regex } from "arkregex";
-regex("(a|)")
+regex("(a|)");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?:a|)")
+regex("(?:a|)");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?:a|[\\q{}])", "v")
+regex("(?:a|[\\q{}])", "v");
 `,
 	],
 });

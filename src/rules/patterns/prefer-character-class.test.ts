@@ -8,427 +8,429 @@ ruleTester.run("prefer-character-class", rule, {
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a|b|c|\\d")
+regex("a|b|c|\\d");
 `,
 			errors: [{ column: 8, endColumn: 17, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[abc\\d]")
+regex("[abc\\d]");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(a|b|c|\\d)")
+regex("(a|b|c|\\d)");
 `,
 			errors: [{ column: 9, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("([abc\\d])")
+regex("([abc\\d])");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:a|b|c|\\d)")
+regex("(?:a|b|c|\\d)");
 `,
 			errors: [{ column: 11, endColumn: 20, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?:[abc\\d])")
+regex("(?:[abc\\d])");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?=a|b|c|\\d)")
+regex("(?=a|b|c|\\d)");
 `,
 			errors: [{ column: 11, endColumn: 20, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?=[abc\\d])")
+regex("(?=[abc\\d])");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?<=a|b|c|\\d)")
+regex("(?<=a|b|c|\\d)");
 `,
 			errors: [{ column: 12, endColumn: 21, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?<=[abc\\d])")
+regex("(?<=[abc\\d])");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a|b|c|\\d|[d-f]")
+regex("a|b|c|\\d|[d-f]");
 `,
 			errors: [{ column: 8, endColumn: 23, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[abc\\dd-f]")
+regex("[abc\\dd-f]");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a|-|c|\\d|c|[-d-f]")
+regex("a|-|c|\\d|c|[-d-f]");
 `,
 			errors: [{ column: 8, endColumn: 26, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[a\\-c\\dc\\-d-f]")
+regex("[a\\-c\\dc\\-d-f]");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a|[.]|c|\\d|c|[-d-f]")
+regex("a|[.]|c|\\d|c|[-d-f]");
 `,
 			errors: [{ column: 8, endColumn: 28, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[a.c\\dc\\-d-f]")
+regex("[a.c\\dc\\-d-f]");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-const s = "a|b|\\d|c"
-            regex(s)
+const s = "a|b|\\d|c";
+regex(s);
 `,
 			errors: [{ column: 12, endColumn: 21, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-const s = "[ab\\dc]"
-            regex(s)
+const s = "[ab\\dc]";
+regex(s);
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-const s = "a|b|"+"c"
-            regex(s)
+const s = "a|b|" + "c";
+regex(s);
 `,
-			errors: [{ column: 12, endColumn: 20, line: 3, messageId: "unexpected" }],
+			errors: [{ column: 12, endColumn: 22, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a|b|c")
+regex("a|b|c");
 `,
 			errors: [{ column: 8, endColumn: 13, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("[abc]")
+regex("[abc]");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("]|a|b")
+regex("]|a|b");
 `,
 			errors: [{ column: 8, endColumn: 13, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\]ab]")
+regex("[\\]ab]");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("-|a|c")
+regex("-|a|c");
 `,
 			errors: [{ column: 8, endColumn: 13, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[\\-ac]")
+regex("[\\-ac]");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a|-|c")
+regex("a|-|c");
 `,
 			errors: [{ column: 8, endColumn: 13, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[a\\-c]")
+regex("[a\\-c]");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a|[-]|c")
+regex("a|[-]|c");
 `,
 			errors: [{ column: 8, endColumn: 15, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[a\\-c]")
+regex("[a\\-c]");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:a|b|c)")
+regex("(?:a|b|c)");
 `,
 			errors: [{ column: 11, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?:[abc])")
+regex("(?:[abc])");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(a|b|c)")
+regex("(a|b|c)");
 `,
 			errors: [{ column: 9, endColumn: 14, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("([abc])")
+regex("([abc])");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<name>a|b|c)")
+regex("(?<name>a|b|c)");
 `,
 			errors: [{ column: 16, endColumn: 21, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<name>[abc])")
+regex("(?<name>[abc])");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:a|b|c|d\\b)")
+regex("(?:a|b|c|d\\b)");
 `,
 			errors: [{ column: 11, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?:[abc]|d\\b)")
+regex("(?:[abc]|d\\b)");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:a|b\\b|[c]|d)")
+regex("(?:a|b\\b|[c]|d)");
 `,
 			errors: [{ column: 11, endColumn: 23, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?:[acd]|b\\b)")
+regex("(?:[acd]|b\\b)");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:a|\\w|\\s|[\"'])")
+regex("(?:a|\\w|\\s|[\"'])");
 `,
 			errors: [{ column: 11, endColumn: 26, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?:[a\\w\\s\"'])")
+regex("(?:[a\\w\\s\"'])");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:\\w|-|\\+|\\*|\\/)+")
+regex("(?:\\w|-|\\+|\\*|\\/)+");
 `,
 			errors: [{ column: 11, endColumn: 28, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?:[\\w\\-\\+\\*\\/])+")
+regex("(?:[\\w\\-\\+\\*\\/])+");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=a|b|c)")
+regex("(?=a|b|c)");
 `,
 			errors: [{ column: 11, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?=[abc])")
+regex("(?=[abc])");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?!a|b|c)")
+regex("(?!a|b|c)");
 `,
 			errors: [{ column: 11, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?![abc])")
+regex("(?![abc])");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<=a|b|c)")
+regex("(?<=a|b|c)");
 `,
 			errors: [{ column: 12, endColumn: 17, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<=[abc])")
+regex("(?<=[abc])");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<!a|b|c)")
+regex("(?<!a|b|c)");
 `,
 			errors: [{ column: 12, endColumn: 17, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<![abc])")
+regex("(?<![abc])");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?=a|b|c|dd|e)")
+regex("(?=a|b|c|dd|e)");
 `,
 			errors: [{ column: 11, endColumn: 21, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?=[abce]|dd)")
+regex("(?=[abce]|dd)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?!a|b|c|dd|e)")
+regex("(?!a|b|c|dd|e)");
 `,
 			errors: [{ column: 11, endColumn: 21, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?![abce]|dd)")
+regex("(?![abce]|dd)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<=a|b|c|dd|e)")
+regex("(?<=a|b|c|dd|e)");
 `,
 			errors: [{ column: 12, endColumn: 22, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<=[abce]|dd)")
+regex("(?<=[abce]|dd)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<!a|b|c|dd|e)")
+regex("(?<!a|b|c|dd|e)");
 `,
 			errors: [{ column: 12, endColumn: 22, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("(?<![abce]|dd)")
+regex("(?<![abce]|dd)");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[abc]|d")
+regex("[abc]|d");
 `,
 			errors: [{ column: 8, endColumn: 15, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("[abcd]")
+regex("[abcd]");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[abc]|d|ee")
+regex("[abc]|d|ee");
 `,
 			errors: [{ column: 8, endColumn: 15, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("[abcd]|ee")
+regex("[abcd]|ee");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:a|\\w|b\\b)")
+regex("(?:a|\\w|b\\b)");
 `,
 			errors: [{ column: 11, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?:[a\\w]|b\\b)")
+regex("(?:[a\\w]|b\\b)");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:\\w|a|b\\b)")
+regex("(?:\\w|a|b\\b)");
 `,
 			errors: [{ column: 11, endColumn: 16, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?:[\\wa]|b\\b)")
+regex("(?:[\\wa]|b\\b)");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:\\w|b\\b|a)")
+regex("(?:\\w|b\\b|a)");
 `,
 			errors: [{ column: 11, endColumn: 21, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?:[\\wa]|b\\b)")
+regex("(?:[\\wa]|b\\b)");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:\\s|\\S|b\\b)")
+regex("(?:\\s|\\S|b\\b)");
 `,
 			errors: [{ column: 11, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?:[\\s\\S]|b\\b)")
+regex("(?:[\\s\\S]|b\\b)");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:\\w|\\D|b\\b)")
+regex("(?:\\w|\\D|b\\b)");
 `,
 			errors: [{ column: 11, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?:[\\w\\D]|b\\b)")
+regex("(?:[\\w\\D]|b\\b)");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:\\w|\\W|b\\b)")
+regex("(?:\\w|\\W|b\\b)");
 `,
 			errors: [{ column: 11, endColumn: 18, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("(?:[\\w\\W]|b\\b)")
+regex("(?:[\\w\\W]|b\\b)");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("--?|-=|\\+\\+?|\\+=|!=?|~|\\*\\*?|\\*=|\\/=?|%=?|<<=?|>>=?|<=?|>=?|==?|&&?|&=|\\^=?|\\|\\|?|\\|=|\\?|:")
+regex(
+	"--?|-=|\\+\\+?|\\+=|!=?|~|\\*\\*?|\\*=|\\/=?|%=?|<<=?|>>=?|<=?|>=?|==?|&&?|&=|\\^=?|\\|\\|?|\\|=|\\?|:",
+);
 `,
 			errors: [
-				{ column: 32, endColumn: 110, line: 3, messageId: "unexpected" },
+				{ column: 27, endColumn: 105, line: 4, messageId: "unexpected" },
 			],
 			// Past the step limit, where arkregex's types may already be at TypeScript's limit
 			output: null,
@@ -436,108 +438,108 @@ regex("--?|-=|\\+\\+?|\\+=|!=?|~|\\*\\*?|\\*=|\\/=?|%=?|<<=?|>>=?|<=?|>=?|==?|&&
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("--?|\\+\\+?|!=?=?|<=?|>=?|==?=?|&&|\\|\\|?|\\?|\\*|\\/|~|\\^|%")
+regex("--?|\\+\\+?|!=?=?|<=?|>=?|==?=?|&&|\\|\\|?|\\?|\\*|\\/|~|\\^|%");
 `,
 			errors: [{ column: 51, endColumn: 70, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("--?|\\+\\+?|!=?=?|<=?|>=?|==?=?|&&|\\|\\|?|[\\?\\*\\/~\\^%]")
+regex("--?|\\+\\+?|!=?=?|<=?|>=?|==?=?|&&|\\|\\|?|[\\?\\*\\/~\\^%]");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("1|2|3|[\\w--\\d]", "v")
+regex("1|2|3|[\\w--\\d]", "v");
 `,
 			errors: [{ column: 8, endColumn: 24, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[123[\\w--\\d]]", "v")
+regex("[123[\\w--\\d]]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("1|&|&|[\\w--\\d]", "v")
+regex("1|&|&|[\\w--\\d]", "v");
 `,
 			errors: [{ column: 8, endColumn: 24, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[1\\&&[\\w--\\d]]", "v")
+regex("[1\\&&[\\w--\\d]]", "v");
 `,
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("1|~|~|[\\w--\\d]|[\\q{abc}]", "v")
+regex("1|~|~|[\\w--\\d]|[\\q{abc}]", "v");
 `,
 			errors: [{ column: 8, endColumn: 24, line: 3, messageId: "unexpected" }],
 			output: String.raw`
 import { regex } from "arkregex";
-regex("[1\\~~[\\w--\\d]]|[\\q{abc}]", "v")
+regex("[1\\~~[\\w--\\d]]|[\\q{abc}]", "v");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("foo|bar|a|b|c|baz")
+regex("foo|bar|a|b|c|baz");
 `,
 			errors: [{ column: 16, endColumn: 21, line: 3, messageId: "unexpected" }],
 			output: `
 import { regex } from "arkregex";
-regex("foo|bar|[abc]|baz")
+regex("foo|bar|[abc]|baz");
 `,
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:a|b)")
+regex("(?:a|b)");
 `,
 			errors: [{ column: 11, endColumn: 14, line: 3, messageId: "unexpected" }],
 			options: [{ minAlternatives: 2 }],
 			output: `
 import { regex } from "arkregex";
-regex("(?:[ab])")
+regex("(?:[ab])");
 `,
 		},
 	],
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("regexp")
+regex("regexp");
 `,
 		`
 import { regex } from "arkregex";
-regex("[regexp]")
+regex("[regexp]");
 `,
 		`
 import { regex } from "arkregex";
-regex("reg|exp")
+regex("reg|exp");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?:a|b)")
+regex("(?:a|b)");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?:a|b|c\\b)")
+regex("(?:a|b|c\\b)");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?:[ab]|c\\b)")
+regex("(?:[ab]|c\\b)");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?:[ab]|cd)")
+regex("(?:[ab]|cd)");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?:[ab]|(c))")
+regex("(?:[ab]|(c))");
 `,
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a|b|c|\\d")
+regex("a|b|c|\\d");
 `,
 			options: [{ minAlternatives: 5 }],
 		},

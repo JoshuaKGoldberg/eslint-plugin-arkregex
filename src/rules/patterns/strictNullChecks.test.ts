@@ -28,16 +28,28 @@ looseRuleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex.as("^(?:a|b|c)$", "u");`,
+				code: `
+import { regex } from "arkregex";
+regex.as("^(?:a|b|c)$", "u");
+`,
 				errors: [{ messageId: "unexpected" }],
-				output: `import { regex } from "arkregex"; regex.as("^(?:[abc])$", "u");`,
+				output: `
+import { regex } from "arkregex";
+regex.as("^(?:[abc])$", "u");
+`,
 			},
 		],
 		// Its advice can't be followed, so it isn't given
 		valid: [
-			`import { regex } from "arkregex"; regex("^(?:a|b|c)$", "u");`,
+			`
+import { regex } from "arkregex";
+regex("^(?:a|b|c)$", "u");
+`,
 			// Negated classes of characters are accepted, but don't let classes in
-			`import { regex } from "arkregex"; regex("[^,](?:a|b|c)");`,
+			`
+import { regex } from "arkregex";
+regex("[^,](?:a|b|c)");
+`,
 		],
 	},
 );
@@ -47,7 +59,12 @@ looseRuleTester.run(
 	preferSetOperation,
 	{
 		invalid: [],
-		valid: [`import { regex } from "arkregex"; regex("(?!a)\\\\w", "v");`],
+		valid: [
+			String.raw`
+import { regex } from "arkregex";
+regex("(?!a)\\w", "v");
+`,
+		],
 	},
 );
 
@@ -58,25 +75,48 @@ looseRuleTester.run(
 	{
 		invalid: [
 			{
-				code: `import { regex } from "arkregex"; regex("^[^\\\\]a]+$");`,
+				code: String.raw`
+import { regex } from "arkregex";
+regex("^[^\\]a]+$");
+`,
 				errors: [{ messageId: "require" }],
-				output: `import { regex } from "arkregex"; regex("^[^\\\\]a]+$", "u");`,
+				output: String.raw`
+import { regex } from "arkregex";
+regex("^[^\\]a]+$", "u");
+`,
 			},
 			{
-				code: `import { regex } from "arkregex"; regex("^[^@]+$");`,
+				code: `
+import { regex } from "arkregex";
+regex("^[^@]+$");
+`,
 				errors: [{ messageId: "require" }],
-				output: `import { regex } from "arkregex"; regex("^[^@]+$", "u");`,
+				output: `
+import { regex } from "arkregex";
+regex("^[^@]+$", "u");
+`,
 			},
 		],
 		// The u flag would make arkregex reject these classes, so it isn't advised
 		valid: [
-			`import { regex } from "arkregex"; regex("^[^\\\\s@]+$");`,
-			`import { regex } from "arkregex"; regex("<[^\\\\n]*>", "g");`,
+			String.raw`
+import { regex } from "arkregex";
+regex("^[^\\s@]+$");
+`,
+			String.raw`
+import { regex } from "arkregex";
+regex("<[^\\n]*>", "g");
+`,
 		],
 	},
 );
 
 looseRuleTester.run("match-any without strictNullChecks", matchAny, {
 	invalid: [],
-	valid: [`import { regex } from "arkregex"; regex("a[^]b");`],
+	valid: [
+		`
+import { regex } from "arkregex";
+regex("a[^]b");
+`,
+	],
 });

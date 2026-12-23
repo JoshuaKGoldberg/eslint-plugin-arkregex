@@ -8,7 +8,7 @@ ruleTester.run("optimal-quantifier-concatenation", rule, {
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[a-fA-F][a-fA-F]?")
+regex("[a-fA-F][a-fA-F]?");
 `,
 			errors: [
 				{
@@ -21,7 +21,7 @@ regex("[a-fA-F][a-fA-F]?")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("[a-fA-F]{1,2}")
+regex("[a-fA-F]{1,2}");
 `,
 						},
 					],
@@ -31,7 +31,7 @@ regex("[a-fA-F]{1,2}")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a\\d*\\d*a")
+regex("a\\d*\\d*a");
 `,
 			errors: [
 				{
@@ -44,7 +44,7 @@ regex("a\\d*\\d*a")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("a\\d*a")
+regex("a\\d*a");
 `,
 						},
 					],
@@ -54,7 +54,7 @@ regex("a\\d*a")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w+\\d+")
+regex("\\w+\\d+");
 `,
 			errors: [
 				{
@@ -67,7 +67,7 @@ regex("\\w+\\d+")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\w+\\d")
+regex("\\w+\\d");
 `,
 						},
 					],
@@ -77,7 +77,7 @@ regex("\\w+\\d")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w+\\d?")
+regex("\\w+\\d?");
 `,
 			errors: [
 				{
@@ -90,7 +90,7 @@ regex("\\w+\\d?")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\w+")
+regex("\\w+");
 `,
 						},
 					],
@@ -100,7 +100,7 @@ regex("\\w+")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a+\\w+")
+regex("a+\\w+");
 `,
 			errors: [
 				{
@@ -113,7 +113,7 @@ regex("a+\\w+")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("a\\w+")
+regex("a\\w+");
 `,
 						},
 					],
@@ -123,7 +123,7 @@ regex("a\\w+")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w+\\d*")
+regex("\\w+\\d*");
 `,
 			errors: [
 				{
@@ -136,7 +136,7 @@ regex("\\w+\\d*")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\w+")
+regex("\\w+");
 `,
 						},
 					],
@@ -146,7 +146,7 @@ regex("\\w+")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(\\d*\\w+)")
+regex("(\\d*\\w+)");
 `,
 			errors: [
 				{
@@ -159,7 +159,7 @@ regex("(\\d*\\w+)")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("(\\w+)")
+regex("(\\w+)");
 `,
 						},
 					],
@@ -169,7 +169,7 @@ regex("(\\w+)")
 		{
 			code: `
 import { regex } from "arkregex";
-regex(";+.*")
+regex(";+.*");
 `,
 			errors: [
 				{
@@ -182,7 +182,7 @@ regex(";+.*")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex(";.*")
+regex(";.*");
 `,
 						},
 					],
@@ -192,7 +192,7 @@ regex(";.*")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a+(?:a|bb)+")
+regex("a+(?:a|bb)+");
 `,
 			errors: [
 				{
@@ -205,7 +205,7 @@ regex("a+(?:a|bb)+")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("a(?:a|bb)+")
+regex("a(?:a|bb)+");
 `,
 						},
 					],
@@ -215,7 +215,7 @@ regex("a(?:a|bb)+")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w+(?:a|b)+")
+regex("\\w+(?:a|b)+");
 `,
 			errors: [
 				{
@@ -228,7 +228,7 @@ regex("\\w+(?:a|b)+")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\w+(?:a|b)")
+regex("\\w+(?:a|b)");
 `,
 						},
 					],
@@ -238,7 +238,7 @@ regex("\\w+(?:a|b)")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\d{3,5}\\w*")
+regex("\\d{3,5}\\w*");
 `,
 			errors: [
 				{
@@ -251,7 +251,7 @@ regex("\\d{3,5}\\w*")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\d{3}\\w*")
+regex("\\d{3}\\w*");
 `,
 						},
 					],
@@ -261,7 +261,7 @@ regex("\\d{3}\\w*")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w\\w*")
+regex("\\w\\w*");
 `,
 			errors: [
 				{
@@ -274,7 +274,7 @@ regex("\\w\\w*")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\w+")
+regex("\\w+");
 `,
 						},
 					],
@@ -284,7 +284,7 @@ regex("\\w+")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w*\\w")
+regex("\\w*\\w");
 `,
 			errors: [
 				{
@@ -297,7 +297,7 @@ regex("\\w*\\w")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\w+")
+regex("\\w+");
 `,
 						},
 					],
@@ -307,7 +307,7 @@ regex("\\w+")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w+\\w")
+regex("\\w+\\w");
 `,
 			errors: [
 				{
@@ -320,7 +320,7 @@ regex("\\w+\\w")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\w{2,}")
+regex("\\w{2,}");
 `,
 						},
 					],
@@ -330,7 +330,7 @@ regex("\\w{2,}")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w+\\w{4}")
+regex("\\w+\\w{4}");
 `,
 			errors: [
 				{
@@ -343,7 +343,7 @@ regex("\\w+\\w{4}")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\w{5,}")
+regex("\\w{5,}");
 `,
 						},
 					],
@@ -353,7 +353,7 @@ regex("\\w{5,}")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w+\\w{4}?")
+regex("\\w+\\w{4}?");
 `,
 			errors: [
 				{
@@ -366,7 +366,7 @@ regex("\\w+\\w{4}?")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\w{5,}")
+regex("\\w{5,}");
 `,
 						},
 					],
@@ -376,7 +376,7 @@ regex("\\w{5,}")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w{4}\\w{4}?")
+regex("\\w{4}\\w{4}?");
 `,
 			errors: [
 				{
@@ -389,7 +389,7 @@ regex("\\w{4}\\w{4}?")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\w{8}")
+regex("\\w{8}");
 `,
 						},
 					],
@@ -399,7 +399,7 @@ regex("\\w{8}")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[ab]*(?:a|b)")
+regex("[ab]*(?:a|b)");
 `,
 			errors: [
 				{
@@ -412,7 +412,7 @@ regex("[ab]*(?:a|b)")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("[ab]+")
+regex("[ab]+");
 `,
 						},
 					],
@@ -422,7 +422,7 @@ regex("[ab]+")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("aa*")
+regex("aa*");
 `,
 			errors: [
 				{
@@ -435,7 +435,7 @@ regex("aa*")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("a+")
+regex("a+");
 `,
 						},
 					],
@@ -445,7 +445,7 @@ regex("a+")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a*a*")
+regex("a*a*");
 `,
 			errors: [
 				{
@@ -458,7 +458,7 @@ regex("a*a*")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("a*")
+regex("a*");
 `,
 						},
 					],
@@ -468,7 +468,7 @@ regex("a*")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a?a?a?")
+regex("a?a?a?");
 `,
 			errors: [
 				{
@@ -481,7 +481,7 @@ regex("a?a?a?")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("a{0,2}a?")
+regex("a{0,2}a?");
 `,
 						},
 					],
@@ -496,7 +496,7 @@ regex("a{0,2}a?")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("a?a{0,2}")
+regex("a?a{0,2}");
 `,
 						},
 					],
@@ -506,7 +506,7 @@ regex("a?a{0,2}")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a.{1,3}?.{2,4}?c")
+regex("a.{1,3}?.{2,4}?c");
 `,
 			errors: [
 				{
@@ -519,7 +519,7 @@ regex("a.{1,3}?.{2,4}?c")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("a.{3,7}?c")
+regex("a.{3,7}?c");
 `,
 						},
 					],
@@ -529,7 +529,7 @@ regex("a.{3,7}?c")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a.{1,3}.{2,4}c")
+regex("a.{1,3}.{2,4}c");
 `,
 			errors: [
 				{
@@ -542,7 +542,7 @@ regex("a.{1,3}.{2,4}c")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("a.{3,7}c")
+regex("a.{3,7}c");
 `,
 						},
 					],
@@ -552,7 +552,7 @@ regex("a.{3,7}c")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w+(?:foo|bar)?")
+regex("\\w+(?:foo|bar)?");
 `,
 			errors: [
 				{
@@ -565,7 +565,7 @@ regex("\\w+(?:foo|bar)?")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("\\w+")
+regex("\\w+");
 `,
 						},
 					],
@@ -575,7 +575,7 @@ regex("\\w+")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("[ab]*(?:a|bb)+")
+regex("[ab]*(?:a|bb)+");
 `,
 			errors: [
 				{
@@ -588,7 +588,7 @@ regex("[ab]*(?:a|bb)+")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("[ab]*(?:a|bb)")
+regex("[ab]*(?:a|bb)");
 `,
 						},
 					],
@@ -598,7 +598,7 @@ regex("[ab]*(?:a|bb)")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:\\d+|abc)\\w+")
+regex("(?:\\d+|abc)\\w+");
 `,
 			errors: [
 				{
@@ -611,7 +611,7 @@ regex("(?:\\d+|abc)\\w+")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("(?:\\d|abc)\\w+")
+regex("(?:\\d|abc)\\w+");
 `,
 						},
 					],
@@ -621,7 +621,7 @@ regex("(?:\\d|abc)\\w+")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(^[ \\t]*)[a-z\\d].+(?::{2,4}|;;)(?=\\s)", "im")
+regex("(^[ \\t]*)[a-z\\d].+(?::{2,4}|;;)(?=\\s)", "im");
 `,
 			errors: [
 				{
@@ -634,7 +634,7 @@ regex("(^[ \\t]*)[a-z\\d].+(?::{2,4}|;;)(?=\\s)", "im")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("(^[ \\t]*)[a-z\\d].+(?::{2}|;;)(?=\\s)", "im")
+regex("(^[ \\t]*)[a-z\\d].+(?::{2}|;;)(?=\\s)", "im");
 `,
 						},
 					],
@@ -644,7 +644,7 @@ regex("(^[ \\t]*)[a-z\\d].+(?::{2}|;;)(?=\\s)", "im")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(^[\\t ]*)#(?:const|else(?:[\\t ]+if)?|end[\\t ]+if|error|if).*", "im")
+regex("(^[\\t ]*)#(?:const|else(?:[\\t ]+if)?|end[\\t ]+if|error|if).*", "im");
 `,
 			errors: [
 				{
@@ -657,7 +657,7 @@ regex("(^[\\t ]*)#(?:const|else(?:[\\t ]+if)?|end[\\t ]+if|error|if).*", "im")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("(^[\\t ]*)#(?:const|else|end[\\t ]+if|error|if).*", "im")
+regex("(^[\\t ]*)#(?:const|else|end[\\t ]+if|error|if).*", "im");
 `,
 						},
 					],
@@ -667,7 +667,7 @@ regex("(^[\\t ]*)#(?:const|else|end[\\t ]+if|error|if).*", "im")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(&(?:\\r\\n?|\\n)\\s*)!.*")
+regex("(&(?:\\r\\n?|\\n)\\s*)!.*");
 `,
 			errors: [
 				{
@@ -680,7 +680,7 @@ regex("(&(?:\\r\\n?|\\n)\\s*)!.*")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("(&(?:\\r|\\n)\\s*)!.*")
+regex("(&(?:\\r|\\n)\\s*)!.*");
 `,
 						},
 					],
@@ -690,7 +690,7 @@ regex("(&(?:\\r|\\n)\\s*)!.*")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a\\s*(?=\\r?\\n|\\r)")
+regex("a\\s*(?=\\r?\\n|\\r)");
 `,
 			errors: [
 				{
@@ -703,7 +703,7 @@ regex("a\\s*(?=\\r?\\n|\\r)")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("a\\s*(?=\\n|\\r)")
+regex("a\\s*(?=\\n|\\r)");
 `,
 						},
 					],
@@ -713,13 +713,15 @@ regex("a\\s*(?=\\n|\\r)")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(^|[^\\w.])[a-z][\\w.]*(?:Error|Exception):.*(?:(?:\\r\\n?|\\n)[ \\t]*(?:at[ \\t].+|\\.{3}.*|Caused by:.*))+(?:(?:\\r\\n?|\\n)[ \\t]*\\.\\.\\. .*)?")
+regex(
+	"(^|[^\\w.])[a-z][\\w.]*(?:Error|Exception):.*(?:(?:\\r\\n?|\\n)[ \\t]*(?:at[ \\t].+|\\.{3}.*|Caused by:.*))+(?:(?:\\r\\n?|\\n)[ \\t]*\\.\\.\\. .*)?",
+);
 `,
 			errors: [
 				{
-					column: 116,
-					endColumn: 155,
-					line: 3,
+					column: 111,
+					endColumn: 150,
+					line: 4,
 					messageId: "removeQuant",
 					// Removing a group from a pattern this long could join chains of steps for
 					// arkregex's types past TypeScript's limit
@@ -730,7 +732,7 @@ regex("(^|[^\\w.])[a-z][\\w.]*(?:Error|Exception):.*(?:(?:\\r\\n?|\\n)[ \\t]*(?:
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("&key\\s+\\S+(?:\\s+\\S+)*(?:\\s+&allow-other-keys)?")
+regex("&key\\s+\\S+(?:\\s+\\S+)*(?:\\s+&allow-other-keys)?");
 `,
 			errors: [
 				{
@@ -743,7 +745,7 @@ regex("&key\\s+\\S+(?:\\s+\\S+)*(?:\\s+&allow-other-keys)?")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("&key\\s+\\S+(?:\\s+\\S+)*")
+regex("&key\\s+\\S+(?:\\s+\\S+)*");
 `,
 						},
 					],
@@ -753,7 +755,7 @@ regex("&key\\s+\\S+(?:\\s+\\S+)*")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:xa+|y[ab]*)a*")
+regex("(?:xa+|y[ab]*)a*");
 `,
 			errors: [
 				{
@@ -766,7 +768,7 @@ regex("(?:xa+|y[ab]*)a*")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("(?:xa+|y[ab]*)")
+regex("(?:xa+|y[ab]*)");
 `,
 						},
 					],
@@ -776,7 +778,7 @@ regex("(?:xa+|y[ab]*)")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:xa+|y[ab]*)(?:a*b)?")
+regex("(?:xa+|y[ab]*)(?:a*b)?");
 `,
 			errors: [
 				{
@@ -789,7 +791,7 @@ regex("(?:xa+|y[ab]*)(?:a*b)?")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("(?:xa+|y[ab]*)(?:b)?")
+regex("(?:xa+|y[ab]*)(?:b)?");
 `,
 						},
 					],
@@ -799,7 +801,7 @@ regex("(?:xa+|y[ab]*)(?:b)?")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a+(?:a*z+[ay]*)*b")
+regex("a+(?:a*z+[ay]*)*b");
 `,
 			errors: [
 				{
@@ -812,7 +814,7 @@ regex("a+(?:a*z+[ay]*)*b")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("a+(?:z+[ay]*)*b")
+regex("a+(?:z+[ay]*)*b");
 `,
 						},
 					],
@@ -822,7 +824,7 @@ regex("a+(?:z+[ay]*)*b")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:xa+|y[ab]*)(?:a*z[ac]*|xy[za]+)+b")
+regex("(?:xa+|y[ab]*)(?:a*z[ac]*|xy[za]+)+b");
 `,
 			errors: [
 				{
@@ -835,7 +837,7 @@ regex("(?:xa+|y[ab]*)(?:a*z[ac]*|xy[za]+)+b")
 							messageId: "widen",
 							output: `
 import { regex } from "arkregex";
-regex("(?:xa+|y[ab]*)(?:z[ac]*|xy[za]+)+b")
+regex("(?:xa+|y[ab]*)(?:z[ac]*|xy[za]+)+b");
 `,
 						},
 					],
@@ -845,7 +847,7 @@ regex("(?:xa+|y[ab]*)(?:z[ac]*|xy[za]+)+b")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\w+(?:(a)|b)*")
+regex("\\w+(?:(a)|b)*");
 `,
 			errors: [
 				{ column: 12, endColumn: 22, line: 3, messageId: "removeQuant" },
@@ -854,21 +856,21 @@ regex("\\w+(?:(a)|b)*")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(\\d)*\\w+")
+regex("(\\d)*\\w+");
 `,
 			errors: [{ column: 8, endColumn: 18, line: 3, messageId: "removeLeft" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(\\d)\\d+")
+regex("(\\d)\\d+");
 `,
 			errors: [{ column: 8, endColumn: 17, line: 3, messageId: "combine" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\d+(\\d*)")
+regex("\\d+(\\d*)");
 `,
 			errors: [
 				{ column: 13, endColumn: 17, line: 3, messageId: "removeQuant" },
@@ -877,7 +879,7 @@ regex("\\d+(\\d*)")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("\\d+(\\d*)", "v")
+regex("\\d+(\\d*)", "v");
 `,
 			errors: [
 				{ column: 13, endColumn: 17, line: 3, messageId: "removeQuant" },
@@ -886,7 +888,7 @@ regex("\\d+(\\d*)", "v")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("a+[a\\q{}]+", "v")
+regex("a+[a\\q{}]+", "v");
 `,
 			errors: [
 				{
@@ -899,7 +901,7 @@ regex("a+[a\\q{}]+", "v")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("a+[a\\q{}]", "v")
+regex("a+[a\\q{}]", "v");
 `,
 						},
 					],
@@ -909,7 +911,7 @@ regex("a+[a\\q{}]", "v")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[ab]*[\\q{a|bb}]+", "v")
+regex("[ab]*[\\q{a|bb}]+", "v");
 `,
 			errors: [
 				{
@@ -922,7 +924,7 @@ regex("[ab]*[\\q{a|bb}]+", "v")
 							messageId: "widen",
 							output: String.raw`
 import { regex } from "arkregex";
-regex("[ab]*[\\q{a|bb}]", "v")
+regex("[ab]*[\\q{a|bb}]", "v");
 `,
 						},
 					],
@@ -933,56 +935,56 @@ regex("[ab]*[\\q{a|bb}]", "v")
 	valid: [
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w+\\d{4}")
+regex("\\w+\\d{4}");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w+a")
+regex("\\w+a");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w{3,5}\\d{2,4}")
+regex("\\w{3,5}\\d{2,4}");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w{3,5}\\d*")
+regex("\\w{3,5}\\d*");
 `,
 		`
 import { regex } from "arkregex";
-regex("a+b+c+d+[abc]+")
+regex("a+b+c+d+[abc]+");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("(?:a|::)?\\w+")
+regex("(?:a|::)?\\w+");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\d+(?:\\w+|-\\d+)")
+regex("\\d+(?:\\w+|-\\d+)");
 `,
 		`
 import { regex } from "arkregex";
-regex("aa?")
+regex("aa?");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\w?\\w")
+regex("\\w?\\w");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("^(?:\\[\\[\\[?.+?\\]?\\]\\]|<<.+?>>)$")
+regex("^(?:\\[\\[\\[?.+?\\]?\\]\\]|<<.+?>>)$");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("a\\s*?(?=\\r?\\n|\\r)")
+regex("a\\s*?(?=\\r?\\n|\\r)");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?:a|b)?c", "v")
+regex("(?:a|b)?c", "v");
 `,
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(\\d)\\d+")
+regex("(\\d)\\d+");
 `,
 			options: [{ capturingGroups: "ignore" }],
 		},

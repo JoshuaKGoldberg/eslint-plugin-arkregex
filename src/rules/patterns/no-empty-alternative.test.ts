@@ -8,14 +8,14 @@ ruleTester.run("no-empty-alternative", rule, {
 		{
 			code: `
 import { regex } from "arkregex";
-regex("|||||")
+regex("|||||");
 `,
 			errors: [{ column: 8, endColumn: 9, line: 3, messageId: "empty" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(a+|b+|)")
+regex("(a+|b+|)");
 `,
 			errors: [
 				{
@@ -28,7 +28,7 @@ regex("(a+|b+|)")
 							messageId: "suggest",
 							output: `
 import { regex } from "arkregex";
-regex("((?:a+|b+)?)")
+regex("((?:a+|b+)?)");
 `,
 						},
 					],
@@ -38,14 +38,14 @@ regex("((?:a+|b+)?)")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?:\\|\\|||\\|)")
+regex("(?:\\|\\|||\\|)");
 `,
 			errors: [{ column: 18, endColumn: 19, line: 3, messageId: "empty" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?<name>a|b|)")
+regex("(?<name>a|b|)");
 `,
 			errors: [
 				{
@@ -58,7 +58,7 @@ regex("(?<name>a|b|)")
 							messageId: "suggest",
 							output: `
 import { regex } from "arkregex";
-regex("(?<name>(?:a|b)?)")
+regex("(?<name>(?:a|b)?)");
 `,
 						},
 					],
@@ -68,7 +68,7 @@ regex("(?<name>(?:a|b)?)")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:a|b|)f")
+regex("(?:a|b|)f");
 `,
 			errors: [
 				{
@@ -81,7 +81,7 @@ regex("(?:a|b|)f")
 							messageId: "suggest",
 							output: `
 import { regex } from "arkregex";
-regex("(?:a|b)?f")
+regex("(?:a|b)?f");
 `,
 						},
 					],
@@ -91,7 +91,7 @@ regex("(?:a|b)?f")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("(?:a|b|)+f")
+regex("(?:a|b|)+f");
 `,
 			errors: [
 				{
@@ -104,7 +104,7 @@ regex("(?:a|b|)+f")
 							messageId: "suggest",
 							output: `
 import { regex } from "arkregex";
-regex("(?:(?:a|b)?)+f")
+regex("(?:(?:a|b)?)+f");
 `,
 						},
 					],
@@ -114,21 +114,21 @@ regex("(?:(?:a|b)?)+f")
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{a|}]", "v")
+regex("[\\q{a|}]", "v");
 `,
 			errors: [{ column: 14, endColumn: 15, line: 3, messageId: "empty" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{|a}]", "v")
+regex("[\\q{|a}]", "v");
 `,
 			errors: [{ column: 13, endColumn: 14, line: 3, messageId: "empty" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{a||b}]", "v")
+regex("[\\q{a||b}]", "v");
 `,
 			errors: [{ column: 15, endColumn: 16, line: 3, messageId: "empty" }],
 		},
@@ -136,19 +136,19 @@ regex("[\\q{a||b}]", "v")
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("()|(?:)|(?=)")
+regex("()|(?:)|(?=)");
 `,
 		`
 import { regex } from "arkregex";
-regex("(?:)")
+regex("(?:)");
 `,
 		`
 import { regex } from "arkregex";
-regex("a*|b+")
+regex("a*|b+");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{a|b}]", "v")
+regex("[\\q{a|b}]", "v");
 `,
 	],
 });

@@ -6,23 +6,38 @@ const ruleTester = createRuleTester();
 ruleTester.run("no-super-linear-move", rule, {
 	invalid: [
 		{
-			code: `import { regex } from "arkregex"; regex("a*b", "i");`,
+			code: `
+import { regex } from "arkregex";
+regex("a*b", "i");
+`,
 			errors: [{ data: { attack: "/A+/i" }, messageId: "unexpected" }],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("(?i:a*b)");`,
+			code: `
+import { regex } from "arkregex";
+regex("(?i:a*b)");
+`,
 			errors: [{ data: { attack: "/A+/" }, messageId: "unexpected" }],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("(?-i:a*b)", "i");`,
+			code: `
+import { regex } from "arkregex";
+regex("(?-i:a*b)", "i");
+`,
 			errors: [{ data: { attack: "/a+/" }, messageId: "unexpected" }],
 		},
 		{
-			code: `import { regex } from "arkregex"; regex("(?i:a*)(?-i:b)", "i");`,
+			code: `
+import { regex } from "arkregex";
+regex("(?i:a*)(?-i:b)", "i");
+`,
 			errors: [{ data: { attack: "/A+/" }, messageId: "unexpected" }],
 		},
 		{
-			code: String.raw`import { regex } from "arkregex"; regex("\\s*:");`,
+			code: String.raw`
+import { regex } from "arkregex";
+regex("\\s*:");
+`,
 			errors: [
 				{ data: { attack: String.raw`/\s+/` }, messageId: "unexpected" },
 			],
@@ -30,49 +45,49 @@ ruleTester.run("no-super-linear-move", rule, {
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a*:")
+regex("a*:");
 `,
 			errors: [{ column: 8, endColumn: 10, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("^\\s*(\\w+)\\s*[:=]", "m")
+regex("^\\s*(\\w+)\\s*[:=]", "m");
 `,
 			errors: [{ column: 9, endColumn: 13, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("((?:\\\\{2})*)(\\\\?)\\|", "g")
+regex("((?:\\\\{2})*)(\\\\?)\\|", "g");
 `,
 			errors: [{ column: 9, endColumn: 21, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[a-z_][A-Z_0-9]*(?=\\s*\\()", "i")
+regex("[a-z_][A-Z_0-9]*(?=\\s*\\()", "i");
 `,
 			errors: [{ column: 14, endColumn: 24, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("(?!\\d)\\w+(?=\\s*\\()", "i")
+regex("(?!\\d)\\w+(?=\\s*\\()", "i");
 `,
 			errors: [{ column: 15, endColumn: 19, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: String.raw`
 import { regex } from "arkregex";
-regex("[\\q{abc}]+a", "v")
+regex("[\\q{abc}]+a", "v");
 `,
 			errors: [{ column: 8, endColumn: 19, line: 3, messageId: "unexpected" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-export default regex("a*")
+export default regex("a*");
 `,
 			errors: [{ column: 23, endColumn: 25, line: 3, messageId: "unexpected" }],
 			options: [{ report: "potential" }],
@@ -80,7 +95,7 @@ export default regex("a*")
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a*b").source
+regex("a*b").source;
 `,
 			errors: [{ column: 8, endColumn: 10, line: 3, messageId: "unexpected" }],
 			options: [{ ignorePartial: false }],
@@ -88,7 +103,7 @@ regex("a*b").source
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a*b", "y")
+regex("a*b", "y");
 `,
 			errors: [{ column: 8, endColumn: 10, line: 3, messageId: "unexpected" }],
 			options: [{ ignoreSticky: false }],
@@ -97,45 +112,45 @@ regex("a*b", "y")
 	valid: [
 		`
 import { regex } from "arkregex";
-regex("regexp")
+regex("regexp");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("\\ba*:")
+regex("\\ba*:");
 `,
 		`
 import { regex } from "arkregex";
-regex("a*")
+regex("a*");
 `,
 		String.raw`
 import { regex } from "arkregex";
-regex("[\\q{abc}]+", "v")
+regex("[\\q{abc}]+", "v");
 `,
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a*").test(input)
+regex("a*").test(input);
 `,
 			options: [{ report: "potential" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-export default regex("a*")
+export default regex("a*");
 `,
 			options: [{ report: "certain" }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a*b").source
+regex("a*b").source;
 `,
 			options: [{ ignorePartial: true }],
 		},
 		{
 			code: `
 import { regex } from "arkregex";
-regex("a*b", "y")
+regex("a*b", "y");
 `,
 			options: [{ ignoreSticky: true }],
 		},
