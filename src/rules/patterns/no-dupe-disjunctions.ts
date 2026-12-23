@@ -40,6 +40,7 @@ import {
 	fixRemoveAlternative,
 	fixRemoveCharacterClassElement,
 	fixRemoveStringAlternative,
+	getClassElementReplacement,
 } from "../../analysis/context.ts";
 import { isCoveredNode } from "../../analysis/isCovered.ts";
 import { isEqualNodes } from "../../analysis/isEquals.ts";
@@ -1049,10 +1050,6 @@ export const rule = createPatternRule({
 					return String.fromCodePoint(char);
 				}
 
-				if (char === 0) {
-					return "\\0";
-				}
-
 				if (char <= 0xff) {
 					return `\\x${char.toString(16).padStart(2, "0")}`;
 				}
@@ -1100,20 +1097,29 @@ export const rule = createPatternRule({
 				) {
 					const range = alternative.parent;
 
-					let replacement;
+					let remaining;
 					if (range.min.value + 1 === range.max.value) {
-						replacement =
+						remaining =
 							range.min === alternative ? range.max.raw : range.min.raw;
 					} else {
 						if (range.min === alternative) {
 							// replace with {min+1}-{max}
 							const min = printChar(range.min.value + 1);
-							replacement = `${min}-${range.max.raw}`;
+							remaining = `${min}-${range.max.raw}`;
 						} else {
 							// replace with {min}-{max-1}
 							const max = printChar(range.max.value - 1);
-							replacement = `${range.min.raw}-${max}`;
+							remaining = `${range.min.raw}-${max}`;
 						}
+					}
+
+					const replacement = getClassElementReplacement(
+						patternContext,
+						range,
+						remaining,
+					);
+					if (replacement === undefined) {
+						return [];
 					}
 
 					return [

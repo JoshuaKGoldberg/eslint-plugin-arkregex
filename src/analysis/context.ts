@@ -542,12 +542,24 @@ export function fixRemoveCharacterClassElement(
 	}
 
 	const cc = parent;
+	const elements: readonly CharacterClassElement[] = cc.elements;
+	const index = elements.indexOf(element);
 
 	return context.fixReplaceNode(element, () => {
 		const replacement = getReplacement();
 
+		// Other elements keep their text too, so several removals in one pass can't
+		// change how each other's backslashes are read, as in [c\c\\c]
 		return replacement !== null &&
-			isOnlyRemoval(context, cc, element, replacement)
+			isOnlyChange(
+				context,
+				cc,
+				element,
+				replacement,
+				elements
+					.filter((other) => other !== element)
+					.map((other, i) => (i === index ? replacement : "") + other.raw),
+			)
 			? replacement
 			: null;
 	});
@@ -560,13 +572,9 @@ export function fixRemoveCharacterClassElement(
 			return null;
 		}
 
-		const elements: CharacterClassElement[] = cc.elements;
-		const elementIndex = elements.indexOf(element);
-
 		const elementBefore: CharacterClassElement | undefined =
-			cc.elements[elementIndex - 1];
-		const elementAfter: CharacterClassElement | undefined =
-			cc.elements[elementIndex + 1];
+			elements[index - 1];
+		const elementAfter: CharacterClassElement | undefined = elements[index + 1];
 
 		if (
 			elementBefore &&
@@ -597,14 +605,41 @@ export function fixRemoveCharacterClassElement(
 }
 
 /**
- * Whether replacing an element of a class removes only it, rather than also making new ranges,
- * as when [\W-0-9] becomes [\W0-9] or [\s--_\W] becomes [--_\W].
+ * Gets text to replace an element of a class with, escaped if it would otherwise mean
+ * something else there, as when [\]-^] becomes [^] or [\0-\x011] becomes [\01].
  */
-function isOnlyRemoval(
+export function getClassElementReplacement(
+	context: PatternContext,
+	element: CharacterClassElement & { parent: CharacterClass },
+	replacement: string,
+) {
+	const cc = element.parent;
+	const elements: readonly CharacterClassElement[] = cc.elements;
+
+	return [
+		replacement,
+		replacement === "\\0" ? "\\x00" : replacement.replace(/^[^\\\w]$/u, "\\$&"),
+	].find((text) =>
+		isOnlyChange(
+			context,
+			cc,
+			element,
+			text,
+			elements.map((other) => (other === element ? text : other.raw)),
+		),
+	);
+}
+
+/**
+ * Whether replacing an element of a class leaves it with only the expected elements, rather than
+ * also making new ranges, as when [\W-0-9] becomes [\W0-9] or [\s--_\W] becomes [--_\W].
+ */
+function isOnlyChange(
 	{ flagsString, pattern }: PatternContext,
 	cc: CharacterClass,
 	element: CharacterClassElement,
 	replacement: string,
+	expected: readonly string[],
 ) {
 	const changed = parsePattern(
 		pattern.slice(0, element.start) + replacement + pattern.slice(element.end),
@@ -622,19 +657,9 @@ function isOnlyRemoval(
 		});
 	}
 
-	const elements: readonly CharacterClassElement[] = cc.elements;
-	const remaining = elements.filter((other) => other !== element);
-	const index = elements.indexOf(element);
-
-	// Other elements keep their text too, so several removals in one pass can't
-	// change how each other's backslashes are read, as in [c\c\\c]
 	return (
-		changedClass?.elements.length === remaining.length &&
-		changedClass.elements.every(
-			(changedElement, i) =>
-				changedElement.raw ===
-				(i === index ? replacement : "") + remaining[i].raw,
-		)
+		changedClass?.elements.length === expected.length &&
+		changedClass.elements.every(({ raw }, i) => raw === expected[i])
 	);
 }
 
